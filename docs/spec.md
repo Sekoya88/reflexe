@@ -1,7 +1,7 @@
 # Specification
 
-What Reflexe does, file by file. Sections 1 to 9 describe the code of this repository: section 2 names the test behind each
-promise, section 11 lists what escapes it. Section 10 is a proposal: nothing of it is built.
+What Reflexe does, file by file. Sections 1 to 10 describe the code of this repository: section 2 names the test behind each
+promise, section 11 lists what escapes it. Only the end of section 10 is a proposal: shadow and the coin flip are not built.
 Why it is made this way: [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md).
 
 ## 1. Words

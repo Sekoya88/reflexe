@@ -10,8 +10,8 @@ column is written first, and it fails.
 | --- | --- | --- | --- |
 | The layer | `shell/` | 462 | `tests/test_layer.py`, 1,776 checks on macOS and 1,778 on Debian |
 | Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
-| The command and the plugin | `bin/reflexe`, `hooks/` | 120 | `tests/test_cli.py` |
-| Audit and proof | `past/` | 639 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
+| The command and the plugin | `bin/reflexe`, `hooks/` | 148 | `tests/test_cli.py` |
+| Audit and proof | `past/` | 640 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
 | The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
 | The lab | `lab/` | 341 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
 
