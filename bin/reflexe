@@ -32,8 +32,9 @@ run() {
   . "$root/shell/arm"
   # The agent can be a script, whose shell must pass the variables on: see shell/env.bash.
   export REFLEXE_PID=$$
-  # bash forgets BASH_ENV when its input is a socket, as Node makes it, unless SHLVL is set.
-  export SHLVL="${SHLVL:-1}"
+  # bash forgets BASH_ENV when its input is a socket, as Node makes it, and its level is 1. `exec` takes one off.
+  [ "${SHLVL:-0}" -gt 1 ] || SHLVL=2
+  export SHLVL
   # For `reflexe canary`, which the agent runs itself.
   command -v reflexe >/dev/null || export PATH="$PATH:$root/bin"
   exec "$@"

@@ -118,7 +118,10 @@ Seen live with the layer of this repository, after a failing `make test 2>&1 | t
 - In the sandbox of Claude Code and in the one of Codex CLI 0.177.3 (`codex sandbox`, without a model): the note is there,
   `set -e` goes on, the journal is not written.
 
-Not tested: an imposed pipe on a healthy suite, and any other agent live.
+What the model receives, for ten real agents against a fake model: [lab/results.tsv](../lab/results.tsv). Without the layer, none
+says that the check failed. Codex, Qwen Code and Copilot CLI add an exit code: 0.
+
+Not tested: an imposed pipe on a healthy suite, and any other agent with a real model.
 
 ## 4. Traps of the machine
 

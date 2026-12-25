@@ -58,8 +58,8 @@ shell that will run the command.
 - An agent can be a bash or zsh script, as `cursor-agent` is. `reflexe run` writes its process number in `REFLEXE_PID`, then
   becomes the agent: the script that has this number is the agent, any later script is not.
 
-`reflexe run` does two more things. It sets `SHLVL` when it is missing, because bash ignores `BASH_ENV` when its input is a
-socket, as Node makes it. It adds `bin/` at the end of `PATH` when `reflexe` is not installed, for the canary.
+`reflexe run` does two more things. It raises `SHLVL` to 2 when it is lower, because a bash of level 1 ignores `BASH_ENV` when
+its input is a socket, as Node makes it. It adds `bin/` at the end of `PATH` when `reflexe` is not installed, for the canary.
 
 The way each agent starts a command, where it was read and what was tested: [harnesses.tsv](../harnesses.tsv).
 

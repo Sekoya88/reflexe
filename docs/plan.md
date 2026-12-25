@@ -12,8 +12,9 @@ column is written first, and it fails.
 | Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
 | The command and the plugin | `bin/reflexe`, `hooks/` | 120 | `tests/test_cli.py` |
 | Audit and proof | `past/` | 456 | `tests/test_cli.py`, `tests/test_replay.py`: 53 checks, with attacks on decoys |
+| The lab | `lab/` | 341 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
 
-Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: any other agent live, the
+Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: another agent with a real model, the
 checks on GitHub, and a review by a person or by a model of another family.
 
 ## M1: a release that somebody else can install
@@ -24,8 +25,8 @@ here until then. `python3 scripts/guard.py traces --all` reads the whole history
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
 | 1. Checks on GitHub | `.github/` | a pull request that breaks one promise | it is red on macOS and on Ubuntu, and `main` is locked by `ruleset.json` |
-| 2. Codex, live | `harnesses.tsv`, `launch_lines` in `tests/test_layer.py` | the canary, in a real session | the answer quotes the note, the row says `live` and the version |
-| 3. OpenCode, Pi, Gemini CLI, live | the same two | the same | three more rows |
+| 2. Four agents with a real model | `harnesses.tsv` | the canary, in a real session | the answer quotes the note, the row says `live` and the version |
+| 3. Agents change | `.github/`, `lab/Dockerfile` | the lab with the last versions, once a week | a red run names the agent whose launch line changed |
 | 4. The audit reads Codex and OpenCode | `past/sessions.py`, `past/audit.py` | one invented session per format | the counts of these sessions, done by hand |
 | 5. A version that nobody has seen | `bin/reflexe`, `harnesses.tsv` | a fake agent that says 99.0 | `doctor` says which version was seen, and asks for the canary |
 | 6. Version 0.1.0 | `plugin.json`, `README.md` | an install from GitHub in an empty home | the tag, and `claude plugin validate .` |
