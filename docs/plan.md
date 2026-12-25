@@ -8,10 +8,11 @@ column is written first, and it fails.
 
 | Part | Files | Lines | Held by |
 | --- | --- | --- | --- |
-| The layer | `shell/` | 462 | `tests/test_layer.py`, 1,772 checks on macOS and 1,774 on Debian |
+| The layer | `shell/` | 462 | `tests/test_layer.py`, 1,776 checks on macOS and 1,778 on Debian |
 | Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
 | The command and the plugin | `bin/reflexe`, `hooks/` | 120 | `tests/test_cli.py` |
-| Audit and proof | `past/` | 637 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 53 checks, with attacks on decoys |
+| Audit and proof | `past/` | 639 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
+| The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
 | The lab | `lab/` | 341 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
 
 Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: another agent with a real model, the
@@ -64,15 +65,12 @@ stay. [It opened it in 20 of 20](research.md#3-real-claude-code-with-and-without
 
 ## M3: the night
 
-A trap that nobody listed is found, repaired and proven on this machine, then waits for a person.
+A trap that nobody listed is found, repaired and proven on this machine, then waits for a person. It is built, in three pull
+requests: see [section 10 of the specification](spec.md#10-the-night). One row is left.
 
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
-| 10. Collect | `past/collect.py` | five invented secrets in a session: none reaches the file | the failures of the listed folders, masked, with their program and agent |
-| 11. Group | `past/causes.py` | the same cause in two sessions gives nothing, in three gives one cause | one cause, one message, one program |
-| 12. Write | `past/write.py` | a fake model that answers badly in four ways | one call per cause, five per night at most, without tools. "No patch" is an answer |
-| 13. Prove | `past/night.py` | a patch that breaks a healthy command is never shown | 3 repaired, 0 broken, then the new commands of each day |
-| 14. Ask, then watch | `bin/reflexe` | `doctor` never runs a candidate, `fix` shows it before it asks | the person sees the file, its proof and three examples. A trap that comes back puts its patch in `candidates/` again |
+| 10. Shadow | `past/night.py` | a patch that breaks a command of today goes back to `candidates/` | the proof says how many times the patch fired without harm |
 
 **Stop rule.** Ten causes from three machines, and no candidate passes the proof: the night is dropped, and traps are
 written by hand in `traps/`.
@@ -95,5 +93,4 @@ Nothing is built. The coin flip is read, and what shows no effect is removed. On
 | An agent stops reading startup variables | Its own prefix or its session file. Otherwise, out of reach |
 | People on Windows ask | One RFD for PowerShell first: `$LASTEXITCODE` and `Select-Object -First` play the same trick |
 
-Apart from rows 9 and 14, M2 lives in `shell/` and M3 in `past/`: two people, or two agents in two worktrees, can work at the
-same time.
+Rows 9 and 10 share no file that holds a rule: two people, or two agents in two worktrees, can work at the same time.

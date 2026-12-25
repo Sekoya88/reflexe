@@ -114,6 +114,10 @@ Everything is in `~/.reflexe`, or `$REFLEXE_HOME`. Nothing is written in the set
 | `checks.tsv` | More checks, same format as `shell/checks.tsv`: a kind, a tab, an extended regular expression |
 | `active/` | Patches that a person turned on. `.zsh`, `.bash`, or `.sh` for both |
 | `journal.tsv` | Time (UTC), shell, kind, exit codes, separated by tabs |
+| `folders.txt` | The folders whose sessions the night may read, one full path per line |
+| `private-words.txt` | Words that the night masks everywhere, one per line |
+| `candidates/` | Patches that wait for a person, each with its `.proof`. Nothing loads this folder |
+| `night.tsv` | What the night refused: day, cause, reason |
 
 ## 6. Traps and patches
 
@@ -127,8 +131,9 @@ if ! command -v python >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; th
 fi
 ```
 
-`reflexe fix <trap>` takes a file of `traps/` and runs its probe in each shell it is made for, without the patch, then with it. It
-copies the file to `active/` only if the probe fails, then passes. It refuses to run without a terminal.
+`reflexe fix <trap>` takes a file of `candidates/` or of `traps/` and runs its probe in each shell it is made for, without the
+patch, then with it. It copies the file to `active/` only if the probe fails, then passes. It refuses to run without a terminal.
+A file of `candidates/` was written by a model: `fix` first shows it with its proof, and runs nothing before a `y`.
 To undo, remove the file.
 
 Shipped: `python` (missing), `timeout` (missing on macOS, replaced by 20 lines of Perl that follow the exit codes of
@@ -143,17 +148,19 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
+| `reflexe night [--dry-run]` | Finds a trap in past sessions, has a patch written, proves it (section 10) | 1 if it cannot start |
 | `reflexe report` | Counts the journal | 0 |
 | `reflexe prove ...` | Replays an old command with and without a fix (section 8) | 0 if proven, 1 if not |
 
-Needs: `sh`, `awk`, and zsh or bash. The full output needs `perl`, which macOS, Debian and Ubuntu have. `audit` and `prove` need Python 3.9 and nothing else. `prove` needs `sandbox-exec` (macOS) or
-`bubblewrap` (Linux).
+Needs: `sh`, `awk`, and zsh or bash. The full output needs `perl`, which macOS, Debian and Ubuntu have. `audit`, `prove` and
+`night` need Python 3.9 and nothing else. `prove` and `night` also need `sandbox-exec` (macOS) or `bubblewrap` (Linux), and refuse
+to run as root. `night` needs `claude`.
 
 ## 8. Proof by replay
 
 `reflexe prove` answers one question: does this fix repair that old failure, on this machine? It never runs anything
 outside a sandbox: no network, no file outside the copy, 30 seconds, 100 processes, 1 GB per file. If the sandbox does
-not pass its own test, it refuses.
+not pass its own test, it refuses. It refuses root too: nothing would limit its processes.
 
 1. Copy the repository, at the commit of then when it is given.
 2. Run four times, each in a new copy: before, after, after, before.
@@ -194,25 +201,37 @@ opens it instead of running the check again.
 An agent that brings its own `grep`, as Claude Code does, keeps it: the copy is made before it. Outside its sandbox, Claude
 Code asks the person before it reads that folder, unless `Read(//**/reflexe-<uid>/**)` is allowed.
 
-## 10. Proposal: the night
+## 10. The night
 
-A small loop that runs when nobody works. Each step reads files and writes files.
+`reflexe night` finds the traps that nobody listed. A person starts it, or their own scheduler. It reads files and writes files, and
+turns nothing on.
 
 | Step | Reads | Writes | Rule |
 | --- | --- | --- | --- |
-| Collect | the sessions of the folders that a person listed | failures: program, kind of message, machine | the text is masked before it is stored |
-| Group | failures | causes seen in 3 sessions or more | one cause, one message, one program |
-| Write | one cause, 5 masked examples | one candidate with its probe, in `candidates/` | a model, with the account of the person. "No patch" is a valid answer |
-| Prove | the candidate, the old commands | a verdict per command | `reflexe prove`: 3 repaired, 0 broken |
-| Shadow | the new commands of each day | the same replay, never the live shell | the number of firings without harm is shown: 30 bound the harm under 10 %, 300 under 1 % |
-| Ask | the proof | nothing | `doctor` names the candidate and never runs it. `fix` shows the file and its proof, then asks the person |
-| Watch | the journal | the patch goes back to `candidates/` | the trap came back, or a healthy command broke |
+| Collect | the sessions of 30 days, in the folders of `folders.txt` | nothing | no list, no reading |
+| Group | the failures whose message is one of a trap: missing program, unknown option, glob without a match | causes | one cause is one program and one message, seen in 3 sessions or more |
+| Write | one cause, 5 masked examples at most | one patch with its probe | Claude Code, with the account of the person, no tool and no settings. 5 questions a night, 30 lines at most. "No patch" is an answer, and it is not asked again |
+| Refuse | the patch | `night.tsv` | a word that reaches the network, another file or another program, a redirection, a character that a screen can hide |
+| Prove | the patch, the old commands | `candidates/<name>.sh` and its `.proof` | section 8: 3 failures repaired, up to 20 healthy commands unchanged, 0 broken |
+| Ask | the proof | `active/` | `doctor` names the patch and never runs it. `fix` shows the file and its proof, then asks the person |
+| Watch | the sessions since then | the patch goes back to `candidates/` | the same trap in 3 new sessions |
 
-Effect: a coin flip per session decides whether the note and the patches are on, because a note stays in the context. Equal
-arms, one metric chosen before, a cap on the number of sessions.
+What leaves the machine: the examples, to the provider of Claude Code, which has them already. The text of another agent is
+counted, never sent. Before that, keys, addresses, mails, long quoted texts, the home folder and the words of `private-words.txt`
+are replaced. `reflexe night --dry-run` prints the exact text and sends nothing.
 
-What must not happen: a patch born from the text of a web page or of a foreign repository. Only failures of commands typed by
-the agent in listed folders count, from several sessions, and the person sees the examples next to the patch.
+What must not happen: a patch born from the text of a web page or of a foreign repository. The failing commands of listed folders
+are the only source, the examples say that they are data, the replay has neither network nor files, and a person decides last. The list of
+words is not a barrier: shell can hide any word. The sandbox and the person are.
+
+"Repaired" means that the command works now. Whether its answer is right is for the person who reads the proof.
+
+**Proposal, not built.**
+
+- Shadow: replay the new commands of each day with the patch, never in the live shell. 30 firings without harm bound the harm
+  under 10 %, 300 under 1 %.
+- Effect: a coin flip per session decides whether the note and the patches are on, because a note stays in the context. Equal arms,
+  one metric chosen before, a cap on the number of sessions.
 
 ## 11. Known limits
 

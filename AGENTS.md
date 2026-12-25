@@ -7,7 +7,8 @@ machine. The command of the agent must behave as if the layer were absent.
 
 ```sh
 scripts/check                          # the whole gate, same as CI
-python3 tests/test_layer.py            # one suite. The others: test_cli.py, test_sessions.py, test_replay.py, test_lab.py
+python3 tests/test_layer.py            # one suite. The others: test_cli.py, test_sessions.py, test_replay.py, test_night.py,
+                                       # test_lab.py
 python3 lab/run.py codex               # the real agent, a fake model, no network. Needs Docker
 python3 scripts/guard.py traces --all  # is the whole history clean?
 claude --plugin-dir .                  # try the plugin without installing it
@@ -23,7 +24,7 @@ bin/reflexe doctor                      # does the layer work here?
   5.2: for the others, run `tests/test_layer.py` in the `bash:4.4` image of Docker.
 - If the layer fails, the command runs as usual. Everywhere else an error is reported or raised, never swallowed.
 - Every loop, retry and queue has a limit.
-- Only a person turns on a patch, with `reflexe fix` in a terminal. Never write in `active/`.
+- Only a person turns on a patch, with `reflexe fix` in a terminal. Never write in `active/`, never run a file of `candidates/`.
 - Never write in `~/.claude`, `~/.codex` or `~/.zshenv`. Tests use a temporary home.
 - Never commit a real session, a real command or a real path. Examples are invented.
 - Standard library only. A dependency needs an RFD.
