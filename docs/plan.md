@@ -15,17 +15,16 @@ column is written first, and it fails.
 | The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
 | The lab | `lab/` | 341 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
 
-Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: another agent with a real model, the
-checks on GitHub, and a review by a person or by a model of another family.
+Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: another agent with a real model,
+and a review by a person or by a model of another family.
 
 ## M1: a release that somebody else can install
 
-Before version 0.1.0, @Sekoya88 answers question 2 of the RFD: a public repository. GitHub runs no check and locks no branch
-here until then. `python3 scripts/guard.py traces --all` reads the whole history just before.
+The repository is public since 25 December 2026: `python3 scripts/guard.py traces --all` read the whole history just before.
 
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
-| 1. Checks on GitHub | `.github/` | a pull request that breaks one promise | it is red on macOS and on Ubuntu, and `main` is locked by `ruleset.json` |
+| 1. Checks on GitHub | `.github/` | a pull request that breaks one promise | done: [pull request 19](https://github.com/Sekoya88/reflexe/pull/19) is red on macOS and on Ubuntu, and cannot be merged |
 | 2. Four agents with a real model | `harnesses.tsv` | the canary, in a real session | the answer quotes the note, the row says `live` and the version |
 | 3. Agents change | `.github/`, `lab/Dockerfile` | the lab with the last versions, once a week | a red run names the agent whose launch line changed |
 | 4. A version that nobody has seen | `bin/reflexe`, `harnesses.tsv` | a fake agent that says 99.0 | `doctor` says which version was seen, and asks for the canary |

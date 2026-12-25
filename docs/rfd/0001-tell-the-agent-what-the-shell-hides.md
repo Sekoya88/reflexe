@@ -2,11 +2,11 @@
 
 | | |
 | --- | --- |
-| Status | Proposed. The first milestone is built and in this repository |
+| Status | Built: the layer, the audit and the night. What is left is in the [plan](../plan.md) |
 | Author | @Sekoya88, written with Claude Opus |
 | Date | 2026-12-25 |
 | Reviewers | Open. Two rounds of machine review so far, by a model of the author's family: they do not count as a review |
-| Decision asked | Questions 1 and 2, at the end |
+| Decision asked | Questions 3 to 5, at the end |
 
 **TLDR.** Coding agents check their work with tests, type checks, lints and builds. One check in three loses its exit
 code before the agent's program sees it, and a failure is then recorded as a success.
@@ -238,9 +238,8 @@ with the night.
 
 1. **Settled: the name.** `reflexe`, for the repository, the plugin and the command. The first commit said `reflex`, which
    is the command of a [Python web framework](https://reflex.dev/open-source). Decided by @Sekoya88 on 2026-12-25.
-2. **Decision: when does it become public?** GitHub runs neither the checks nor the protection of `main` on this
-   private repository. In the meantime: private, tests run by hand, and `scripts/guard.py traces --all` reads the whole
-   history. Owner: @Sekoya88.
+2. **Settled: it is public.** GitHub runs the checks and protects `main` only on a public repository of a free account.
+   `scripts/guard.py traces --all` read the whole history first. Decided by @Sekoya88 on 2026-12-25.
 3. **Is the note useful when the text already shows the failure?** The agent knows in 93 % of the cases. In the meantime
    the note is always sent, M4 measures it. Owner: @Sekoya88.
 4. **Should `gate` be the default for agents that run alone?** In the meantime it is off. Owner: open.

@@ -124,6 +124,27 @@ def test_pull_request():
             assert code == 1 and expected in out, (wrong, out)
 
 
+def test_comments():
+    with tempfile.TemporaryDirectory() as d:
+        base = repository(d)
+        said = lambda files: guard(d, "pr", base, commit(d, files), TITLE="fix(hook): keep it", BODY=BODY)[1]
+        # A heading of a document is no comment, a small file may start with its reason, and tests explain their cases.
+        assert said({"a.py": "x\n" * 40 + "    # why\n" * 9, "b.md": "# title\n" * 90, "tests/c.py": "# case\n" * 90}) == "pr: ok\n"
+        assert "comments: 11 lines of 51" in said({"a.py": "x\n" * 40 + "    # why\n" * 11})
+
+
+def test_risky_files():
+    """What runs before every command of an agent, or holds the sandbox, does not change without a page that says why."""
+    with tempfile.TemporaryDirectory() as d:
+        base = repository(d)
+        head = commit(d, {"shell/bash": "x\n", "docs/rfd/0002-receipts.md": "x\n"})
+        ask = lambda line: guard(d, "pr", base, head, TITLE="fix(shell): keep it", BODY=BODY + line)[1]
+        assert "rfd: shell/bash" in ask("")
+        assert "rfd: there is no RFD 7" in ask("RFD: 7\n")
+        assert ask("RFD: 2\n") == ask("RFD: not needed, the exit code stays the same\n") == "pr: ok\n"
+        assert "rfd: shell/bash" in ask("RFD: not needed\n")
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):
