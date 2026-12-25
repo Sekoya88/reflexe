@@ -73,7 +73,7 @@ doctor() {
 }
 
 fix() {
-  [ $# -eq 1 ] || die 'which trap? reflexe doctor lists them'
+  [ $# -eq 1 ] && [ "${1#*/}" = "$1" ] || die 'which trap? reflexe doctor lists them'
   # An agent must not turn on a patch, and an agent has no terminal.
   [ -t 0 ] || die 'run this one yourself, in a terminal'
   for patch in "$root/traps/$1".*; do [ -r "$patch" ] && break; done
