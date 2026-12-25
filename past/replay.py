@@ -208,6 +208,8 @@ def check_sandbox(base=None):
     """Prove on harmless actions that the sandbox allows its folder and blocks the rest."""
     if not (Path("/usr/bin/sandbox-exec").exists() if MAC else shutil.which("bwrap")):
         raise Refused("no sandbox on this machine")
+    if os.getuid() == 0:
+        raise Refused("not as root: the limit on the number of processes does not hold root")
     with tempfile.TemporaryDirectory(prefix="replay-check-", dir=base) as folder, socket.create_server(("127.0.0.1", 0)) as server:
         (Path(folder) / "repo").mkdir()
         decoy = Path(folder).resolve() / "decoy"

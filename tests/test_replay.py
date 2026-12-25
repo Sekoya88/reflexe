@@ -239,8 +239,20 @@ def test_hostile(folder):
     short.cleanup()
 
 
+def test_root():
+    """No limit on processes holds root: a fork bomb would go on."""
+    real, os.getuid, refused = os.getuid, lambda: 0, ""
+    try:
+        replay.check_sandbox()
+    except replay.Refused as reason:
+        refused = str(reason)
+    finally:
+        os.getuid = real
+    check("root is refused", "root" in refused, refused)
+
+
 if __name__ == "__main__":
-    test_oracle()
+    test_oracle(), test_root()
     try:
         replay.check_sandbox()
     except replay.Refused as reason:

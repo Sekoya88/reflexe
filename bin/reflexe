@@ -5,6 +5,7 @@
 # reflexe canary                      a check that always fails: ask your agent to run `reflexe canary | tail -1`
 # reflexe fix <trap>                  turn on the patch of a trap that doctor found
 # reflexe report                      the failures the layer caught
+# reflexe night [--dry-run]           find the traps of this machine in your past sessions, write a patch, prove it
 # reflexe prove <repo> <before> <after> --exit <n> --output <file>   replay an old command with a fix, in a sealed copy
 set -u
 
@@ -107,6 +108,7 @@ report() {
 case ${1-} in
   run | doctor | fix | report) command=$1; shift; "$command" "$@" ;;
   audit) shift; exec python3 "$root/past/audit.py" "$@" ;;
+  night) shift; exec python3 "$root/past/night.py" "$@" ;;
   prove) shift; exec python3 "$root/past/replay.py" "$@" ;;
   # The first line is the failure, the last one looks healthy: `| tail -1` only shows the second.
   canary) printf 'canary: 1 failed\ncanary: done\n'; exit 1 ;;

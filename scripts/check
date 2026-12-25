@@ -14,7 +14,8 @@ py tests/test_layer.py & layer=$!
 py tests/test_cli.py & cli=$!
 py tests/test_sessions.py & sessions=$!
 py tests/test_replay.py & replay=$!
+py tests/test_night.py & night=$!
 py tests/test_lab.py & lab=$!
 failed=0
-for suite in $guard $layer $cli $sessions $replay $lab; do wait "$suite" || failed=1; done
+for suite in $guard $layer $cli $sessions $replay $night $lab; do wait "$suite" || failed=1; done
 exit $failed
