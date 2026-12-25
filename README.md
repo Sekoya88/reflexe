@@ -114,6 +114,7 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 | `reflexe doctor` | Tests the layer in your shells, looks for known traps, and says when an agent has a version that nobody has seen |
 | `reflexe fix python` | Repairs a trap of this machine for your agents, not for your terminal: no `python`, no `timeout`, a zsh glob without a match |
 | `reflexe night` | Finds the traps that nobody listed, in the folders you list in `~/.reflexe/folders.txt`. Your Claude Code writes a patch, your old commands run again in a sealed copy, and the patch waits until you read it |
+| `touch ~/.reflexe/trial` | Does the line help you? Half of your sessions stay silent, and `reflexe audit` compares the two halves once each holds 430 sessions with a hidden failure. First set `cleanupPeriodDays` to 3650 in Claude Code |
 | `touch ~/.reflexe/off` | Stops everything |
 
 - **A healthy command does not change**: same output, same exit code, same variables, apart from

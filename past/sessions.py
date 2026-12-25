@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import NamedTuple, Optional
 from urllib.parse import unquote
 
-SHELL_TOOLS = {"bash", "shell", "exec_command", "shell_command", "local_shell", "run_shell_command"}
+SHELL_TOOLS = {"bash", "shell", "exec_command", "shell_command", "local_shell", "run_shell_command", "Bash"}
+EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit", "edit", "write", "multiedit", "patch", "apply_patch"}
 RESULT_OF = re.compile(r'"tool_use_id": ?"([^"]+)"')
 CODEX_ROWS = re.compile(r'"(?:session_meta|turn_context|function_call|function_call_output|local_shell_call|CommandExecution)"')
 CODE = re.compile(r"(?:Exit [Cc]ode:|exited with code) (-?\d+)")
@@ -29,6 +30,7 @@ class Call(NamedTuple):
     exit: Optional[int] = None
     failed: bool = False
     output: Optional[str] = None  # None: the session holds no answer.
+    edit: bool = False  # A tool that edits files, not a command.
 
 
 def seconds(value):
@@ -52,10 +54,10 @@ def answer(text, code, failed=None):
     return {"output": text, "exit": code, "failed": bool(code) if failed is None else failed}
 
 
-def ask(session, folder, when, command):
+def ask(session, folder, when, command, tool=None):
     if isinstance(command, list):
         command = command[-1] if command else ""
-    return {"session": session, "folder": folder or "", "time": seconds(when), "command": str(command or "")}
+    return {"session": session, "folder": folder or "", "time": seconds(when), "command": str(command or ""), "edit": tool in EDIT_TOOLS}
 
 
 def rows(path, wanted=lambda line: True):
@@ -69,17 +71,17 @@ def rows(path, wanted=lambda line: True):
                 yield row
 
 
-def claude(path):
-    asked = set()
+def claude(path, tools=SHELL_TOOLS):
+    asked, named = set(), re.compile('"(?:%s)"' % "|".join(tools))
     # Parsing every line costs a minute per gigabyte.
-    wanted = lambda line: ('"tool_use"' in line and '"Bash"' in line) or (
+    wanted = lambda line: ('"tool_use"' in line and named.search(line)) or (
         '"tool_result"' in line and not asked.isdisjoint(RESULT_OF.findall(line)))
     for row in rows(path, wanted):
         blocks = (row.get("message") or {}).get("content")
         for block in blocks if isinstance(blocks, list) else []:
-            if block.get("type") == "tool_use" and block.get("name") == "Bash":
+            if block.get("type") == "tool_use" and block.get("name") in tools:
                 asked.add(block["id"])
-                yield block["id"], ask(row.get("sessionId") or Path(path).stem, row.get("cwd"), row.get("timestamp"), block["input"].get("command"))
+                yield block["id"], ask(row.get("sessionId") or Path(path).stem, row.get("cwd"), row.get("timestamp"), block["input"].get("command"), block["name"])
             elif block.get("type") == "tool_result":
                 text, failed = text_of(block.get("content")), bool(block.get("is_error"))
                 code = re.match(r"(?:Error: )?Exit code (\d+)\n?", text) if failed else None
@@ -110,7 +112,7 @@ def codex(path):
             yield item["id"], answer(item.get("aggregated_output") or "", item.get("exit_code"))
 
 
-def opencode(path):
+def opencode(path, tools=SHELL_TOOLS):
     with closing(sqlite3.connect(f"{Path(path).as_uri()}?mode=ro", uri=True)) as base:
         tables = {name for name, in base.execute("select name from sqlite_master")}
         if not {"session", "part"} <= tables:
@@ -119,16 +121,16 @@ def opencode(path):
         query = "select session_id, directory, part.time_created, data from part join session on session.id = session_id where data like '%\"tool\"%'"
         for session, folder, when, data in base.execute(query):
             part = json.loads(data)
-            if part.get("type") == "tool" and part.get("tool") in SHELL_TOOLS:
+            if part.get("type") == "tool" and part.get("tool") in tools:
                 state = part.get("state") or {}
                 words = state.get("input") or {}
-                yield part["callID"], ask(session, words.get("workdir") or folder, when, words.get("command"))
+                yield part["callID"], ask(session, words.get("workdir") or folder, when, words.get("command"), part["tool"])
                 if state.get("status") in ("completed", "error"):
                     code = (state.get("metadata") or {}).get("exit")
                     yield part["callID"], answer(text_of(state.get("output") or state.get("error")), code, bool(code) or state["status"] == "error")
 
 
-def pi(path):
+def pi(path, tools=SHELL_TOOLS):
     session, folder = Path(path).stem, None
     for row in rows(path):
         if row.get("type") == "session":
@@ -136,8 +138,8 @@ def pi(path):
         message = row.get("message") if isinstance(row.get("message"), dict) else {}
         if message.get("role") == "assistant" and isinstance(message.get("content"), list):
             for block in message["content"]:
-                if block.get("type") == "toolCall" and block.get("name") in SHELL_TOOLS:
-                    yield block["id"], ask(session, folder, row.get("timestamp"), (block.get("arguments") or {}).get("command"))
+                if block.get("type") == "toolCall" and block.get("name") in tools:
+                    yield block["id"], ask(session, folder, row.get("timestamp"), (block.get("arguments") or {}).get("command"), block["name"])
         elif message.get("role") == "toolResult":
             text, failed = text_of(message.get("content")), bool(message.get("isError"))
             code = re.search(r"\s*Command exited with code (\d+)\s*$", text)
@@ -176,11 +178,11 @@ def files(days, env=os.environ):
     return [(agent, str(path)) for agent, root, name in places for path in root.rglob(name) if path.stat().st_mtime >= oldest]
 
 
-def read(agent, path):
-    """Every shell command of one file, once, with its answer when there is one."""
+def read(agent, path, **tools):
+    """Every shell command of one file, once, with its answer when there is one. tools=... asks for others, where the reader can."""
     asked = {}
     try:
-        for name, part in READERS[agent](path):
+        for name, part in READERS[agent](path, **tools):
             if "command" in part:
                 asked[name] = part
             elif name in asked:

@@ -8,13 +8,14 @@ column is written first, and it fails.
 
 | Part | Files | Lines | Held by |
 | --- | --- | --- | --- |
-| The layer | `shell/` | 500 | `tests/test_layer.py`, 1,992 checks on macOS |
+| The layer | `shell/` | 535 | `tests/test_layer.py`, 2,198 checks on macOS |
 | Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
-| The command and the plugin | `bin/reflexe`, `hooks/` | 211 | `tests/test_cli.py` |
-| Audit and proof | `past/` | 636 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
+| The command and the plugin | `bin/reflexe`, `hooks/` | 214 | `tests/test_cli.py` |
+| Audit and proof | `past/` | 648 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
 | The real results | `past/relabel.py`, `verdict.py`, `reading.py` | 245 | `tests/test_relabel.py`: 25 commands with their exit code, 24 outputs as real tools write them |
 | The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
 | The lab | `lab/` | 402 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
+| The coin flip | `past/trial.py`, and `shell/trial.sh` in the layer | 109 | `tests/test_trial.py`: 2,000 simulated trials where the note changes nothing find a difference in fewer than 5 % of them |
 | The benchmark and the charts | `scripts/bench.py`, `charts.py` | 275 | `tests/test_bench.py`. `scripts/check` fails when a chart is older than its numbers |
 
 Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: another agent with a real model,
@@ -49,17 +50,13 @@ announced. Under 90 %, the missing ones are read one by one before anything else
 ## M2: keep what the pipe cut
 
 The agent opens a file instead of running its tests again. Rows 6 to 8 are built, in one pull request: see
-[section 9 of the specification](spec.md#9-the-output-that-the-pipe-cut).
-
-| Pull request | Files | First test | Done when |
-| --- | --- | --- | --- |
-| 9. The coin flip | `hooks/session-start`, `bin/reflexe`, `past/audit.py` | the comparison itself: 2,000 simulated experiments where the note changes nothing, and it finds a difference in fewer than 5 % of them | each session writes its arm in the journal, a resumed session keeps it |
+[section 9 of the specification](spec.md#9-the-output-that-the-pipe-cut). Row 9 too: see [the coin flip](spec.md#the-coin-flip).
 
 The first idea was one line, `tee >(cat >file) | tail`. It was dropped: the pipe ended before the file was complete, and
 nothing told a check that had ended from a check that had been stopped. Twenty lines of perl do both.
 
-The coin flip starts here because it is the slowest part. A comparison needs 430 to 1,300 checks per arm, and one busy
-Mac gives about 600 in 15 days.
+The coin flip starts here because it is the slowest part: a comparison needs 430 sessions with a hidden failure per half, over
+three months on one busy Mac.
 
 **Stop rule, passed.** If the agent opened the file in fewer than 10 of 20 live sessions, the file would go and the note would
 stay. [It opened it in 20 of 20](research.md#3-real-claude-code-with-and-without-the-layer).
@@ -83,7 +80,7 @@ Nothing is built. The coin flip is read, and what shows no effect is removed. On
 | What the count says | What happens |
 | --- | --- |
 | Fewer checks run again with the note | The note stays on |
-| No difference at 1,300 checks per arm | The note is off by default. `gate` and the journal stay, for hooks and loops |
+| No difference at 430 sessions per half | The note is off by default. `gate` and the journal stay, for hooks and loops |
 | More, or one healthy command broken | The note is removed, and [research.md](research.md) says why |
 
 ## What can change this plan
@@ -93,5 +90,3 @@ Nothing is built. The coin flip is read, and what shows no effect is removed. On
 | An agent reports the codes of a pipe by itself | It leaves the list, and `doctor` says that the layer is useless there |
 | An agent stops reading startup variables | Its own prefix or its session file. Otherwise, out of reach |
 | People on Windows ask | One RFD for PowerShell first: `$LASTEXITCODE` and `Select-Object -First` play the same trick |
-
-Rows 9 and 10 share no file that holds a rule: two people, or two agents in two worktrees, can work at the same time.
