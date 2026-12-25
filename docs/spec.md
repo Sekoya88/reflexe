@@ -139,7 +139,7 @@ GNU), `zsh-glob` (a glob without a match).
 | Command | Does | Exit code |
 | --- | --- | --- |
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
-| `reflexe audit [--days N]` | Counts the checks of past Claude Code sessions, those in a pipe, their failures, and how many the layer announced | 0 |
+| `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions, those in a pipe, their failures, and how many the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI | 0 |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |

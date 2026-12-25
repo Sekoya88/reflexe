@@ -69,6 +69,9 @@ On the Mac of the author, 15 days (11 to 25 December 2026, without the sessions 
 597 of them in a pipe that reads to the end. 586 came back as a success, and 134 of these show a failure in their text. The first version of this project learned from the sessions of
 the same Mac: of the 1,236 failures it found, 1,076 had been recorded as successes, 1,040 of them behind a pipe.
 
+On that Mac, Codex CLI ran 12,104 commands in the same days, 49 of them checks, and none in a pipe. The audit gives its verdict
+per agent for that reason: the layer has nothing to do there.
+
 ## 2. What the agent believes next
 
 360 of these checks were drawn at random and read twice, without seeing the first answer.

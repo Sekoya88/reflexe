@@ -142,7 +142,7 @@ and its hooks receive is still a success.
 | The table of checks: what counts as a test, a type check, a lint, a build or a write | `shell/checks.tsv` | Built |
 | The doors: a plugin for Claude Code, `reflexe run` for the others | `hooks/`, `bin/reflexe` | Built |
 | The traps: a probe and a patch in one file | `traps/` | Built, three traps |
-| The audit: do I need this? | `past/audit.py` | Built, reads Claude Code |
+| The audit: do I need this? | `past/audit.py`, `past/sessions.py` | Built, reads five agents |
 | The proof: replay an old command in a sealed copy, with and without a fix | `past/replay.py`, `past/oracle.py` | Built, used by hand |
 | The output that the pipe cut, kept for the agent | `shell/keep.sh` | Built |
 | The night: from the journal to a proven candidate | `past/` | Later |

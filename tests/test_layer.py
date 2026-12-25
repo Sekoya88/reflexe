@@ -42,7 +42,8 @@ class Machine:
         # As Node does when its reader leaves: a healthy check that fails because of `| head`.
         self.tool("jest", "trap '' PIPE\nseq 50000 2>/dev/null || exit 120")
         self.tool("npx", 'exec "$@"')
-        self.tool("uv", 'shift\nexec "$@"')
+        for name in ("uv", "rtk"):
+            self.tool(name, 'shift\nexec "$@"')
         awk = os.environ.get("REFLEXE_TEST_AWK")
         if awk:
             self.tool("awk", f'exec {awk} "$@"')
@@ -125,6 +126,7 @@ SPEAKS = {
     "DEBUG=1 npm test -- --debug --env local | tail -1": "DEBUG=1 npm test -- --debug --env local",
     "CI=1 uv run pytest -x 2>&1 | tail -1": "CI=1 uv run pytest -x",
     "npx vitest run 2>&1 | grep -E 'end|failed'": "npx vitest run",
+    "rtk proxy pytest -q | tail -1": "rtk proxy pytest -q",
     "cd . && npm run build 2>&1 | tail -20": "npm run build",
     "npm --workspace web test | tail -1": "npm --workspace web test",
     "if pytest | tail -1; then echo green; fi": "pytest",
