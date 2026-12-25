@@ -1,7 +1,7 @@
 # Specification
 
-What Reflexe does, file by file. Sections 1 to 8 describe the code of this repository: section 2 names the test behind each
-promise, section 11 lists what escapes it. Sections 9 and 10 are proposals: nothing of them is built.
+What Reflexe does, file by file. Sections 1 to 9 describe the code of this repository: section 2 names the test behind each
+promise, section 11 lists what escapes it. Section 10 is a proposal: nothing of it is built.
 Why it is made this way: [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md).
 
 ## 1. Words
@@ -22,7 +22,9 @@ Why it is made this way: [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md
 | Promise | Held by |
 | --- | --- |
 | Same output and same exit code as the bare shell | `test_same_as_native`: 32 commands, layer idle and armed |
-| One note per hidden failure | `test_launch_lines`: the 10 ways in which 10 agents start a shell. `test_speaks`: 32 commands, then failures in a row |
+| One note per hidden failure | `test_launch_lines`: the 10 ways in which 10 agents start a shell. `test_speaks`: 36 commands, then failures in a row |
+| The note names a file with the whole output of the check. A healthy check leaves none | `test_kept`: 13 commands, in the same 10 ways |
+| These files are small, few, short-lived and closed to others | `test_kept_limits` |
 | No note on a healthy check | `test_speaks`: 17 more commands, with readers that leave early and pipes hidden in functions |
 | A loop pays once and floods nothing | `test_loops`: one reading of the text per size of pipe, 20 notes at most |
 | The startup variables are given back before the command runs | `test_launch_lines` |
@@ -75,14 +77,16 @@ The way each agent starts a command, where it was read and what was tested: [har
    member ended by `SIGPIPE` (141) is not a failure: its reader left.
 6. **Name.** The shell gives the codes of a pipe, not its text. `check.awk` reads the command again and keeps the pipes with
    that number of members. If one of them does not open with a check, nothing is said: it could be the one that failed.
-   If a reader can leave before the end, nothing is said either: a healthy check can fail because of it.
+   If a reader can leave before the end, nothing is said either: a healthy check can fail because of it. A copy of the output
+   settles that doubt (section 9).
 7. **Say.** One line on stderr, one line in the journal. 20 at most for one command.
 
 ```
-[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0)
+[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt
 ```
 
-The text between quotes is the first member, without its redirections, cut at 100 bytes.
+The text between quotes is the first member, without its redirections, cut at 100 bytes. The file is there when the reader
+hid something.
 
 Two rows of `shell/checks.tsv` decide on readers. `reader` lists the programs known to read everything (`tail`, `grep`,
 `sort`, `wc`, `tee`...): any other name keeps the layer silent. `early` lists the options that make these leave (`grep -q`,
@@ -142,7 +146,7 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe report` | Counts the journal | 0 |
 | `reflexe prove ...` | Replays an old command with and without a fix (section 8) | 0 if proven, 1 if not |
 
-Needs: `sh`, `awk`, and zsh or bash. `audit` and `prove` need Python 3.9 and nothing else. `prove` needs `sandbox-exec` (macOS) or
+Needs: `sh`, `awk`, and zsh or bash. The full output needs `perl`, which macOS, Debian and Ubuntu have. `audit` and `prove` need Python 3.9 and nothing else. `prove` needs `sandbox-exec` (macOS) or
 `bubblewrap` (Linux).
 
 ## 8. Proof by replay
@@ -165,17 +169,30 @@ not pass its own test, it refuses.
 
 A replay proves the mechanics. It does not prove that the agent works better: that is section 10.
 
-## 9. Proposal: keep what the pipe cut
+## 9. The output that the pipe cut
 
-The note says that a check failed, not why. The agent then runs the check again, 11.4 % of the time.
+The note says that a check failed, not why. When the check is read by `tail`, `head` or `grep`, it also names a file: the agent
+opens it instead of running the check again.
 
-- When a check opens the only pipe of a command, the layer defines a function with the name of the reader (`tail`,
-  `head`, `grep`). It copies its input to a file, then hands it to the real program. The command is not rewritten.
-- The note ends with `full output: <file>`. A healthy check leaves no file.
-- `head` then reads to the end: the check is no longer stopped, and its code can be trusted. This gives a voice to most of the
-  23 % of piped checks where the layer is silent today.
-- Limits: 5 MB per file, 20 files, in `$TMPDIR` because sandboxes allow it, readable by the person only.
-- To settle first: the output holds whatever the check printed. It must never leave the machine nor enter the journal.
+1. **Choose.** `check.awk` names the readers to replace: the plain second word of a pipe that a check opens, and written
+   nowhere else in the command. None if the command defines a function, sources a file or uses the background.
+2. **Copy.** `keep.sh` makes a function of each of these words. It starts the real program through perl, which gives it the same
+   bytes and writes them in a file too. Same output, same exit code. Arguments that it does not know (`grep -r`, a file name)
+   start the real program alone.
+3. **Read to the end.** When the reader leaves (`head -5`, `grep -q`), the check keeps its pipe for 30 seconds more. The
+   copy gets a name only when the check ended by itself: its code can be trusted, so the layer speaks behind `head` too.
+   After 30 seconds the pipe closes, as it does without the layer, and nothing is said.
+4. **Name.** The note ends with `. Full output: <file>`, unless the reader showed every line. A copy without a note is removed
+   before the next command.
+
+| | |
+| --- | --- |
+| Where | `$TMPDIR/reflexe-<uid>/`, because sandboxes allow it. Folder 700, files 600 |
+| How much | 5 MB per file, and the file says when it stops there. 20 files, one day |
+| What | Whatever the check printed. It never enters the journal and never leaves the machine |
+
+An agent that brings its own `grep`, as Claude Code does, keeps it: the copy is made before it. Outside its sandbox, Claude
+Code asks the person before it reads that folder, unless `Read(//**/reflexe-<uid>/**)` is allowed.
 
 ## 10. Proposal: the night
 
@@ -203,7 +220,8 @@ the agent in listed folders count, from several sessions, and the person sees th
 
 | Case | Share, or why |
 | --- | --- |
-| A reader that can leave before the end (`head`, `grep -q`), or that is not in the list | 23 % of the checks in a pipe |
+| A reader that is not in the list, or that can leave before the end and is not copied: `sed 5q`, `command head` | 7 % of the checks in a pipe, 23 % without perl |
+| The file behind `grep`, for Claude Code started with `reflexe run` | its own `grep` arrives after the layer. The plugin has it |
 | `check \| tail && next` in zsh. `gate` covers it | 6.5 % |
 | In zsh, the same codes twice in a row with the same last word: `for d in a b; do pytest $d \| tail -5; done` | one note for the whole loop |
 | In zsh, `f && check \| tail`, when the last pipe of the function `f` left the same codes | taken for the old pipe |
@@ -226,4 +244,6 @@ the agent in listed folders count, from several sessions, and the person sees th
 | `trap`, without arguments | it prints the traps of the layer |
 | The last command | the shell waits for it instead of becoming it. An agent that stops the shell alone, and not its group, leaves the command running |
 | A long loop | 7 to 22 µs more per command |
+| `check \| head -5` | the check goes on to its end, 30 seconds at most, instead of dying when `head` leaves |
+| `type tail` | it says that `tail` is a function |
 | A sandbox that forbids `~/.reflexe` | the note is there, the journal is not written |

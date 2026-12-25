@@ -8,7 +8,7 @@ column is written first, and it fails.
 
 | Part | Files | Lines | Held by |
 | --- | --- | --- | --- |
-| The layer | `shell/` | 324 | `tests/test_layer.py`, 696 checks on macOS and 698 on Debian and Ubuntu |
+| The layer | `shell/` | 462 | `tests/test_layer.py`, 1,772 checks on macOS and 1,774 on Debian |
 | Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
 | The command and the plugin | `bin/reflexe`, `hooks/` | 120 | `tests/test_cli.py` |
 | Audit and proof | `past/` | 456 | `tests/test_cli.py`, `tests/test_replay.py`: 53 checks, with attacks on decoys |
@@ -46,33 +46,21 @@ announced. Under 90 %, the missing ones are read one by one before anything else
 
 ## M2: keep what the pipe cut
 
-The agent opens a file instead of running its tests again.
+The agent opens a file instead of running its tests again. Rows 7 to 9 are built, in one pull request: see
+[section 9 of the specification](spec.md#9-the-output-that-the-pipe-cut).
 
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
-| 7. The reader becomes a function | `shell/keep` | the commands of `test_same_as_native`, with `tail`, `head` and `grep` replaced | same output, same code |
-| 8. The note names the file | `shell/bash`, `shell/status.zsh` | a healthy check leaves no file, the 21st file removes the first | mode 600, 5 MB at most |
-| 9. The checks that `head` stopped | `shell/keep`, `shell/check.awk` | `pytest \| head -1` speaks, `yes \| head -1` still ends | the failures behind `head` are announced |
 | 10. The coin flip | `hooks/session-start`, `bin/reflexe`, `past/audit.py` | the comparison itself: 2,000 simulated experiments where the note changes nothing, and it finds a difference in fewer than 5 % of them | each session writes its arm in the journal, a resumed session keeps it |
 
-The heart of 7:
-
-```sh
-tail() { tee >(command head -c 5000000 >"$__reflexe_full"; command cat >/dev/null) | command tail "$@"; }
-```
-
-What will break it, so what is tested first:
-
-- `pytest | tail -5; tail -3 notes.txt`: the second `tail` reads a file. The function acts only when its input is a pipe
-  and no file is named.
-- `vitest | head -50` in watch mode never ends. Once the reader has left, the check gets 30 seconds, then dies as today.
-- `tail -f`, `grep -c`, binary output, a full disk: the real program answers, and the copy is given up.
+The first idea was one line, `tee >(cat >file) | tail`. It was dropped: the pipe ended before the file was complete, and
+nothing told a check that had ended from a check that had been stopped. Twenty lines of perl do both.
 
 The coin flip starts here because it is the slowest part. A comparison needs 430 to 1,300 checks per arm, and one busy
 Mac gives about 600 in 15 days.
 
-**Stop rule.** A reader whose function changes one of the commands of row 7 is not replaced. If the agent opens the file in
-fewer than 10 of 20 live sessions, the file goes and the note stays.
+**Stop rule, passed.** If the agent opened the file in fewer than 10 of 20 live sessions, the file would go and the note would
+stay. [It opened it in 20 of 20](research.md#3-real-claude-code-with-and-without-the-layer).
 
 ## M3: the night
 

@@ -13,6 +13,8 @@ CASES = {
     "a pipe, no check": "echo a | cat",
     "a healthy check in a pipe": "CODE=0 pytest | cat",
     "a failing check in a pipe": "pytest | cat",
+    "a healthy check, kept": "CODE=0 pytest | tail -1",
+    "a failing check, kept": "pytest | tail -1",
 }
 
 

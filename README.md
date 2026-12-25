@@ -9,8 +9,10 @@ Your coding agent runs `npm test 2>&1 | tail -20`. The tests fail, the pipe retu
 success. Reflexe sits in the shell and says so, in one line:
 
 ```
-[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0)
+[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt
 ```
+
+The agent opens the file instead of running the tests again: 20 sessions out of 20, against 20 new runs out of 20 without it.
 
 In public sessions of 304 people with seven agents, [one check in three](docs/research.md) throws its exit code away. The
 agent often reads the failure in the text that is left. A hook, a loop that runs alone and `&& git commit` do not.
@@ -39,7 +41,10 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 ## What it changes
 
 - Nothing in a healthy command: same output, same exit code, same variables, apart from
-  [a few cases](docs/spec.md#11-known-limits). It costs about 1 ms, and 2 to 10 ms when the command holds a pipe.
+  [a few cases](docs/spec.md#11-known-limits). It costs about 1 ms, 2 to 10 ms when the command
+  holds a pipe, and up to 25 ms when it keeps an output.
+- What `tail`, `head` or `grep` hid from a failed check stays in `$TMPDIR` for a day, 20 files at most, for you only. Outside
+  its sandbox, Claude Code asks before it opens them: `doctor` prints the rule that avoids the question.
 - `touch ~/.reflexe/gate`: the pipe returns the code of the check. For hooks, loops and `&&`.
 - `bin/reflexe fix python`: repairs a trap of this machine for your agents, not for your terminal. Three are known: no
   `python`, no `timeout`, and zsh that stops when a glob matches nothing.
