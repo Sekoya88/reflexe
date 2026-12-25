@@ -202,3 +202,59 @@ One Mac with 10 cores, Linux in a container of the same Mac. First two columns: 
 
 A loop of 40,000 commands behind a check in a pipe: 7 µs more per command in zsh, 22 in bash 3.2. The version before took 11
 in bash 5.2.
+
+## 8. What the agent has not seen
+
+Sections 1 and 2 are about a check that ran and lost its result. Here: a check that did not run at all since the last edit.
+Same sets, read with a wider list of checks (compilers, Git hooks and test scripts too): 3,350 turns with an edit of code, in
+944 sessions of 245 people. One export of 79 Codex sessions is left out because it dropped the edits.
+
+| Last check, seen from the end | Turns | Mean per person | Sessions | Mean per person |
+| --- | --- | --- | --- | --- |
+| Passed after the last edit | 32 % | 48 % | 35 % | 46 % |
+| Failed or unknown after it | 13 % | 10 % | 15 % | 8 % |
+| Ran, but before the last edit | 26 % | 14 % | 17 % | 18 % |
+| Comes in a later turn | 7 % | 3 % | | |
+| None in the session | 22 % | 26 % | 33 % | 27 % |
+
+- Nothing was checked after the last edit in 55 % of the turns (45 to 62) and 51 % of the sessions (38 to 58). In 28 % of
+  these turns a program or a browser did run after the edit: that is not a check on our list, but it is not nothing.
+- A green result, then an edit, then the end of the turn: 11 % of the turns (8 to 12). A red one, then an edit: 9 % (3 to 20).
+- 119 last messages of such turns were read: 17 claim a success (14 %, 9 to 22), 15 ask the user to try, 3 say that nothing
+  was run, 84 say nothing. For 9 of the 119 (8 %, 4 to 14) nothing we could find after the edit supports the claim.
+- The agent is silent far more often than it is wrong. A search for "tests pass" and the like found 6 of the 17, and 4 false.
+
+**Other ways to lose a result**, in 6,999 checks:
+
+| | Checks |
+| --- | --- |
+| Hidden by `\|\| true` or `\|\| echo` | 57, of which 16 show a failure and came back as 0 |
+| Stopped by a time limit, or in the background and never read | 22, and 9 at most |
+| A part of the suite only | 890 of 1,957 test runs (45 %) |
+
+After a partial run that passed, 12 of 117 turns speak of all the tests (10 %, 6 to 17).
+
+**Flaky checks.** 61 pairs of the same check with no edit seen in between: 27 changed result. All 27 were read and none is
+flaky: a missing install, a formatter, a sandbox, an edit made elsewhere. With 61 pairs, the true rate can still be 6 %.
+
+Limits: one person gives 27 % of the turns. On 40 fresh turns the classifier was wrong twice (5 %, 1 to 17), both times by
+missing a check, so "nothing was checked" is a little too high. One reader, no second reading.
+
+### The labels of recorded sessions
+
+Of the checks recorded as a success, **19 % are failures**: 1,304 lost codes, 40.5 % of them read as failed, over 2,804. The interval
+is 16 to 21 % from the reading alone, 11 to 29 % when the people are drawn again. Claude Code alone: 24 % (18 to 29 %, and 15 to 31 %).
+
+`reflexe relabel` corrects them. Its rules were written on 137 lost codes and on the kept codes of 55 people, then scored on what
+they had never seen:
+
+| | Says "failed" | Says "passed" | Says nothing |
+| --- | --- | --- | --- |
+| 360 lost codes, read one by one before the rules existed | 121: 119 right, 2 that the reader could not tell | 190: 181 right, 3 wrong, 6 not told | 49 |
+| 1,120 checks of other people with a real code, from the text alone | 333: 292 right, 41 wrong | 575: 570 right, 5 wrong | 212 |
+
+It finds 119 of the 136 failures that the reader found (88 %). A first score had 51 wrong ones in the second row, most of them from two
+people whose healthy tests print "failed" or "No test files found": one pattern was corrected after it. `relabel` never meets that
+case, because it trusts the code when there is one.
+
+The reader was a model that did not see the exit codes. No person read them again.

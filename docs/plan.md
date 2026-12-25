@@ -12,6 +12,7 @@ column is written first, and it fails.
 | Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
 | The command and the plugin | `bin/reflexe`, `hooks/` | 148 | `tests/test_cli.py` |
 | Audit and proof | `past/` | 640 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
+| The real results | `past/relabel.py`, `verdict.py`, `reading.py` | 245 | `tests/test_relabel.py`: 23 commands with their exit code, 24 outputs as real tools write them |
 | The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
 | The lab | `lab/` | 341 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
 

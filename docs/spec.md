@@ -146,6 +146,7 @@ GNU), `zsh-glob` (a glob without a match).
 | --- | --- | --- |
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions, those in a pipe, their failures, and how many the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI | 0 |
+| `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
@@ -153,8 +154,8 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe report` | Counts the journal | 0 |
 | `reflexe prove ...` | Replays an old command with and without a fix (section 8) | 0 if proven, 1 if not |
 
-Needs: `sh`, `awk`, and zsh or bash. The full output needs `perl`, which macOS, Debian and Ubuntu have. `audit`, `prove` and
-`night` need Python 3.9 and nothing else. `prove` and `night` also need `sandbox-exec` (macOS) or `bubblewrap` (Linux), and refuse
+Needs: `sh`, `awk`, and zsh or bash. The full output needs `perl`, which macOS, Debian and Ubuntu have. `audit`, `relabel`,
+`prove` and `night` need Python 3.9 and nothing else. `prove` and `night` also need `sandbox-exec` (macOS) or `bubblewrap` (Linux), and refuse
 to run as root. `night` needs `claude`.
 
 ## 8. Proof by replay
@@ -265,3 +266,25 @@ words is not a barrier: shell can hide any word. The sandbox and the person are.
 | `check \| head -5` | the check goes on to its end, 30 seconds at most, instead of dying when `head` leaves |
 | `type tail` | it says that `tail` is a function |
 | A sandbox that forbids `~/.reflexe` | the note is there, the journal is not written |
+
+## 12. The real result of a recorded check
+
+A session keeps one exit code per command. When the check opened a pipe, or when another command came after it, that code belongs to
+something else. Whoever learns from sessions, counts them or trains on them reads a wrong label.
+
+`reflexe relabel` reads the files that the five agents write, wherever they are, and gives each command that ran a check one result:
+
+| In this order | Result | `why` |
+| --- | --- | --- |
+| The note of the layer | failure | `the layer announced it` |
+| The exit code, when nothing but `&&` follows the check, or with `pipefail` | failure or success | `exit code N` |
+| What the tools wrote, without what the agent told `echo` to say | failure or success | `its text shows a failure`, `its text shows a success` |
+| None of them | unknown | what hid the code |
+
+```json
+{"file": "s.jsonl", "agent": "Pi", "session": "a1", "id": "c7", "checks": ["test"], "recorded": "success", "result": "failure", "why": "its text shows a failure"}
+```
+
+A line holds no command and no output: join it to the session with `file` and `id`. The files are only read. The text alone can be
+wrong: [research.md](research.md#the-labels-of-recorded-sessions) says how often. Several checks in one command have one result, a
+failure if one of them failed.
