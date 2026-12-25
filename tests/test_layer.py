@@ -1,7 +1,7 @@
 """python3 tests/test_layer.py: the layer in every shell of this machine, launched the way each harness launches it.
 
 Each command runs twice, in a bare shell and with the layer. Output and exit code must be equal, the note comes on top.
-REFLEX_TEST_AWK=/usr/bin/mawk runs the same checks with another awk.
+REFLEXE_TEST_AWK=/usr/bin/mawk runs the same checks with another awk.
 """
 import os
 import re
@@ -14,7 +14,7 @@ from pathlib import Path
 from shlex import quote
 
 ROOT = Path(__file__).resolve().parent.parent
-NOTE = re.compile(rb"\[reflex\] hidden failure: (.*)\n")
+NOTE = re.compile(rb"\[reflexe\] hidden failure: (.*)\n")
 SIGNATURE = re.compile(rb"(?m)^(\S*/bash|environment): ((eval: )?)line \d+: ")
 SECONDS_MAX = 20
 results = []
@@ -32,7 +32,7 @@ class Machine:
     def __init__(self, folder):
         self.folder = Path(folder).resolve()
         self.home, self.tools, self.work = (self.folder / name for name in ("home", "tools", "work"))
-        for path in (self.home / ".reflex", self.tools, self.work):
+        for path in (self.home / ".reflexe", self.tools, self.work):
             path.mkdir(parents=True)
         self.root = self.folder / "reflex"
         shutil.copytree(ROOT / "shell", self.root / "shell")
@@ -42,7 +42,7 @@ class Machine:
         self.tool("jest", "trap '' PIPE\nseq 50000 2>/dev/null || exit 120")
         self.tool("npx", 'exec "$@"')
         self.tool("uv", 'shift\nexec "$@"')
-        awk = os.environ.get("REFLEX_TEST_AWK")
+        awk = os.environ.get("REFLEXE_TEST_AWK")
         if awk:
             self.tool("awk", f'exec {awk} "$@"')
         self.path = f"{self.tools}:{os.environ['PATH']}"
@@ -55,7 +55,7 @@ class Machine:
         path.chmod(0o755)
 
     def state(self, name, content=None):
-        path = self.home / ".reflex" / name
+        path = self.home / ".reflexe" / name
         if content is None:
             path.unlink(missing_ok=True)
         else:
@@ -65,10 +65,10 @@ class Machine:
     def run(self, words, layer=True, stdin=b"in1\nin2\n", **extra):
         env = {"PATH": self.path, "HOME": str(self.home), "TERM": "dumb", "SHLVL": "1", "LC_ALL": "C", **extra}
         if layer:
-            env["REFLEX_PID"] = "1"
+            env["REFLEXE_PID"] = "1"
             for name, value in (("ZDOTDIR", "shell/zdot"), ("BASH_ENV", "shell/env.bash")):
                 if name in env:
-                    env["REFLEX_USER_" + name] = env[name]
+                    env["REFLEXE_USER_" + name] = env[name]
                 env[name] = str(self.root / value)
         done = subprocess.run(words, input=stdin, capture_output=True, env=env, cwd=self.work, timeout=SECONDS_MAX)
         return done.returncode, done.stdout, done.stderr
@@ -193,14 +193,14 @@ def test_launch_lines(shell, machine):
         check(f"{shell}, {harness}: one note", notes == ['"pytest -q" exited with 1, the pipe returned 0 (exit codes: 1 0)'], layered)
         check(f"{shell}, {harness}: same output and code", native[:2] == layered[:2] and native[2] == NOTE.sub(b"", layered[2]), (native, layered))
         check(f"{shell}, {harness}: silent when healthy", machine.notes(line(failing), CODE="0") == [])
-        ask = "echo ${ZDOTDIR-none} ${BASH_ENV-none} ${REFLEX_USER_ZDOTDIR-none}"
+        ask = "echo ${ZDOTDIR-none} ${BASH_ENV-none} ${REFLEXE_USER_ZDOTDIR-none}"
         check(f"{shell}, {harness}: the variables are given back", machine.run(line(ask))[1] == b"none none none\n", machine.run(line(ask)))
 
 
 def test_load(shell, machine):
     """The routes without variables: the session file that the hook of the plugin writes, and the prefix of Pi."""
     session, home = machine.folder / "session-env", machine.folder / "new-home"
-    hook = {"CLAUDE_PLUGIN_ROOT": str(machine.root), "CLAUDE_ENV_FILE": str(session), "REFLEX_HOME": str(home)}
+    hook = {"CLAUDE_PLUGIN_ROOT": str(machine.root), "CLAUDE_ENV_FILE": str(session), "REFLEXE_HOME": str(home)}
     for _ in range(2):
         code = machine.run(["sh", str(ROOT / "hooks/session-start")], layer=False, **hook)
         check(f"{shell}: the hook is silent", code == (0, b"", b""), code)
@@ -208,11 +208,11 @@ def test_load(shell, machine):
     check(f"{shell}: the hook writes one line", load.count("\n") == 1, load)
     failing = "pytest -q 2>&1 | tail -1"
     for route, text in (("plugin", f"{load} true && eval {quote(failing)} < /dev/null"), ("prefix", load + failing)):
-        done = machine.run([shell, "-c", text], layer=False, REFLEX_HOME=str(home))
+        done = machine.run([shell, "-c", text], layer=False, REFLEXE_HOME=str(home))
         notes = [note.decode() for note in NOTE.findall(done[2])]
         check(f"{shell}, {route}: one note", notes == ['"pytest -q" exited with 1, the pipe returned 0 (exit codes: 1 0)'], done)
         check(f"{shell}, {route}: same output and code", done[:2] == (0, b"end\n"), done)
-        healthy = machine.run([shell, "-c", text], layer=False, REFLEX_HOME=str(home), CODE="0")
+        healthy = machine.run([shell, "-c", text], layer=False, REFLEXE_HOME=str(home), CODE="0")
         check(f"{shell}, {route}: silent when healthy", healthy == (0, b"end\n", b""), healthy)
     check(f"{shell}: the journal works from the plugin", len((home / "journal.tsv").read_text().splitlines()) == 2)
     shutil.rmtree(machine.root)
@@ -251,7 +251,7 @@ def test_speaks(shell, machine):
 
 def test_loops(shell, machine):
     """Whatever the number of turns: one reading of the text per size of pipe, and 20 notes at most."""
-    calls, awk = machine.folder / "calls", os.environ.get("REFLEX_TEST_AWK") or shutil.which("awk")
+    calls, awk = machine.folder / "calls", os.environ.get("REFLEXE_TEST_AWK") or shutil.which("awk")
     machine.tool("awk", f'echo x >>{calls}\nexec {awk} "$@"')
     loops = {"for i in $(seq 30); do pytest | tail -$i; done": (20, 2),
              "for i in $(seq 30); do false | tail -$i; done; pytest | tee log | tail -1": (1, 3)}
@@ -333,18 +333,18 @@ def test_patches(shell, machine):
     machine.state("active/broken.sh", "return 7\n")
     done = machine.run([shell, "-c", "echo reflex-none-*"])
     check(f"{shell}: an active patch is loaded, a failing one costs nothing", done == (0, b"reflex-none-*\n", b""), done)
-    shutil.rmtree(machine.home / ".reflex/active")
+    shutil.rmtree(machine.home / ".reflexe/active")
 
 
 def test_journal(shell, machine):
     machine.state("journal.tsv", "")
     machine.run([shell, "-c", "SECRET=hunter2 pytest --token abc | tail -1"])
-    line = (machine.home / ".reflex/journal.tsv").read_text()
+    line = (machine.home / ".reflexe/journal.tsv").read_text()
     check(f"{shell}: the journal holds no text of the command", re.fullmatch(rf"\S+Z\t{shell}\ttest\t1 0\n", line), line)
     for harness, line in launch_lines(shell, machine).items():
         for home, written in ((machine.folder / "nothing-yet", True), ("/dev/null/no-folder", False)):
             words = line("set -e; pytest | tail -1; echo still here")
-            native, layered = (machine.run(words, layer=layer, REFLEX_HOME=str(home)) for layer in (False, True))
+            native, layered = (machine.run(words, layer=layer, REFLEXE_HOME=str(home)) for layer in (False, True))
             same = native[:2] == layered[:2] and native[2] == NOTE.sub(b"", layered[2])
             check(f"{shell}, {harness}: set -e, journal in {home}", same and NOTE.search(layered[2]), (native, layered))
             check(f"{shell}, {harness}: the journal, {written}", Path(home, "journal.tsv").is_file() == written)

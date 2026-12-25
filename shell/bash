@@ -1,100 +1,100 @@
-__reflex_wrap() { eval() { unset -f eval; __reflex_text=$1; shift; command eval "$__reflex_text"$'\n\nreturn "$?"'; }; declare -ft eval; }
+__reflexe_wrap() { eval() { unset -f eval; __reflexe_text=$1; shift; command eval "$__reflexe_text"$'\n\nreturn "$?"'; }; declare -ft eval; }
 # The same as status.zsh, for bash 3.2 and later. Three things are different here.
 # 1. bash forgets PIPESTATUS when an `eval` ends, and some harnesses run `eval '<command>'`: that one `eval` becomes the
 #    function above, where the trap can see it. Line 1 of a file called bash: that is what error messages show.
 # 2. bash 3.2 loses PIPESTATUS after a DEBUG trap: a command that reads it is left alone.
 # 3. The trap is a string: the usual case costs no call, and `$_` can be given back.
-__reflex_home=${REFLEX_HOME:-$HOME/.reflex} __reflex_dir=${BASH_SOURCE[0]%/*} __reflex_text=${BASH_EXECUTION_STRING-}
-__reflex_gate= __reflex_seen= __reflex_before= __reflex_last= __reflex_found= __reflex_arm= __reflex_exit= __reflex_names=() __reflex_notes=0
-__reflex_version=${BASH_VERSINFO[0]}${BASH_VERSINFO[1]}
+__reflexe_home=${REFLEXE_HOME:-$HOME/.reflexe} __reflexe_dir=${BASH_SOURCE[0]%/*} __reflexe_text=${BASH_EXECUTION_STRING-}
+__reflexe_gate= __reflexe_seen= __reflexe_before= __reflexe_last= __reflexe_found= __reflexe_arm= __reflexe_exit= __reflexe_names=() __reflexe_notes=0
+__reflexe_version=${BASH_VERSINFO[0]}${BASH_VERSINFO[1]}
 # The code of a pipe, the code of its first member, how many members: a success that hides a failure.
-__reflex_shape='0.[1-9]*.[2-9]*'
+__reflexe_shape='0.[1-9]*.[2-9]*'
 # Words that would show this layer: traces, traps, and what changes when an `eval` becomes a function. Better silent than wrong.
-__reflex_shy='PIPESTATUS|FUNCNAME|BASH_SOURCE|LINENO|xtrace|set( +-[a-zA-Z]+)* +-[a-zA-Z]*x|trap .*(DEBUG|RETURN)'
-__reflex_shy+=$'|(^|[\n\'";&|({]|then|do|else)[ \t]*(declare|typeset|local|return|caller)([ \t\n\'";&|)}]|$)'
+__reflexe_shy='PIPESTATUS|FUNCNAME|BASH_SOURCE|LINENO|xtrace|set( +-[a-zA-Z]+)* +-[a-zA-Z]*x|trap .*(DEBUG|RETURN)'
+__reflexe_shy+=$'|(^|[\n\'";&|({]|then|do|else)[ \t]*(declare|typeset|local|return|caller)([ \t\n\'";&|)}]|$)'
 
 # What stands before and after the last member of a pipe.
-__reflex_opens='[|]&?[[:space:]]*' __reflex_ends=$'[ \t]*($|[;&)}#\n]|[|][|])'
+__reflexe_opens='[|]&?[[:space:]]*' __reflexe_ends=$'[ \t]*($|[;&)}#\n]|[|][|])'
 
 # Kind and text of the checks that open a pipe: $1 is any, all, or a number of exit codes. See check.awk.
-__reflex_check() {
-  local own=; if [ -r "$__reflex_home/checks.tsv" ]; then own=$__reflex_home/checks.tsv; fi
-  printf '%s\n' "$__reflex_text" | LC_ALL=C command awk -v codes="$1" -f "$__reflex_dir/check.awk" "$__reflex_dir/checks.tsv" ${own:+"$own"} - 2>/dev/null
+__reflexe_check() {
+  local own=; if [ -r "$__reflexe_home/checks.tsv" ]; then own=$__reflexe_home/checks.tsv; fi
+  printf '%s\n' "$__reflexe_text" | LC_ALL=C command awk -v codes="$1" -f "$__reflexe_dir/check.awk" "$__reflexe_dir/checks.tsv" ${own:+"$own"} - 2>/dev/null
 }
 
 # Is the command in $1 worth watching, and safe to watch? The patterns cost nothing, so awk comes last.
-__reflex_fits() {
-  __reflex_text=$1
-  if [[ ${#1} -gt 20000 || $- == *x* || $1 != *[!\|\>]\|[!\|]* || $1 =~ $__reflex_shy ]]; then return 1; fi
-  __reflex_found=$(__reflex_check any)
-  if [ -z "$__reflex_found" ]; then return 1; fi
-  if [[ -e $__reflex_home/gate && -n "$(__reflex_check all)" ]]; then
-    __reflex_gate='now returns it' __reflex_shape='*.[1-9]*.[2-9]*'
+__reflexe_fits() {
+  __reflexe_text=$1
+  if [[ ${#1} -gt 20000 || $- == *x* || $1 != *[!\|\>]\|[!\|]* || $1 =~ $__reflexe_shy ]]; then return 1; fi
+  __reflexe_found=$(__reflexe_check any)
+  if [ -z "$__reflexe_found" ]; then return 1; fi
+  if [[ -e $__reflexe_home/gate && -n "$(__reflexe_check all)" ]]; then
+    __reflexe_gate='now returns it' __reflexe_shape='*.[1-9]*.[2-9]*'
     set -o pipefail
   fi
 }
 
 # The harness is about to run the `eval` in $1. cursor-agent runs eval "$1", with the command in the argument that is $2 here.
-__reflex_ready() {
-  if [[ $1 == 'eval "$1"'* ]]; then __reflex_fits "$2" || return 1; fi
-  __reflex_wrap
+__reflexe_ready() {
+  if [[ $1 == 'eval "$1"'* ]]; then __reflexe_fits "$2" || return 1; fi
+  __reflexe_wrap
 }
 
 # $1 is `$_`, the others are the codes of a pipe that hid the failure of its first member.
-__reflex_look() {
-  local IFS=' ' check before=$__reflex_before
-  __reflex_last=$1 __reflex_before=$BASH_COMMAND
+__reflexe_look() {
+  local IFS=' ' check before=$__reflexe_before
+  __reflexe_last=$1 __reflexe_before=$BASH_COMMAND
   shift
   if [[ ${FUNCNAME[1]-eval} != eval ]]; then return 0; fi  # A function is not the text of the agent.
-  if [[ $1 == 141 || ${!#} != 0 ]]; then __reflex_seen=; return 0; fi
+  if [[ $1 == 141 || ${!#} != 0 ]]; then __reflexe_seen=; return 0; fi
   # The codes of a pipe stay visible until the next one ends. The same codes are new ones if the last command that started ends a pipe.
-  if [[ $* == "$__reflex_seen" && ! $__reflex_text =~ $__reflex_opens"$before"$__reflex_ends ]]; then return 0; fi
-  __reflex_seen=$*
+  if [[ $* == "$__reflexe_seen" && ! $__reflexe_text =~ $__reflexe_opens"$before"$__reflexe_ends ]]; then return 0; fi
+  __reflexe_seen=$*
   # The text gives the same answer each time: a loop pays for one reading, and gets 20 notes at most.
-  if [ -z "${__reflex_names[$#]+x}" ]; then __reflex_names[$#]=$(__reflex_check $#); fi
-  check=${__reflex_names[$#]}
-  if [[ -z $check || $((++__reflex_notes)) -gt 20 ]]; then return 0; fi
-  builtin printf '[reflex] hidden failure: %s exited with %s, the pipe %s (exit codes: %s)\n' "${check#*$'\n'}" "$1" "${__reflex_gate:-returned 0}" "$*" >&2
+  if [ -z "${__reflexe_names[$#]+x}" ]; then __reflexe_names[$#]=$(__reflexe_check $#); fi
+  check=${__reflexe_names[$#]}
+  if [[ -z $check || $((++__reflexe_notes)) -gt 20 ]]; then return 0; fi
+  builtin printf '[reflexe] hidden failure: %s exited with %s, the pipe %s (exit codes: %s)\n' "${check#*$'\n'}" "$1" "${__reflexe_gate:-returned 0}" "$*" >&2
   {
-    [ -d "$__reflex_home" ] || command mkdir -p "$__reflex_home"
-    builtin printf '%s\tbash\t%s\t%s\n' "$(command date -u +%FT%TZ)" "${check%%$'\n'*}" "$*" >>"$__reflex_home/journal.tsv"
+    [ -d "$__reflexe_home" ] || command mkdir -p "$__reflexe_home"
+    builtin printf '%s\tbash\t%s\t%s\n' "$(command date -u +%FT%TZ)" "${check%%$'\n'*}" "$*" >>"$__reflexe_home/journal.tsv"
   } 2>/dev/null
 }
 # Both strings start with an empty line: bash 3.2 does not see a keyword there after a command that ends with a backslash.
-__reflex_watch='
+__reflexe_watch='
 case $?.${PIPESTATUS[0]-0}.${#PIPESTATUS[@]} in
-  $__reflex_shape) __reflex_look "${_-}" "${PIPESTATUS[@]}" || :; : "$__reflex_last" ;;
-  *) ((__reflex_seen = 0, 1)) ;;
+  $__reflexe_shape) __reflexe_look "${_-}" "${PIPESTATUS[@]}" || :; : "$__reflexe_last" ;;
+  *) ((__reflexe_seen = 0, 1)) ;;
 esac'
-if [ "$__reflex_version" -lt 42 ]; then
+if [ "$__reflexe_version" -lt 42 ]; then
   # Before 4.2, bash exits with 0 when `set -e` meets a fatal error and there is an EXIT trap: ours leaves before that.
-  __reflex_watch+='
-[[ -z $__reflex_exit || $- != *e* && $BASH_COMMAND != "trap "* ]] || { __reflex_exit=; trap - EXIT; }'
+  __reflexe_watch+='
+[[ -z $__reflexe_exit || $- != *e* && $BASH_COMMAND != "trap "* ]] || { __reflexe_exit=; trap - EXIT; }'
 fi
-__reflex_wait='
+__reflexe_wait='
 [[ $BASH_COMMAND != "eval "* ]] ||
-  if __reflex_ready "$BASH_COMMAND" "${1-}"; then trap "$__reflex_watch" DEBUG; else trap - DEBUG; fi'
+  if __reflexe_ready "$BASH_COMMAND" "${1-}"; then trap "$__reflexe_watch" DEBUG; else trap - DEBUG; fi'
 
-if [ ! -e "$__reflex_home/off" ]; then
-  for __reflex_patch in "$__reflex_home"/active/*.sh "$__reflex_home"/active/*.bash; do
-    if [ -r "$__reflex_patch" ]; then . "$__reflex_patch" || :; fi
+if [ ! -e "$__reflexe_home/off" ]; then
+  for __reflexe_patch in "$__reflexe_home"/active/*.sh "$__reflexe_home"/active/*.bash; do
+    if [ -r "$__reflexe_patch" ]; then . "$__reflexe_patch" || :; fi
   done
-  unset __reflex_patch
-  if [[ $__reflex_text == *'eval "$1"'* ]]; then __reflex_arm=$__reflex_wait
-  elif __reflex_fits "$__reflex_text"; then
-    case $__reflex_found in *$'\n'eval) __reflex_arm=$__reflex_wait ;; *) __reflex_arm=$__reflex_watch ;; esac
+  unset __reflexe_patch
+  if [[ $__reflexe_text == *'eval "$1"'* ]]; then __reflexe_arm=$__reflexe_wait
+  elif __reflexe_fits "$__reflexe_text"; then
+    case $__reflexe_found in *$'\n'eval) __reflexe_arm=$__reflexe_wait ;; *) __reflexe_arm=$__reflexe_watch ;; esac
   fi
 fi
 
-if [ -n "$__reflex_arm" ]; then
+if [ -n "$__reflexe_arm" ]; then
   # Gemini CLI puts the command between two lines "(" and ")": a DEBUG trap only enters a subshell with this option.
-  if [[ $__reflex_text == *$'\n(\n'* ]]; then set -T; fi
+  if [[ $__reflexe_text == *$'\n(\n'* ]]; then set -T; fi
   # The last pipe of the text: no command comes after it, so this one does. In the `eval` of a harness, it is `return`.
-  if [[ $__reflex_arm == "$__reflex_watch" && ( $__reflex_version -ge 42 || $- != *e* ) ]]; then
-    __reflex_exit=1
+  if [[ $__reflexe_arm == "$__reflexe_watch" && ( $__reflexe_version -ge 42 || $- != *e* ) ]]; then
+    __reflexe_exit=1
     trap : EXIT
   fi
 else
-  unset -f __reflex_wrap __reflex_check __reflex_fits __reflex_ready __reflex_look
-  unset "${!__reflex_@}"
+  unset -f __reflexe_wrap __reflexe_check __reflexe_fits __reflexe_ready __reflexe_look
+  unset "${!__reflexe_@}"
 fi

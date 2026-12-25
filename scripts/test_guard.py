@@ -43,7 +43,7 @@ def commit(folder, files, mail=ME):
 def guard(folder, *args, words="", **env):
     listed = Path(folder, ".git/words")
     listed.write_text(words)
-    r = subprocess.run([sys.executable, GUARD, *args], cwd=folder, capture_output=True, text=True, env={**os.environ, "REFLEX_PRIVATE_WORDS": str(listed), **env})
+    r = subprocess.run([sys.executable, GUARD, *args], cwd=folder, capture_output=True, text=True, env={**os.environ, "REFLEXE_PRIVATE_WORDS": str(listed), **env})
     assert r.returncode in (0, 1) and not r.stderr, r.stderr
     return r.returncode, r.stdout
 

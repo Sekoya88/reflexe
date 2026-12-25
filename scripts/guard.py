@@ -13,7 +13,7 @@ from pathlib import Path
 
 LINES_MAX = 400
 BLOB_BYTES_MAX = 2_000_000
-WORDS = Path(os.environ.get("REFLEX_PRIVATE_WORDS", Path.home() / ".reflex/private-words.txt"))
+WORDS = Path(os.environ.get("REFLEXE_PRIVATE_WORDS", Path.home() / ".reflexe/private-words.txt"))
 SESSION_FILE = re.compile(r"\.(jsonl|db|db-wal|db-shm|sqlite)$|(^|/)folders\.txt$")
 UNCOUNTED = re.compile(r"(^|/)(tests/|test_[^/]*\.py$)|\.lock$")
 PRIVATE = {

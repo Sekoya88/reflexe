@@ -56,7 +56,7 @@ def read(path):
                         suspects[block["id"]] = command
                 elif block.get("type") == "tool_result" and block["tool_use_id"] in suspects:
                     text = text_of(block.get("content"))
-                    noted = "[reflex] hidden failure: " in text
+                    noted = "[reflexe] hidden failure: " in text
                     results[block["tool_use_id"]] = (bool(block.get("is_error")), noted or bool(FAILED.search(text)), noted)
     return ids, suspects, results
 

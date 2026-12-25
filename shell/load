@@ -3,5 +3,5 @@ if [ -n "${ZSH_VERSION-}" ]; then
   eval 'source ${${(%):-%x}:A:h}/status.zsh'
 elif [ -n "${BASH_VERSION-}" ]; then
   . "${BASH_SOURCE[0]%/*}/bash"
-  if [ -n "${__reflex_arm-}" ]; then trap "$__reflex_arm" DEBUG; fi
+  if [ -n "${__reflexe_arm-}" ]; then trap "$__reflexe_arm" DEBUG; fi
 fi

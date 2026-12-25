@@ -15,7 +15,7 @@ for _ in 1 2 3 4 5; do
   case $link in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
 done
 root=$(cd "$(dirname "$self")/.." && pwd) || exit 1
-home=${REFLEX_HOME:-$HOME/.reflex}
+home=${REFLEXE_HOME:-$HOME/.reflexe}
 tab=$(printf '\t')
 
 die() { printf 'reflex: %s\n' "$1" >&2; exit 1; }
@@ -28,10 +28,10 @@ probe() { "$1" -c "${3:+. '$3'
 run() {
   if [ "${1-}" = -- ]; then shift; fi
   [ $# -gt 0 ] || die 'which agent? reflex run -- codex'
-  __reflex_loader=$root/shell
+  __reflexe_loader=$root/shell
   . "$root/shell/arm"
   # The agent can be a script, whose shell must pass the variables on: see shell/env.bash.
-  export REFLEX_PID=$$
+  export REFLEXE_PID=$$
   # bash forgets BASH_ENV when its input is a socket, as Node makes it, unless SHLVL is set.
   export SHLVL="${SHLVL:-1}"
   # For `reflex canary`, which the agent runs itself.
