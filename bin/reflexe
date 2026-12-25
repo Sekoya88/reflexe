@@ -98,7 +98,8 @@ doctor() {
   echo 'layer'
   for shell in zsh bash; do
     command -v "$shell" >/dev/null || { printf '  %-10s not installed\n' "$shell"; continue; }
-    note=$("$0" run -- "$shell" -c "'$root/bin/reflexe' canary | tail -1" 2>&1 >/dev/null </dev/null)
+    # In a session that drew silent, the layer would look broken.
+    note=$(CLAUDE_CODE_SESSION_ID='' OPENCODE_SESSION_ID='' PI_SESSION_ID='' "$0" run -- "$shell" -c "'$root/bin/reflexe' canary | tail -1" 2>&1 >/dev/null </dev/null)
     case $note in
       *'Full output:'*) state='works, and keeps the full output' ;;
       *'exited with 1, the pipe'*) state='works, without the full output: it needs perl and a folder in $TMPDIR' ;;
@@ -107,6 +108,8 @@ doctor() {
     if [ -e "$home/off" ]; then state="off, remove $home/off"; fi
     printf '  %-10s %s\n' "$shell" "$state"
   done
+
+  if [ -e "$home/trial" ]; then echo "  trial on: about half of the sessions get no note. To stop it, remove $home/trial"; fi
 
   echo 'traps'
   for patch in "$root"/traps/*.*; do

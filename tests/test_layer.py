@@ -4,12 +4,14 @@ Each command runs twice, in a bare shell and with the layer. Output and exit cod
 REFLEXE_TEST_AWK=/usr/bin/mawk runs the same checks with another awk. Words choose the tests: test_layer.py kept gate
 """
 import os
+import random
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from shlex import quote
@@ -460,6 +462,58 @@ def test_journal(shell, machine):
             same = native[:2] == layered[:2] and native[2] == NOTE.sub(b"", layered[2])
             check(f"{shell}, {harness}: set -e, journal in {home}", same and NOTE.search(layered[2]), (native, layered))
             check(f"{shell}, {harness}: the journal, {written}", Path(home, "journal.tsv").is_file() == written)
+
+
+def test_trial(shell, machine):
+    """The coin flip: the silent half does all its work and says nothing, and a session keeps its half."""
+    command, journal = "pytest | tail -1", machine.home / ".reflexe/journal.tsv"
+
+    def caught(words=(shell, "-c", command), **extra):
+        journal.unlink(missing_ok=True)
+        done = machine.run(words, **extra)
+        return done, journal.read_text() if journal.exists() else ""
+
+    native = machine.run([shell, "-c", command], layer=False)
+    machine.state("trial", "")
+    done, line = caught()
+    check(f"{shell}, trial: an agent without a session id keeps its note", NOTE.search(done[2]) and re.fullmatch(rf"\S+\t{shell}\ttest\t1 0\n", line), (done, line))
+    halves = {}
+    for variable in ("CLAUDE_CODE_SESSION_ID", "OPENCODE_SESSION_ID", "PI_SESSION_ID"):
+        for number in range(6):
+            name = f"0f8e-{number}"
+            (code, output, errors), line = caught(**{variable: name})
+            half = line.rstrip("\n").split("\t")[4:5]
+            check(f"{shell}, trial: {variable}, the journal", re.fullmatch(rf"\S+Z\t{shell}\ttest\t1 0\t(note|silent)\t{name}\n", line), line)
+            check(f"{shell}, trial: same output and code", (code, output) == native[:2], (code, output))
+            check(f"{shell}, trial: {half} speaks or not", bool(NOTE.search(errors)) == (half == ["note"]) and (half == ["note"] or errors == native[2]), errors)
+            check(f"{shell}, trial: a session keeps its half", halves.setdefault(name, half) == half, (halves, half))
+    note, silent = (next(name for name, half in halves.items() if half == [wanted]) for wanted in ("note", "silent"))
+    for file in machine.kept.glob("*"):
+        file.unlink()
+    for harness, line in launch_lines(shell, machine).items():
+        words = line("pytest | tail -1; npm test | tail -1; env | grep -v '^_=' | sort")
+        bare, (layered, written) = (machine.run(words, layer=False, CLAUDE_CODE_SESSION_ID=silent), caught(words, CLAUDE_CODE_SESSION_ID=silent))
+        check(f"{shell}, {harness}: the silent half sees the bare shell, variables included", bare == layered, (bare, layered))
+        check(f"{shell}, {harness}: the silent half writes the journal", written.count(f"\tsilent\t{silent}\n") == 2, written)
+        check(f"{shell}, {harness}: the silent half names no file", not list(machine.kept.glob("*")), list(machine.kept.glob("*")))
+    line = caught(CLAUDE_CODE_SESSION_ID="a\tb\nc d")[1]
+    check(f"{shell}, trial: a strange id stays on one line", line.count("\n") == 1 and line.count("\t") == 5, line)
+    machine.state("gate", "")
+    codes = [machine.run([shell, "-c", command], CLAUDE_CODE_SESSION_ID=name)[0] for name in (note, silent)]
+    check(f"{shell}, trial: gate changes the code of one half only", codes == [1, 0], codes)
+    machine.state("gate")
+    draw = 'while read -r CLAUDE_CODE_SESSION_ID; do . "$0"; echo "${__reflexe_draw%?${CLAUDE_CODE_SESSION_ID}}"; done'
+    for kind, names in {"random": [str(uuid.UUID(int=random.Random(number).getrandbits(128), version=4)) for number in range(10_000)],
+                        "in a row": [f"ses_{number}" for number in range(10_000)]}.items():
+        drawn = machine.run([shell, "-c", draw, str(machine.root / "shell/trial.sh")], layer=False, stdin="\n".join([*names, ""]).encode())[1].split()
+        # Three standard deviations of a fair coin.
+        check(f"{shell}, trial: a fair coin, ids {kind}", len(drawn) == 10_000 and abs(drawn.count(b"silent") - 5000) < 150, drawn.count(b"silent"))
+    (machine.root / "shell/trial.sh").unlink(missing_ok=True)
+    done, line = caught(CLAUDE_CODE_SESSION_ID=silent)
+    check(f"{shell}, trial.sh missing: a note, as without a trial", NOTE.sub(b"", done[2]) == b"" and NOTE.search(done[2]) and line.count("\t") == 3, (done, line))
+    machine.state("trial")
+    done, line = caught(CLAUDE_CODE_SESSION_ID=silent)
+    check(f"{shell}, no trial: no draw", NOTE.search(done[2]) and line.count("\t") == 3, (done, line))
 
 
 def run_test(job):
