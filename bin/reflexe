@@ -2,7 +2,7 @@
 # reflexe run -- <agent> [arguments]  start an agent with the layer loaded in every command it runs
 # reflexe audit                       how many checks lost their result in your own past sessions
 # reflexe relabel [path ...]          the real result of each recorded check, one JSON line per command
-# reflexe doctor                      test the layer here, look for known traps, say how to load it in your agents
+# reflexe doctor                      test the layer here, look for known traps and for agent versions that nobody has seen
 # reflexe canary                      a check that always fails: ask your agent to run `reflexe canary | tail -1`
 # reflexe fix <trap>                  turn on the patch of a trap that doctor found, or that the night wrote
 # reflexe report                      the failures the layer caught
@@ -29,6 +29,54 @@ probe() {
 }$2" >/dev/null 2>&1 </dev/null 3<<TEXT
 ${3-}
 TEXT
+}
+
+# The first dotted number that `<program> --version` prints. An agent may write files to say it, hence an empty home.
+# It may also hang: 5 seconds, 4096 bytes, no terminal, and its whole group is killed.
+version_of() {
+  perl -MPOSIX -e '
+    my ($program, $home) = @ARGV;
+    my $child = open(my $out, "-|") // exit 1;
+    if (!$child) {
+      setsid; chdir $home or exit 1;
+      open STDIN, "<", "/dev/null"; open STDERR, ">", "/dev/null";
+      %ENV = (PATH => $ENV{PATH}, HOME => $home);
+      exec { $program } $program, "--version"; exit 127;
+    }
+    $SIG{$_} = sub { kill "-KILL", $child; exit 1 } for qw(ALRM INT TERM HUP);
+    alarm 5;
+    my $text = "";
+    1 while length $text < 4096 && sysread $out, $text, 4096 - length $text, length $text;
+    my $ok = length $text == 4096 || close $out;
+    kill "-KILL", $child;
+    print "$1\n" if $ok && $text =~ /(\d+(?:\.\d+)+)/;
+  ' -- "$1" "$2"
+}
+# What the version found here is to those of the column `evidence`: "live, 2.1.354. lab, 2.1.358", or "read only".
+verdict() {
+  awk -v here="$1" -v evidence="$2" '
+    function newer(a, b,  x, y, n, m, i) {
+      n = split(a, x, "."); m = split(b, y, ".")
+      for (i = 1; i <= n || i <= m; i++) if (x[i] + 0 != y[i] + 0) return x[i] + 0 > y[i] + 0
+      return 0
+    }
+    BEGIN {
+      count = split(evidence, entry, /\. /)
+      for (i = 1; i <= count; i++) {
+        if (split(entry[i], part, ", ") < 2) continue
+        if (here != "" && !newer(here, part[2]) && !newer(part[2], here)) seen = 1
+        if (last == "" || newer(part[2], last)) { last = part[2]; how = part[1] }
+      }
+      text = "version " (here == "" ? "unknown" : here)
+      ask = ": ask for the canary"
+      if (last == "") print text ", never seen running" ask
+      else {
+        text = text ", last seen " last " (" how ")"
+        if (here == "") print text ask
+        else if (seen) print text ": seen"
+        else print text ": " (newer(here, last) ? "newer" : "older") " than what was seen, ask for the canary"
+      }
+    }'
 }
 
 run() {
@@ -80,10 +128,23 @@ doctor() {
   me=reflexe
   command -v reflexe >/dev/null || me=$root/bin/reflexe
   echo 'agents'
-  sed 1d "$root/harnesses.tsv" | while IFS=$tab read -r agent program load _; do
+  scratch=$(mktemp -d) || scratch=/dev/null/none
+  # Asked all at once: the slowest one sets the time, not their sum.
+  sed 1d "$root/harnesses.tsv" | {
+    while IFS=$tab read -r _ program _; do
+      if command -v "$program" >/dev/null && mkdir "$scratch/$program"; then
+        version_of "$program" "$scratch/$program" >"$scratch/$program.version" &
+      fi
+    done
+    wait
+  }
+  sed 1d "$root/harnesses.tsv" | while IFS=$tab read -r agent program load evidence _; do
     case $load in 'reflexe '*) load=$me${load#reflexe} ;; esac
-    if command -v "$program" >/dev/null; then printf '  %-14s %s\n' "$agent" "$load"; fi
+    command -v "$program" >/dev/null || continue
+    printf '  %-14s %s\n' "$agent" "$load"
+    printf '  %-14s %s\n' '' "$(verdict "$(cat "$scratch/$program.version" 2>/dev/null)" "$evidence")"
   done
+  if [ -d "$scratch" ]; then rm -rf "$scratch"; fi
   if command -v claude >/dev/null; then
     printf '  to let Claude Code open the full output without a question, allow: Read(//**/reflexe-%s/**)\n' "$(id -u)"
   fi

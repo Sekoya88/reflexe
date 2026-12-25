@@ -110,7 +110,7 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 | `touch ~/.reflexe/gate` | The pipe returns the code of the check, for hooks, loops and `&&`. Only where no healthy check can turn red: two public pipes in three |
 | `reflexe audit` | How many checks lost their result in your past sessions, per agent, and how many the layer announced |
 | `reflexe relabel` | The real result of each recorded check, one JSON line each, for five agents |
-| `reflexe doctor` | Tests the layer in your shells, looks for known traps, lists your agents |
+| `reflexe doctor` | Tests the layer in your shells, looks for known traps, and says when an agent has a version that nobody has seen |
 | `reflexe fix python` | Repairs a trap of this machine for your agents, not for your terminal: no `python`, no `timeout`, a zsh glob without a match |
 | `reflexe night` | Finds the traps that nobody listed, in the folders you list in `~/.reflexe/folders.txt`. Your Claude Code writes a patch, your old commands run again in a sealed copy, and the patch waits until you read it |
 | `touch ~/.reflexe/off` | Stops everything |

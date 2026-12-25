@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,7 +24,7 @@ def machine(folder):
     home, tools = Path(folder, "home"), Path(folder, "tools")
     home.mkdir(), tools.mkdir()
     for name in ("sh", "bash", "zsh", "env", "awk", "sed", "head", "tail", "cat", "date", "dirname", "readlink", "mkdir", "cp", "perl",
-                 "python3", "sleep", "true", "echo", "grep", "id", "rm"):
+                 "python3", "sleep", "true", "echo", "grep", "id", "rm", "mktemp"):
         path = shutil.which(name)
         if path:
             (tools / name).symlink_to(os.path.realpath(path) if name == "python3" else path)
@@ -125,6 +126,49 @@ def test_what_the_night_left():
         assert (active / patch.name).read_text() == written and not other.exists(), "what was read is what is on"
         assert not patch.exists() and proof.exists()
         assert "greet-loud" not in reflexe(env, "doctor")[1]
+
+
+def test_a_version_that_nobody_has_seen():
+    """Invented agents and versions: what each prints, what was seen of it, what doctor must say."""
+    seen = "live, 1.9. lab, 2.0.3"
+    agents = {
+        "newer": ("echo 'newer 99.0 (beta)'", seen, "version 99.0, last seen 2.0.3 (lab): newer than what was seen, ask for the canary"),
+        "same": ("echo same-cli 2.0.3-abc123", seen, "version 2.0.3, last seen 2.0.3 (lab): seen"),
+        "earlier": ("echo 1.9", seen, "version 1.9, last seen 2.0.3 (lab): seen"),
+        "older": ("echo v1.2.0.", seen, "version 1.2.0, last seen 2.0.3 (lab): older than what was seen, ask for the canary"),
+        "ten": ("echo 1.10", "lab, 1.9", "version 1.10, last seen 1.9 (lab): newer than what was seen, ask for the canary"),
+        "tenth": ("echo 1.1", "lab, 1.10", "version 1.1, last seen 1.10 (lab): older than what was seen, ask for the canary"),
+        "new": ("echo 3.1", "read only", "version 3.1, never seen running: ask for the canary"),
+        "noisy": ("echo 'warning 7.7' >&2; echo 2.0.3", seen, "version 2.0.3, last seen 2.0.3 (lab): seen"),
+        "endless": ("while echo 'usage: endless 2.0.3'; do :; done", seen, "version 2.0.3, last seen 2.0.3 (lab): seen"),
+        "page": ("i=0; while [ $i -lt 200 ]; do i=$((i+1)); echo 'usage: page [options]'; done", seen, None),
+        "broken": ("echo 2.0.3; exit 1", seen, None),
+        "mute": ("sleep 60 & echo $! >'PID'; wait", seen, None),
+        "child": ("sleep 60 & echo 2.0.3", seen, None),
+        "asks": ("read -r answer </dev/tty && echo 2.0.3", seen, None),
+    }
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env, copy, tools = machine(folder), Path(folder, "copy"), Path(folder, "tools")
+        shutil.copytree(ROOT / "bin", copy / "bin"), shutil.copytree(ROOT / "shell", copy / "shell"), (copy / "traps").mkdir()
+        table = "agent\tprogram\tload\tevidence\n"
+        for name, (body, evidence, _) in agents.items():
+            script(tools / name, f'#!/bin/sh\necho x >"$HOME/written"\n[ "$*" = --version ] && [ -z "${{SECRET-}}" ] || exit 1\n{body.replace("PID", f"{folder}/pid")}\n')
+            table += f"{name}\t{name}\treflexe run -- {name}\t{evidence}\n"
+        (copy / "harnesses.tsv").write_text(table)
+        start = time.monotonic()
+        code, text = in_terminal({**env, "SECRET": "x"}, "doctor", program=str(copy / "bin/reflexe"))
+        assert code == 0 and time.monotonic() - start < 10, (time.monotonic() - start, text)
+        lines = text.splitlines()
+        for name, (_, _, expected) in agents.items():
+            at = next(number for number, line in enumerate(lines) if line.split()[:1] == [name])
+            unknown = "version unknown, last seen 2.0.3 (lab): ask for the canary"
+            assert lines[at + 1].strip() == (expected or unknown), (name, lines[at + 1])
+        try:
+            os.kill(int(Path(folder, "pid").read_text()), 0)
+            raise AssertionError("what a mute agent started is still running")
+        except ProcessLookupError:
+            pass
+        assert not Path(env["HOME"], "written").exists(), "an agent writes in an empty home, never in the one of the person"
 
 
 def test_canary_and_report():
