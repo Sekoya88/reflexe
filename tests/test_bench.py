@@ -2,6 +2,7 @@
 import re
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +25,12 @@ def test_known_cases(machine):
             assert got == verdict, f"{shape}, exit {code}, {length}, {way}: {got} instead of {verdict}"
 
 
+def test_side_by_side(machine):
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(lambda _: bench.replay(machine, "bash", "reflexe", "| tail -N", 1, "usual"), range(60)))
+    assert got == [(True, True)] * 60, f"{got.count((True, True))} whole outputs of 60"
+
+
 def test_shapes():
     shapes, left_out = bench.read_shapes()
     pipes = int(re.search(r"^\| Lost in a pipe \| ([\d,]+) ", (ROOT / "docs/research.md").read_text(), re.M)[1].replace(",", ""))
@@ -38,5 +45,7 @@ def test_shapes():
 if __name__ == "__main__":
     test_shapes()
     with tempfile.TemporaryDirectory(prefix="reflexe-bench-") as folder:
-        test_known_cases(bench.prepare(folder))
+        machine = bench.prepare(folder)
+        test_known_cases(machine)
+        test_side_by_side(machine)
     print("bench: ok")
