@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 WAYS = {"bare": "bare shell", "pipefail": "pipefail", "reflexe": "Reflexe"}
 # 420 lines are 8 KB: 88 % of the public checks that kept their code print less. How many pass the 64 KB of a pipe is not known,
 # the sessions cut an output at 24 KB: that case has rows of its own.
-LINES = {"usual": 420, "long": 6000}
+LINES = {"usual": 420, "long": 20000}  # 380 KB: a pipe holds 64, and the head of Ubuntu 26.04 reads 64 more at once.
 WORDS = {"-N": "-20", "NEXT": "echo next", "CHECK": "mypy", "ERRORS": "'error'", "WORDS": "'passed'"}
 ROWS = {
     "told": "a failing check, the agent is told",
@@ -55,8 +55,8 @@ def prepare(folder):
     for code in (0, 1):
         for length in LINES:
             (machine.work / f"{length}-{code}").write_text(output(code, length))
-    # A test runner stopped by SIGPIPE does not end with 0: neither does this one.
-    machine.tool("pytest", 'cat "$LENGTH-$CODE" || exit\nexit "$CODE"')
+    # A test runner stopped by SIGPIPE does not end with 0. The cat of Ubuntu 26.04 does, awk nowhere.
+    machine.tool("pytest", 'awk 1 "$LENGTH-$CODE" || exit\nexit "$CODE"')
     machine.tool("mypy", "cat usual-0")
     return machine
 
