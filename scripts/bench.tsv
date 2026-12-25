@@ -1,0 +1,13 @@
+# Written by scripts/bench.py: shell, row, then bare, pipefail, reflexe, in checks out of the total
+zsh	told	0	1112	1115	1157
+zsh	file	0	0	1109	1157
+zsh	blamed_usual_alike	19	19	19	1157
+zsh	blamed_usual	0	60	0	1157
+zsh	blamed_long_alike	19	19	19	1157
+zsh	blamed_long	0	257	0	1157
+bash	told	0	1112	1117	1157
+bash	file	0	0	1109	1157
+bash	blamed_usual_alike	19	19	19	1157
+bash	blamed_usual	0	60	0	1157
+bash	blamed_long_alike	19	19	19	1157
+bash	blamed_long	0	257	0	1157

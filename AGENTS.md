@@ -8,6 +8,7 @@ machine. The command of the agent must behave as if the layer were absent.
 ```sh
 scripts/check                          # the whole gate, same as CI
 python3 tests/test_layer.py            # one suite. The others stand next to it, and the gate runs them all
+python3 scripts/bench.py               # bare shell, pipefail and Reflexe on the pipes that agents write. Then scripts/charts.py
 python3 lab/run.py codex               # the real agent, a fake model, no network. Needs Docker
 python3 scripts/guard.py traces --all  # is the whole history clean?
 claude --plugin-dir .                  # try the plugin without installing it
