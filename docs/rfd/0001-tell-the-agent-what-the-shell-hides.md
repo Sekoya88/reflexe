@@ -92,12 +92,12 @@ and its hooks receive is still a success.
 ## Use cases
 
 1. **A long test run is cut.** `npm test 2>&1 | tail -20` fails in the first package of a monorepo. The 20 lines show
-   the last one, green. The agent reads: `[reflex] hidden failure: "npm test" exited with 1, the pipe returned 0`.
-2. **A loop commits on green.** `pytest | tail -3 && git commit -am wip`. With the file `~/.reflex/gate`, the pipe
+   the last one, green. The agent reads: `[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0`.
+2. **A loop commits on green.** `pytest | tail -3 && git commit -am wip`. With the file `~/.reflexe/gate`, the pipe
    returns the code of `pytest`: the commit does not happen, and Claude Code fires `PostToolUseFailure`.
-3. **A new laptop, or a new agent.** `reflex doctor` tests the layer in each shell, runs three probes, and prints how to
+3. **A new laptop, or a new agent.** `reflexe doctor` tests the layer in each shell, runs three probes, and prints how to
    load the layer in the agents it finds.
-4. **Two agents on one machine.** Claude Code loads the layer with a plugin, Codex with `reflex run -- codex`. Same
+4. **Two agents on one machine.** Claude Code loads the layer with a plugin, Codex with `reflexe run -- codex`. Same
    files, same line, one journal.
 5. **The same mistake every week (later).** The journal shows a command that keeps failing here. At night a candidate
    patch is written, proven in a sealed copy, and waits for a person.
@@ -130,7 +130,7 @@ and its hooks receive is still a success.
 | Available today | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 
 **What would kill F:** the day an agent reports the codes of a pipe itself, the layer is useless there.
-`reflex canary | tail -1` without the layer shows it, and that agent leaves the list.
+`reflexe canary | tail -1` without the layer shows it, and that agent leaves the list.
 
 ## Proposal
 
@@ -140,7 +140,7 @@ and its hooks receive is still a success.
 | --- | --- | --- |
 | The layer: loaded before each command, speaks after a hidden failure | `shell/` | Built |
 | The table of checks: what counts as a test, a type check, a lint, a build or a write | `shell/checks.tsv` | Built |
-| The doors: a plugin for Claude Code, `reflex run` for the others | `hooks/`, `bin/reflex` | Built |
+| The doors: a plugin for Claude Code, `reflexe run` for the others | `hooks/`, `bin/reflexe` | Built |
 | The traps: a probe and a patch in one file | `traps/` | Built, three traps |
 | The audit: do I need this? | `past/audit.py` | Built, reads Claude Code |
 | The proof: replay an old command in a sealed copy, with and without a fix | `past/replay.py`, `past/oracle.py` | Built, used by hand |
@@ -157,11 +157,11 @@ flowchart LR
     C["the command of the agent<br/>unchanged"]
     S["layer (new)<br/>reads the code of each member"]
   end
-  subgraph H["~/.reflex (new)"]
+  subgraph H["~/.reflexe (new)"]
     P[("active/<br/>patches")]
     J[("journal.tsv<br/>time, shell, kind, codes")]
   end
-  D["reflex doctor, reflex fix (new)"]
+  D["reflexe doctor, reflexe fix (new)"]
   N["the night (later)<br/>cause, candidate, replay, shadow"]
   U(("a person"))
   A -->|starts| L
@@ -186,12 +186,12 @@ How each part works, file formats and limits: [spec.md](../spec.md).
 | Speed | About 1 ms per command, 2 to 10 ms when it holds a pipe, on Linux and on a Mac, quiet or busy |
 | Failure of the layer | Six kinds of damage are tested: same output, same exit code. The shell can print an error about the damaged file |
 | Silence | Nothing is said when another pipe could be the one that failed, or when the reader can leave before the end: 23 % of piped checks |
-| Security | A patch is shell code that runs before every command. It has the same power as a line in `~/.zshrc`, and the same protection. Only `reflex fix` copies one, and it refuses to run without a terminal: that stops a mistake, not an attacker |
+| Security | A patch is shell code that runs before every command. It has the same power as a line in `~/.zshrc`, and the same protection. Only `reflexe fix` copies one, and it refuses to run without a terminal: that stops a mistake, not an attacker |
 | Privacy | The journal holds a time, a shell, a kind and codes, never the command. The audit prints counts |
 | Sandboxes | Tried in those of Codex and Claude Code: the note works, the journal is not written |
-| Way back | `touch ~/.reflex/off`, or remove the plugin. Nothing is written in the settings of an agent or of a shell |
+| Way back | `touch ~/.reflexe/off`, or remove the plugin. Nothing is written in the settings of an agent or of a shell |
 | Portability | bash 3.2 to 5.3, zsh 5.9, four awks. macOS, Debian, Ubuntu |
-| New versions of an agent | The way it starts a command can change. `reflex doctor` and the canary show it, `harnesses.tsv` says what was seen, where and when |
+| New versions of an agent | The way it starts a command can change. `reflexe doctor` and the canary show it, `harnesses.tsv` says what was seen, where and when |
 | Cost | No model is called, except by the later night, with the account of the person |
 
 ### Decisions
@@ -213,7 +213,7 @@ How each part works, file formats and limits: [spec.md](../spec.md).
 | Milestone | Holds | Leaves out |
 | --- | --- | --- |
 | M0, this commit | Layer, three traps, audit, proof engine, three test suites on macOS and Debian | Any agent but Claude Code seen live |
-| **M1, the first useful release** | The name, a public repository, CI, four more agents seen live, version 0.1.0 | Learning, the cut output |
+| **M1, the first useful release** | A public repository, CI, four more agents seen live, version 0.1.0 | Learning, the cut output |
 | M2 | The output that a pipe cut, kept and named in the note. A coin flip per session starts to count | Learning |
 | M3 | The night: journal of failures, candidate, proof, shadow, a person | Sharing patches between people |
 | M4 | The coin flip is read: what shows no effect is removed | |
@@ -225,7 +225,7 @@ with the night.
 
 | When | Metric | Today | Target | Read in |
 | --- | --- | --- | --- | --- |
-| 30 days after 0.1.0 | Failures announced, among the checks read to the end by their pipe and whose text shows a failure | 0 % | 90 % | `reflex audit` |
+| 30 days after 0.1.0 | Failures announced, among the checks read to the end by their pipe and whose text shows a failure | 0 % | 90 % | `reflexe audit` |
 | | False notes | Not known | 0 in 300 | The notes of these sessions, read by hand |
 | | Agents where the canary was seen live | 1 | 5 | `harnesses.tsv` |
 | End of the project | Same check again, nothing edited, after a pipe | 11.4 % | 6 % | Coin flip per session, 430 checks per arm or more |
@@ -233,9 +233,8 @@ with the night.
 
 ## Open questions
 
-1. **Decision: the name.** [Reflex](https://reflex.dev/open-source) is also a Python web framework, with the same
-   command. In the meantime: repository, plugin and command are called `reflex`. The fallback is `reflex-layer`.
-   Owner: @Sekoya88.
+1. **Settled: the name.** `reflexe`, for the repository, the plugin and the command. The first commit said `reflex`, which
+   is the command of a [Python web framework](https://reflex.dev/open-source). Decided by @Sekoya88 on 2026-12-25.
 2. **Decision: when does it become public?** GitHub runs neither the checks nor the protection of `main` on this
    private repository. In the meantime: private, tests run by hand, and `scripts/guard.py traces --all` reads the whole
    history. Owner: @Sekoya88.

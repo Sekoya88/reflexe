@@ -1,11 +1,11 @@
 #!/bin/sh
-# reflex run -- <agent> [arguments]  start an agent with the layer loaded in every command it runs
-# reflex audit                       how many checks lost their result in your own past sessions
-# reflex doctor                      test the layer here, look for known traps, say how to load it in your agents
-# reflex canary                      a check that always fails: ask your agent to run `reflex canary | tail -1`
-# reflex fix <trap>                  turn on the patch of a trap that doctor found
-# reflex report                      the failures the layer caught
-# reflex prove <repo> <before> <after> --exit <n> --output <file>   replay an old command with a fix, in a sealed copy
+# reflexe run -- <agent> [arguments]  start an agent with the layer loaded in every command it runs
+# reflexe audit                       how many checks lost their result in your own past sessions
+# reflexe doctor                      test the layer here, look for known traps, say how to load it in your agents
+# reflexe canary                      a check that always fails: ask your agent to run `reflexe canary | tail -1`
+# reflexe fix <trap>                  turn on the patch of a trap that doctor found
+# reflexe report                      the failures the layer caught
+# reflexe prove <repo> <before> <after> --exit <n> --output <file>   replay an old command with a fix, in a sealed copy
 set -u
 
 self=$0
@@ -18,7 +18,7 @@ root=$(cd "$(dirname "$self")/.." && pwd) || exit 1
 home=${REFLEXE_HOME:-$HOME/.reflexe}
 tab=$(printf '\t')
 
-die() { printf 'reflex: %s\n' "$1" >&2; exit 1; }
+die() { printf 'reflexe: %s\n' "$1" >&2; exit 1; }
 header() { sed -n "s/^# $2: //p" "$1" | head -1; }
 shells_of() { case $1 in *.zsh) echo zsh ;; *.bash) echo bash ;; *) echo zsh bash ;; esac; }
 # Runs a probe in a bare shell, after the patch in $3 when there is one.
@@ -27,15 +27,15 @@ probe() { "$1" -c "${3:+. '$3'
 
 run() {
   if [ "${1-}" = -- ]; then shift; fi
-  [ $# -gt 0 ] || die 'which agent? reflex run -- codex'
+  [ $# -gt 0 ] || die 'which agent? reflexe run -- codex'
   __reflexe_loader=$root/shell
   . "$root/shell/arm"
   # The agent can be a script, whose shell must pass the variables on: see shell/env.bash.
   export REFLEXE_PID=$$
   # bash forgets BASH_ENV when its input is a socket, as Node makes it, unless SHLVL is set.
   export SHLVL="${SHLVL:-1}"
-  # For `reflex canary`, which the agent runs itself.
-  command -v reflex >/dev/null || export PATH="$PATH:$root/bin"
+  # For `reflexe canary`, which the agent runs itself.
+  command -v reflexe >/dev/null || export PATH="$PATH:$root/bin"
   exec "$@"
 }
 
@@ -43,7 +43,7 @@ doctor() {
   echo 'layer'
   for shell in zsh bash; do
     command -v "$shell" >/dev/null || { printf '  %-10s not installed\n' "$shell"; continue; }
-    note=$("$0" run -- "$shell" -c "'$root/bin/reflex' canary | tail -1" 2>&1 >/dev/null </dev/null)
+    note=$("$0" run -- "$shell" -c "'$root/bin/reflexe' canary | tail -1" 2>&1 >/dev/null </dev/null)
     case $note in *'exited with 1, the pipe'*) state=works ;; *) state="DOES NOT WORK: ${note:-no note}" ;; esac
     if [ -e "$home/off" ]; then state="off, remove $home/off"; fi
     printf '  %-10s %s\n' "$shell" "$state"
@@ -56,24 +56,24 @@ doctor() {
       command -v "$shell" >/dev/null || continue
       if [ -e "$home/active/$name" ]; then state='patched'
       elif probe "$shell" "$command"; then state='absent'
-      elif probe "$shell" "$command" "$patch"; then state="PRESENT, fixed by: reflex fix ${name%.*}"
+      elif probe "$shell" "$command" "$patch"; then state="PRESENT, fixed by: reflexe fix ${name%.*}"
       else state='PRESENT, no patch works here'; fi
       printf '  %-10s %-5s %s\n' "${name%.*}" "$shell" "$state"
     done
   done
 
-  me=reflex
-  command -v reflex >/dev/null || me=$root/bin/reflex
+  me=reflexe
+  command -v reflexe >/dev/null || me=$root/bin/reflexe
   echo 'agents'
   sed 1d "$root/harnesses.tsv" | while IFS=$tab read -r agent program load _; do
-    case $load in 'reflex '*) load=$me${load#reflex} ;; esac
+    case $load in 'reflexe '*) load=$me${load#reflexe} ;; esac
     if command -v "$program" >/dev/null; then printf '  %-14s %s\n' "$agent" "$load"; fi
   done
-  echo "  then ask the agent to run: reflex canary | tail -1"
+  echo "  then ask the agent to run: reflexe canary | tail -1"
 }
 
 fix() {
-  [ $# -eq 1 ] || die 'which trap? reflex doctor lists them'
+  [ $# -eq 1 ] || die 'which trap? reflexe doctor lists them'
   # An agent must not turn on a patch, and an agent has no terminal.
   [ -t 0 ] || die 'run this one yourself, in a terminal'
   for patch in "$root/traps/$1".*; do [ -r "$patch" ] && break; done
@@ -102,5 +102,5 @@ case ${1-} in
   prove) shift; exec python3 "$root/past/replay.py" "$@" ;;
   # The first line is the failure, the last one looks healthy: `| tail -1` only shows the second.
   canary) printf 'canary: 1 failed\ncanary: done\n'; exit 1 ;;
-  *) sed -n 's/^# reflex/reflex/p' "$self"; [ $# -eq 0 ] || exit 2 ;;
+  *) sed -n 's/^# reflexe/reflexe/p' "$self"; [ $# -eq 0 ] || exit 2 ;;
 esac

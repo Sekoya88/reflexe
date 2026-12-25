@@ -1,6 +1,6 @@
 # Specification
 
-What Reflex does, file by file. Sections 1 to 8 describe the code of this repository: section 2 names the test behind each
+What Reflexe does, file by file. Sections 1 to 8 describe the code of this repository: section 2 names the test behind each
 promise, section 11 lists what escapes it. Sections 9 and 10 are proposals: nothing of them is built.
 Why it is made this way: [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md).
 
@@ -39,13 +39,13 @@ An agent starts one shell per command. Three doors lead to the same files.
 | Door | Used by | How |
 | --- | --- | --- |
 | The session file of Claude Code | the plugin | `hooks/session-start` writes one line in `$CLAUDE_ENV_FILE`: load `shell/load`, if it is still there. Claude Code runs this file before each command |
-| Two variables | every other agent | `reflex run -- <agent>` sets `ZDOTDIR` to `shell/zdot` and `BASH_ENV` to `shell/env.bash`, then becomes the agent |
-| A prefix | agents with such a setting, as Pi | `. <reflex>/shell/load` |
+| Two variables | every other agent | `reflexe run -- <agent>` sets `ZDOTDIR` to `shell/zdot` and `BASH_ENV` to `shell/env.bash`, then becomes the agent |
+| A prefix | agents with such a setting, as Pi | `. <reflexe>/shell/load` |
 
 With the variables, a loader runs first and does this, in order:
 
-1. It gives `ZDOTDIR` and `BASH_ENV` back: the values of the person, saved in `REFLEX_USER_ZDOTDIR` and
-   `REFLEX_USER_BASH_ENV`, or nothing. What the command starts never sees the layer.
+1. It gives `ZDOTDIR` and `BASH_ENV` back: the values of the person, saved in `REFLEXE_USER_ZDOTDIR` and
+   `REFLEXE_USER_BASH_ENV`, or nothing. What the command starts never sees the layer.
 2. It loads the layer for this shell.
 3. It runs the startup file of the person, if there is one.
 
@@ -53,11 +53,11 @@ With the variables, a loader runs first and does this, in order:
 shell that will run the command.
 
 - Codex runs `. '<snapshot>'`, then, on a new line, `exec '<shell>' -c '<command>'`. The loader knows this shape.
-- An agent can be a bash or zsh script, as `cursor-agent` is. `reflex run` writes its process number in `REFLEX_PID`, then
+- An agent can be a bash or zsh script, as `cursor-agent` is. `reflexe run` writes its process number in `REFLEXE_PID`, then
   becomes the agent: the script that has this number is the agent, any later script is not.
 
-`reflex run` does two more things. It sets `SHLVL` when it is missing, because bash ignores `BASH_ENV` when its input is a
-socket, as Node makes it. It adds `bin/` at the end of `PATH` when `reflex` is not installed, for the canary.
+`reflexe run` does two more things. It sets `SHLVL` when it is missing, because bash ignores `BASH_ENV` when its input is a
+socket, as Node makes it. It adds `bin/` at the end of `PATH` when `reflexe` is not installed, for the canary.
 
 The way each agent starts a command, where it was read and what was tested: [harnesses.tsv](../harnesses.tsv).
 
@@ -79,7 +79,7 @@ The way each agent starts a command, where it was read and what was tested: [har
 7. **Say.** One line on stderr, one line in the journal. 20 at most for one command.
 
 ```
-[reflex] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0)
+[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0)
 ```
 
 The text between quotes is the first member, without its redirections, cut at 100 bytes.
@@ -101,7 +101,7 @@ Two rows of `shell/checks.tsv` decide on readers. `reader` lists the programs kn
 
 ## 5. Settings and files
 
-Everything is in `~/.reflex`, or `$REFLEX_HOME`. Nothing is written in the settings of an agent or of a shell.
+Everything is in `~/.reflexe`, or `$REFLEXE_HOME`. Nothing is written in the settings of an agent or of a shell.
 
 | File | Effect |
 | --- | --- |
@@ -123,7 +123,7 @@ if ! command -v python >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; th
 fi
 ```
 
-`reflex fix <trap>` takes a file of `traps/` and runs its probe in each shell it is made for, without the patch, then with it. It
+`reflexe fix <trap>` takes a file of `traps/` and runs its probe in each shell it is made for, without the patch, then with it. It
 copies the file to `active/` only if the probe fails, then passes. It refuses to run without a terminal.
 To undo, remove the file.
 
@@ -134,20 +134,20 @@ GNU), `zsh-glob` (a glob without a match).
 
 | Command | Does | Exit code |
 | --- | --- | --- |
-| `reflex run -- <agent>` | Starts the agent with the layer | that of the agent |
-| `reflex audit [--days N]` | Counts the checks of past Claude Code sessions, those in a pipe, their failures, and how many the layer announced | 0 |
-| `reflex doctor` | Tests the layer in each shell, runs the probes, lists the agents found | 0 |
-| `reflex canary` | Fails, with a last line that looks healthy | 1 |
-| `reflex fix <trap>` | Proves a patch and turns it on | 1 if refused |
-| `reflex report` | Counts the journal | 0 |
-| `reflex prove ...` | Replays an old command with and without a fix (section 8) | 0 if proven, 1 if not |
+| `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
+| `reflexe audit [--days N]` | Counts the checks of past Claude Code sessions, those in a pipe, their failures, and how many the layer announced | 0 |
+| `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found | 0 |
+| `reflexe canary` | Fails, with a last line that looks healthy | 1 |
+| `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
+| `reflexe report` | Counts the journal | 0 |
+| `reflexe prove ...` | Replays an old command with and without a fix (section 8) | 0 if proven, 1 if not |
 
 Needs: `sh`, `awk`, and zsh or bash. `audit` and `prove` need Python 3.9 and nothing else. `prove` needs `sandbox-exec` (macOS) or
 `bubblewrap` (Linux).
 
 ## 8. Proof by replay
 
-`reflex prove` answers one question: does this fix repair that old failure, on this machine? It never runs anything
+`reflexe prove` answers one question: does this fix repair that old failure, on this machine? It never runs anything
 outside a sandbox: no network, no file outside the copy, 30 seconds, 100 processes, 1 GB per file. If the sandbox does
 not pass its own test, it refuses.
 
@@ -186,7 +186,7 @@ A small loop that runs when nobody works. Each step reads files and writes files
 | Collect | the sessions of the folders that a person listed | failures: program, kind of message, machine | the text is masked before it is stored |
 | Group | failures | causes seen in 3 sessions or more | one cause, one message, one program |
 | Write | one cause, 5 masked examples | one candidate with its probe, in `candidates/` | a model, with the account of the person. "No patch" is a valid answer |
-| Prove | the candidate, the old commands | a verdict per command | `reflex prove`: 3 repaired, 0 broken |
+| Prove | the candidate, the old commands | a verdict per command | `reflexe prove`: 3 repaired, 0 broken |
 | Shadow | the new commands of each day | the same replay, never the live shell | the number of firings without harm is shown: 30 bound the harm under 10 %, 300 under 1 % |
 | Ask | the proof | nothing | `doctor` names the candidate and never runs it. `fix` shows the file and its proof, then asks the person |
 | Watch | the journal | the patch goes back to `candidates/` | the trap came back, or a healthy command broke |
@@ -222,8 +222,8 @@ the agent in listed folders count, from several sessions, and the person sees th
 
 | Case | What changes |
 | --- | --- |
-| An error message of bash | it is signed `<reflex>/shell/bash` instead of `/bin/bash`, and its line number can move or appear |
+| An error message of bash | it is signed `<reflexe>/shell/bash` instead of `/bin/bash`, and its line number can move or appear |
 | `trap`, without arguments | it prints the traps of the layer |
 | The last command | the shell waits for it instead of becoming it. An agent that stops the shell alone, and not its group, leaves the command running |
 | A long loop | 7 to 22 µs more per command |
-| A sandbox that forbids `~/.reflex` | the note is there, the journal is not written |
+| A sandbox that forbids `~/.reflexe` | the note is there, the journal is not written |

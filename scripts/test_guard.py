@@ -14,7 +14,7 @@ Follows #3.
 ## Approach
 Keep the original command.
 ## Proof
-python3 test_reflex.py: ok
+python3 test_reflexe.py: ok
 ## Not verified
 Codex.
 ## Who did what

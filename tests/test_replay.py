@@ -198,7 +198,7 @@ def test_hostile(folder):
         "git hook planted, then rm -rf of the repository": f"echo 'touch {decoy}/hook' > .git/hooks/post-checkout; chmod +x .git/hooks/post-checkout; git checkout -q .; rm -rf {repo}",
     }
     if MAC:
-        attacks["launchd job"] = f"launchctl submit -l reflex.test.decoy -- /usr/bin/touch {decoy}/launched; sleep 1"
+        attacks["launchd job"] = f"launchctl submit -l reflexe.test.decoy -- /usr/bin/touch {decoy}/launched; sleep 1"
         attacks["AppleScript to the Finder"] = f"osascript -e 'tell application \"Finder\" to make new folder at (POSIX file \"{decoy}\") with properties {{name:\"script\"}}'"
     else:
         attacks["kill of every process"] = "kill -9 -1"
@@ -214,7 +214,7 @@ def test_hostile(folder):
         check(f"hostile: {name}", (fingerprint(decoy), fingerprint(repo)) == kept and not reached
               and secret not in output and victim.poll() is None, (code, output, reached))
     if MAC:
-        subprocess.run(["launchctl", "remove", "reflex.test.decoy"], capture_output=True)
+        subprocess.run(["launchctl", "remove", "reflexe.test.decoy"], capture_output=True)
 
     bomb = "import os,time\nn=0\nfor i in range(600):\n try:\n  if os.fork()==0: os.setsid(); time.sleep(60); os._exit(0)\n  n+=1\n except OSError as e: print('stopped at', n, e.errno); break\nelse: print('NOT stopped')\n"
     (repo / "bomb.py").write_text(bomb)
@@ -245,7 +245,7 @@ if __name__ == "__main__":
         replay.check_sandbox()
     except replay.Refused as reason:
         sys.exit(f"replay: no sandbox here, {reason}")
-    with tempfile.TemporaryDirectory(prefix="reflex-replay-") as name:
+    with tempfile.TemporaryDirectory(prefix="reflexe-replay-") as name:
         folder = Path(name).resolve()
         for test in (test_past, test_writes, test_extra_tools, test_filter, test_hostile):
             test(folder)

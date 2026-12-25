@@ -1,6 +1,6 @@
 """Replay an old shell command in a sealed copy of its repository, with and without a fix.
 
-    reflex prove REPO BEFORE AFTER --exit N --output FILE [--commit SHA] [--symptom REGEX]
+    reflexe prove REPO BEFORE AFTER --exit N --output FILE [--commit SHA] [--symptom REGEX]
 
 macOS: sandbox-exec, APFS clone. Linux: bubblewrap, reflink or plain copy. Anything else,
 or a sandbox that fails its own check, is refused: a command never runs unprotected.
@@ -234,7 +234,7 @@ def prove(repo, before, after, recorded_exit, recorded_output, commit=None, symp
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="reflex prove", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(prog="reflexe prove", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("repo"), parser.add_argument("before"), parser.add_argument("after")
     parser.add_argument("--exit", type=int, required=True), parser.add_argument("--output", required=True)
     parser.add_argument("--commit"), parser.add_argument("--symptom"), parser.add_argument("--shell", default="bash")

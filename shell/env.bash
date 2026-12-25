@@ -7,7 +7,7 @@ if [ -n "${ZDOTDIR-}" ] && [ "${ZDOTDIR-}" -ef "$__reflexe_loader/zdot" ]; then
 fi
 unset REFLEXE_USER_BASH_ENV REFLEXE_USER_ZDOTDIR
 # Two shells only prepare the next one, and pass the variables on: Codex runs `. snapshot`, then `exec '/bin/bash' -c '<command>'`,
-# and an agent can be a script, as cursor-agent is: then it is the process that `reflex run` became.
+# and an agent can be a script, as cursor-agent is: then it is the process that `reflexe run` became.
 case ${BASH_EXECUTION_STRING-} in
   *$'\n'"exec '/"*"' -c '"*) __reflexe_pass=1 ;;
   '') if [ "${REFLEXE_PID-}" = $$ ]; then __reflexe_pass=1; fi ;;
