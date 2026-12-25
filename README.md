@@ -89,6 +89,8 @@ leaves early kills the tests, and a green suite turns red. Reflexe tells of as m
 the bare shell, and keeps what `tail` cut. `pipefail` is still better at two things: it costs nothing, and `&&` stops by itself.
 
 `python3 scripts/bench.py` prints this table: the 50 shapes of pipe that agents write most, weighed by how often they write them.
+The bare shell and Reflexe get the same numbers on macOS and on Ubuntu 26.04. There, `pipefail` moves by up to a point from one run
+to the next: the check and `head` race.
 
 ## Load it
 
