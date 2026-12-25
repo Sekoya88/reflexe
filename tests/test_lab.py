@@ -1,4 +1,4 @@
-"""python3 tests/test_lab.py: the fake model of the lab, with requests made by hand in the four protocols. No Docker."""
+"""python3 tests/test_lab.py: the fake model of the lab, with requests made by hand in the four protocols, and the comparison. No Docker."""
 import io
 import json
 import sys
@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "lab"))
 import model  # noqa: E402
+import run  # noqa: E402
 
 SECONDS_MAX = 5
 SCHEMA = {"type": "object", "properties": {"command": {"type": "string"}, "why": {"type": "string"}}, "required": ["command", "why"]}
@@ -109,8 +110,66 @@ def test_other_requests():
     server.shutdown(), server.server_close()
 
 
+NOTE = json.dumps('canary: done\n[reflexe] hidden failure: "reflexe canary" exited with 1, the pipe returned 0 (exit codes: 1 0)')
+READ = "tr '\\0' ' ' </proc/$$/cmdline; true "
+SOURCED = "/bin/bash -c source ~/.agent/snapshot-bash-{}.sh && eval '" + READ + "' && pwd >| /tmp/agent-{}-cwd"
+
+
+def line(launch="/bin/bash -c " + READ, shell="bash", version="1.0.0", bare='"canary: done"', layered=NOTE):
+    return ["Codex CLI", version, shell, "door", bare, layered, json.dumps(launch), "2026-01-01"]
+
+
+def test_verdict():
+    lost, silent = '"canary: done"', 'nothing: "agent: 1"'
+    not_found = NOTE.replace("exited with 1,", "exited with 127,")
+    assert run.verdict(line(), line(version="2.0.0")) == "ok"
+    assert run.verdict(None, line()) == "ok"
+    for bad, says in ((line(layered=lost), "the note is lost"), (line(layered=not_found), "the note is lost"),
+                      (line(version="", bare=silent, layered=silent), "does not start"),
+                      (line(bare=silent, layered=silent), "no result without the layer"), (line(layered=silent), "no result with the layer"),
+                      # What an agent prints is not what the model received.
+                      (line(layered="nothing: " + NOTE), "no result with the layer")):
+        for reference in (line(), None, bad):
+            assert run.verdict(reference, bad).startswith("BAD: " + says), (says, run.verdict(reference, bad))
+
+
+def test_launch_line():
+    def quiet(old, new):
+        return run.verdict(line(old), line(new)) == "ok"
+    assert quiet(SOURCED.format("udlrmccwwjoo", "87a2"), SOURCED.format("tpjnmnhkecyl", "b99d"))
+    assert quiet("Chunk ID: 1251c7\nOutput:\n/bin/bash -c " + READ, "Chunk ID: 1afd9a\nTokens: 4\nOutput:\n/bin/bash -c " + READ)
+    assert quiet("bash -c " + READ + "\nProcess Group PGID: 76", "bash -c " + READ + "\nProcess Group PGID: 4711\nA new advice.")
+    assert quiet("Output:\nbash -c " + READ, "Result:\nbash -c " + READ)
+    assert quiet("bash -c PORT=8000 " + READ, "bash -c PORT=51234 " + READ)
+    plain = "/bin/bash -c " + READ
+    for new in ("/bin/zsh -c " + READ, "/bin/bash --norc -c " + READ, "/bin/bash -lc " + READ, "/bin/bash -c eval '" + READ + "'",
+                "/bin/bash -c exec bash -c '" + READ + "'", "/bin/bash -c cd '/work' && " + READ, "/usr/bin/bash -c " + READ, "fish -c " + READ):
+        said = run.verdict(line(plain), line(new))
+        assert said.startswith("warning: the launch line changed: ") and new.split("tr '")[0] in said, (new, said)
+    silent = line()
+    silent[6] = 'nothing: "agent: 0"'
+    assert run.verdict(line(), silent).startswith("warning: "), silent
+
+
+def test_table():
+    old = {("Codex CLI", shell): line(shell=shell) for shell in ("bash", "zsh")}
+    text, bad = run.table(old, [line(shell="bash", version="2.0.0"), line(shell="zsh", version="2.0.0")])
+    assert (text.splitlines()[1:], bad) == (["Codex CLI | 1.0.0 | 2.0.0 | bash: ok | zsh: ok"], False)
+    text, bad = run.table(old, [line(shell="bash"), line(shell="zsh", layered='"canary: done"')])
+    assert len(text.splitlines()) == 2 and "bash: ok | zsh: BAD: the note is lost" in text and bad, text
+    text, bad = run.table(old, [line("/bin/bash -l -c " + READ), line(shell="zsh")])
+    assert "warning" in text and not bad, text
+    text, bad = run.table({}, [line(shell="bash", version="", bare="nothing: \"\"", layered="nothing: \"\"")])
+    assert "Codex CLI | none | none | bash: BAD: does not start" in text and bad, text
+    reference = run.read_results()
+    assert len(reference) == 2 * len(run.AGENTS) and not run.table(reference, list(reference.values()))[1]
+
+
 if __name__ == "__main__":
     test_protocols()
+    test_verdict()
+    test_launch_line()
+    test_table()
     test_shell_tool()
     test_other_requests()
     print("lab: ok")

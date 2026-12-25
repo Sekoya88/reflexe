@@ -63,6 +63,11 @@ its input is a socket, as Node makes it. It adds `bin/` at the end of `PATH` whe
 
 The way each agent starts a command, where it was read and what was tested: [harnesses.tsv](../harnesses.tsv).
 
+Agents change. `python3 lab/run.py --latest` installs the last version of ten of them, gives each a fake model, and compares with
+[lab/results.tsv](../lab/results.tsv). It fails if the note does not reach the model, if an agent does not start, or if no result comes
+back. It warns if the launch line has another shape. `--pinned` does the same with the versions of `lab/Dockerfile`. GitHub runs the
+first once a week, the second on a pull request that touches the lab, the layer or `bin/reflexe`.
+
 ## 4. From a command to a note
 
 1. **Pattern.** The layer looks for `|` in the text of the command, apart from `||` and `>|`. None: it removes itself.

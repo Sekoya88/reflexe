@@ -1,0 +1,30 @@
+name: lab
+# Never a required check: it does not run on every pull request, so the others would wait for it forever.
+on:
+  pull_request:
+    paths: ["lab/**", "shell/**", "bin/reflexe", ".github/workflows/lab.yml"]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  agents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Ten real agents, a fake model
+        env:
+          VERSIONS: ${{ github.event_name == 'pull_request' && '--pinned' || '--latest' }}
+        run: python3 lab/run.py "$VERSIONS" >"$RUNNER_TEMP/table"
+      - name: Show the table
+        if: always()
+        run: |
+          { echo '```'; cat "$RUNNER_TEMP/table"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/table"
