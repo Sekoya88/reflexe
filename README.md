@@ -21,7 +21,7 @@ agent often reads the failure in the text that is left. A hook, a loop that runs
 
 ```sh
 gh repo clone Sekoya88/reflexe && cd reflexe
-bin/reflexe audit     # counts the checks of your past Claude Code sessions, here, without sending anything
+bin/reflexe audit     # counts the checks in the past sessions of your agents, here, without sending anything
 bin/reflexe doctor    # tests the layer in your shells, looks for known traps, lists your agents
 ```
 

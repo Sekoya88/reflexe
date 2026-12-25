@@ -11,7 +11,7 @@ column is written first, and it fails.
 | The layer | `shell/` | 462 | `tests/test_layer.py`, 1,772 checks on macOS and 1,774 on Debian |
 | Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
 | The command and the plugin | `bin/reflexe`, `hooks/` | 120 | `tests/test_cli.py` |
-| Audit and proof | `past/` | 456 | `tests/test_cli.py`, `tests/test_replay.py`: 53 checks, with attacks on decoys |
+| Audit and proof | `past/` | 637 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 53 checks, with attacks on decoys |
 | The lab | `lab/` | 341 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
 
 Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: another agent with a real model, the
@@ -27,9 +27,8 @@ here until then. `python3 scripts/guard.py traces --all` reads the whole history
 | 1. Checks on GitHub | `.github/` | a pull request that breaks one promise | it is red on macOS and on Ubuntu, and `main` is locked by `ruleset.json` |
 | 2. Four agents with a real model | `harnesses.tsv` | the canary, in a real session | the answer quotes the note, the row says `live` and the version |
 | 3. Agents change | `.github/`, `lab/Dockerfile` | the lab with the last versions, once a week | a red run names the agent whose launch line changed |
-| 4. The audit reads Codex and OpenCode | `past/sessions.py`, `past/audit.py` | one invented session per format | the counts of these sessions, done by hand |
-| 5. A version that nobody has seen | `bin/reflexe`, `harnesses.tsv` | a fake agent that says 99.0 | `doctor` says which version was seen, and asks for the canary |
-| 6. Version 0.1.0 | `plugin.json`, `README.md` | an install from GitHub in an empty home | the tag, and `claude plugin validate .` |
+| 4. A version that nobody has seen | `bin/reflexe`, `harnesses.tsv` | a fake agent that says 99.0 | `doctor` says which version was seen, and asks for the canary |
+| 5. Version 0.1.0 | `plugin.json`, `README.md` | an install from GitHub in an empty home | the tag, and `claude plugin validate .` |
 
 To see an agent live:
 
@@ -47,12 +46,12 @@ announced. Under 90 %, the missing ones are read one by one before anything else
 
 ## M2: keep what the pipe cut
 
-The agent opens a file instead of running its tests again. Rows 7 to 9 are built, in one pull request: see
+The agent opens a file instead of running its tests again. Rows 6 to 8 are built, in one pull request: see
 [section 9 of the specification](spec.md#9-the-output-that-the-pipe-cut).
 
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
-| 10. The coin flip | `hooks/session-start`, `bin/reflexe`, `past/audit.py` | the comparison itself: 2,000 simulated experiments where the note changes nothing, and it finds a difference in fewer than 5 % of them | each session writes its arm in the journal, a resumed session keeps it |
+| 9. The coin flip | `hooks/session-start`, `bin/reflexe`, `past/audit.py` | the comparison itself: 2,000 simulated experiments where the note changes nothing, and it finds a difference in fewer than 5 % of them | each session writes its arm in the journal, a resumed session keeps it |
 
 The first idea was one line, `tee >(cat >file) | tail`. It was dropped: the pipe ended before the file was complete, and
 nothing told a check that had ended from a check that had been stopped. Twenty lines of perl do both.
@@ -69,11 +68,11 @@ A trap that nobody listed is found, repaired and proven on this machine, then wa
 
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
-| 11. Collect | `past/collect.py` | five invented secrets in a session: none reaches the file | the failures of the listed folders, masked, with their program and agent |
-| 12. Group | `past/causes.py` | the same cause in two sessions gives nothing, in three gives one cause | one cause, one message, one program |
-| 13. Write | `past/write.py` | a fake model that answers badly in four ways | one call per cause, five per night at most, without tools. "No patch" is an answer |
-| 14. Prove | `past/night.py` | a patch that breaks a healthy command is never shown | 3 repaired, 0 broken, then the new commands of each day |
-| 15. Ask, then watch | `bin/reflexe` | `doctor` never runs a candidate, `fix` shows it before it asks | the person sees the file, its proof and three examples. A trap that comes back puts its patch in `candidates/` again |
+| 10. Collect | `past/collect.py` | five invented secrets in a session: none reaches the file | the failures of the listed folders, masked, with their program and agent |
+| 11. Group | `past/causes.py` | the same cause in two sessions gives nothing, in three gives one cause | one cause, one message, one program |
+| 12. Write | `past/write.py` | a fake model that answers badly in four ways | one call per cause, five per night at most, without tools. "No patch" is an answer |
+| 13. Prove | `past/night.py` | a patch that breaks a healthy command is never shown | 3 repaired, 0 broken, then the new commands of each day |
+| 14. Ask, then watch | `bin/reflexe` | `doctor` never runs a candidate, `fix` shows it before it asks | the person sees the file, its proof and three examples. A trap that comes back puts its patch in `candidates/` again |
 
 **Stop rule.** Ten causes from three machines, and no candidate passes the proof: the night is dropped, and traps are
 written by hand in `traps/`.
@@ -96,5 +95,5 @@ Nothing is built. The coin flip is read, and what shows no effect is removed. On
 | An agent stops reading startup variables | Its own prefix or its session file. Otherwise, out of reach |
 | People on Windows ask | One RFD for PowerShell first: `$LASTEXITCODE` and `Select-Object -First` play the same trick |
 
-Apart from rows 10 and 15, M2 lives in `shell/` and M3 in `past/`: two people, or two agents in two worktrees, can work at the
+Apart from rows 9 and 14, M2 lives in `shell/` and M3 in `past/`: two people, or two agents in two worktrees, can work at the
 same time.
