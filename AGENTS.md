@@ -1,4 +1,4 @@
-# Reflex
+# Reflexe
 
 A layer in bash and zsh that tells a coding agent when a pipe hid the failure of a check, and that repairs the traps of a
 machine. The command of the agent must behave as if the layer were absent.
@@ -10,7 +10,7 @@ scripts/check                          # the whole gate, same as CI
 python3 tests/test_layer.py            # one suite. The others: test_cli.py, test_replay.py
 python3 scripts/guard.py traces --all  # is the whole history clean?
 claude --plugin-dir .                  # try the plugin without installing it
-bin/reflex doctor                      # does the layer work here?
+bin/reflexe doctor                      # does the layer work here?
 ```
 
 ## Rules
@@ -22,7 +22,7 @@ bin/reflex doctor                      # does the layer work here?
   5.2: for the others, run `tests/test_layer.py` in the `bash:4.4` image of Docker.
 - If the layer fails, the command runs as usual. Everywhere else an error is reported or raised, never swallowed.
 - Every loop, retry and queue has a limit.
-- Only a person turns on a patch, with `reflex fix` in a terminal. Never write in `active/`.
+- Only a person turns on a patch, with `reflexe fix` in a terminal. Never write in `active/`.
 - Never write in `~/.claude`, `~/.codex` or `~/.zshenv`. Tests use a temporary home.
 - Never commit a real session, a real command or a real path. Examples are invented.
 - Standard library only. A dependency needs an RFD.

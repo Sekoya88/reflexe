@@ -1,4 +1,4 @@
-"""python3 tests/test_cli.py: bin/reflex from a machine that has the traps, and from one that has none."""
+"""python3 tests/test_cli.py: bin/reflexe from a machine that has the traps, and from one that has none."""
 import json
 import os
 import pty
@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REFLEX = str(ROOT / "bin/reflex")
+REFLEXE = str(ROOT / "bin/reflexe")
 SECONDS_MAX = 60
 
 
@@ -32,12 +32,12 @@ def machine(folder):
     return {"HOME": str(home), "PATH": str(tools), "TERM": "dumb", "LC_ALL": "C"}
 
 
-def reflex(env, *words):
-    done = subprocess.run([REFLEX, *words], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=SECONDS_MAX)
+def reflexe(env, *words):
+    done = subprocess.run([REFLEXE, *words], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=SECONDS_MAX)
     return done.returncode, done.stdout + done.stderr
 
 
-def in_terminal(env, *words, program=REFLEX):
+def in_terminal(env, *words, program=REFLEXE):
     pid, terminal = pty.fork()
     if pid == 0:
         os.execve(program, [program, *words], env)
@@ -58,16 +58,16 @@ def row(text, name, shell):
 
 
 def test_doctor_then_fix():
-    with tempfile.TemporaryDirectory(prefix="reflex-test-") as folder:
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         env = machine(folder)
-        code, text = reflex(env, "doctor")
+        code, text = reflexe(env, "doctor")
         assert code == 0 and text.count("works") == 2, text
-        assert "PRESENT, fixed by: reflex fix python" in row(text, "python", "bash"), text
-        assert "PRESENT, fixed by: reflex fix zsh-glob" in row(text, "zsh-glob", "zsh"), text
+        assert "PRESENT, fixed by: reflexe fix python" in row(text, "python", "bash"), text
+        assert "PRESENT, fixed by: reflexe fix zsh-glob" in row(text, "zsh-glob", "zsh"), text
         assert "claude plugin install reflexe@sekoya88" in text and "codex" not in text, text
-        assert f"{ROOT}/bin/reflex run -- pi" in text, "reflex is not in this PATH: the advice must work as it is printed"
+        assert f"{ROOT}/bin/reflexe run -- pi" in text, "reflexe is not in this PATH: the advice must work as it is printed"
 
-        code, text = reflex(env, "fix", "python")
+        code, text = reflexe(env, "fix", "python")
         assert code == 1 and "in a terminal" in text, "an agent has no terminal: it must not turn on a patch"
         active = Path(env["HOME"], ".reflexe/active")
         assert not active.exists()
@@ -75,49 +75,50 @@ def test_doctor_then_fix():
             code, text = in_terminal(env, "fix", trap)
             assert code == 0 and "to undo: remove" in text, text
         assert in_terminal(env, "fix", "nothing")[0] == 1
-        assert reflex(env, "doctor")[1].count("patched") == 5
+        assert "which trap" in in_terminal(env, "fix", "../traps/python")[1], "a name, never a path to a file that somebody wrote"
+        assert reflexe(env, "doctor")[1].count("patched") == 5
         for shell in ("zsh", "bash"):
-            code, text = reflex(env, "run", "--", shell, "-c", "python -c 'print(6 * 7)'; timeout 5 echo in time; timeout 0.2 sleep 5")
+            code, text = reflexe(env, "run", "--", shell, "-c", "python -c 'print(6 * 7)'; timeout 5 echo in time; timeout 0.2 sleep 5")
             assert (code, text) == (124, "42\nin time\n"), (shell, code, text)
 
 
 def test_fix_refuses():
     """A patch that repairs nothing here, and one for a machine without the trap."""
-    with tempfile.TemporaryDirectory(prefix="reflex-test-") as folder:
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         env, copy = machine(folder), Path(folder, "copy")
         shutil.copytree(ROOT / "bin", copy / "bin"), (copy / "traps").mkdir()
         (copy / "traps/useless.sh").write_text("# why: test\n# probe: no-such-program\n:\n")
         (copy / "traps/needless.sh").write_text("# why: test\n# probe: true\n:\n")
-        program = str(copy / "bin/reflex")
+        program = str(copy / "bin/reflexe")
         assert "does not repair" in in_terminal(env, "fix", "useless", program=program)[1]
         assert "already works" in in_terminal(env, "fix", "needless", program=program)[1]
         assert not Path(env["HOME"], ".reflexe/active").exists()
 
 
 def test_canary_and_report():
-    with tempfile.TemporaryDirectory(prefix="reflex-test-") as folder:
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         env = machine(folder)
-        assert reflex(env, "report") == (0, "nothing caught yet\n")
+        assert reflexe(env, "report") == (0, "nothing caught yet\n")
         for shell in ("zsh", "bash"):
-            code, text = reflex(env, "run", "--", shell, "-c", "reflex canary | tail -1")
-            assert code == 0 and '"reflex canary" exited with 1, the pipe returned 0' in text, text
-        assert reflex(env, "report")[1].startswith("2 hidden failures from 20")
-        assert reflex(env, "nothing")[0] == 2 and reflex(env)[0] == 0
+            code, text = reflexe(env, "run", "--", shell, "-c", "reflexe canary | tail -1")
+            assert code == 0 and '"reflexe canary" exited with 1, the pipe returned 0' in text, text
+        assert reflexe(env, "report")[1].startswith("2 hidden failures from 20")
+        assert reflexe(env, "nothing")[0] == 2 and reflexe(env)[0] == 0
 
 
 def test_an_agent_that_is_a_script():
     """cursor-agent is one: its shell reads the variables first, and the program behind it must still get them."""
-    with tempfile.TemporaryDirectory(prefix="reflex-test-") as folder:
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         env, tools = machine(folder), Path(folder, "tools")
         script(tools / "program", '#!/bin/sh\n"$@"\n')
         for shell in ("zsh", "bash"):
             script(tools / "agent", f'#!/usr/bin/env {shell}\nset -eu\necho starting | cat\nexec "{tools}/program" "$@"\n')
             for inner in ("zsh", "bash"):
-                code, text = reflex(env, "run", "--", "agent", inner, "-c", "reflex canary | tail -1")
-                assert code == 0 and text.count('"reflex canary" exited with 1, the pipe returned 0') == 1, (shell, inner, text)
+                code, text = reflexe(env, "run", "--", "agent", inner, "-c", "reflexe canary | tail -1")
+                assert code == 0 and text.count('"reflexe canary" exited with 1, the pipe returned 0') == 1, (shell, inner, text)
             # A script that the agent starts later is not the agent: it runs as if there were no layer.
-            script(tools / "later", f'#!/usr/bin/env {shell}\n{shell} -c "reflex canary | tail -1"\necho ${{ZDOTDIR-0}} ${{BASH_ENV-0}} ${{REFLEXE_PID-0}}\n')
-            code, text = reflex(env, "run", "--", "agent", "later")
+            script(tools / "later", f'#!/usr/bin/env {shell}\n{shell} -c "reflexe canary | tail -1"\necho ${{ZDOTDIR-0}} ${{BASH_ENV-0}} ${{REFLEXE_PID-0}}\n')
+            code, text = reflexe(env, "run", "--", "agent", "later")
             assert (code, text) == (0, "starting\ncanary: done\n0 0 0\n"), (shell, code, text)
 
 
@@ -131,9 +132,9 @@ def session(calls):
 
 
 def test_audit():
-    with tempfile.TemporaryDirectory(prefix="reflex-test-") as folder:
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         env = machine(folder)
-        assert reflex(env, "audit")[1].startswith("0 commands in 0 Claude Code session files")
+        assert reflexe(env, "audit")[1].startswith("0 commands in 0 Claude Code session files")
         project = Path(env["HOME"], ".claude/projects/p")
         project.mkdir(parents=True)
         lines = list(session([
@@ -146,7 +147,7 @@ def test_audit():
         ]))
         (project / "one.jsonl").write_text("\n".join(lines) + '\n{"message": {"content": [{"type": "tool_use", "name": "Bash"')
         (project / "resumed.jsonl").write_text("\n".join(lines))
-        code, text = reflex(env, "audit", "--days", "2")
+        code, text = reflexe(env, "audit", "--days", "2")
         assert code == 0, text
         for expected in ("6 commands in 2 Claude Code session files of the last 2 days, 5 checks", "2 checks (40 %)",
                          "2 of them came back as a success, 2 with a failure", "the layer announced 1 of these 2 failures",
@@ -154,7 +155,7 @@ def test_audit():
             assert expected in text, (expected, text)
         for path in project.iterdir():
             path.write_text("\n".join(session([("pytest | tail -3", "2 failed", False)])))
-        assert "the layer announced 0 of these 1 failures" in reflex(env, "audit")[1]
+        assert "the layer announced 0 of these 1 failures" in reflexe(env, "audit")[1]
 
 
 if __name__ == "__main__":

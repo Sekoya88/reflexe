@@ -7,7 +7,7 @@ if [[ -n ${BASH_ENV-} && ${BASH_ENV-} -ef $__reflexe_loader/env.bash ]]; then
 fi
 unset REFLEXE_USER_ZDOTDIR REFLEXE_USER_BASH_ENV
 # Two shells only prepare the next one, and pass the variables on: Codex runs `. snapshot`, then `exec '/bin/zsh' -c '<command>'`,
-# and an agent can be a script: then it is the process that `reflex run` became.
+# and an agent can be a script: then it is the process that `reflexe run` became.
 if [[ ${ZSH_EXECUTION_STRING-} == *$'\n'"exec '/"*"' -c '"* ]]; then __reflexe_pass=1
 elif [[ -z ${ZSH_EXECUTION_STRING-} && ${REFLEXE_PID-} == $$ && ! -o interactive && ! -o login ]]; then __reflexe_pass=1; fi
 if [[ -z $__reflexe_pass ]]; then

@@ -64,8 +64,8 @@ By model, share of checks in a pipe, models with 100 checks or more:
 An outside count finds the same habit: 1,514 of 2,084 test runs of one team in `tail` or `head`
 ([claude-code#104504](https://github.com/anthropics/claude-code/issues/104504)).
 
-On the Mac of the author, 30 days, `reflex audit`: 1,643 checks, 55 % in a pipe. 789 of them are read to the end: 773 came back
-as a success, and 184 of these show a failure in their text. The first version of this project learned from the sessions of
+On the Mac of the author, 15 days (11 to 25 December 2026, without the sessions of this project), `reflexe audit`: 1,050 checks,
+597 of them in a pipe that reads to the end. 586 came back as a success, and 134 of these show a failure in their text. The first version of this project learned from the sessions of
 the same Mac: of the 1,236 failures it found, 1,076 had been recorded as successes, 1,040 of them behind a pipe.
 
 ## 2. What the agent believes next

@@ -23,7 +23,7 @@ def milliseconds(machine, words, layer):
 
 
 def main(runs):
-    with tempfile.TemporaryDirectory(prefix="reflex-cost-") as folder:
+    with tempfile.TemporaryDirectory(prefix="reflexe-cost-") as folder:
         machine = Machine(folder)
         for shell in ("zsh", "bash"):
             for name, command in CASES.items():

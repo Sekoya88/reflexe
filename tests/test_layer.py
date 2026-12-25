@@ -27,14 +27,14 @@ def check(name, condition, detail=""):
 
 
 class Machine:
-    """A temporary home, fake test tools on PATH, and a fresh ~/.reflex."""
+    """A temporary home, fake test tools on PATH, and a fresh ~/.reflexe."""
 
     def __init__(self, folder):
         self.folder = Path(folder).resolve()
         self.home, self.tools, self.work = (self.folder / name for name in ("home", "tools", "work"))
         for path in (self.home / ".reflexe", self.tools, self.work):
             path.mkdir(parents=True)
-        self.root = self.folder / "reflex"
+        self.root = self.folder / "reflexe"
         shutil.copytree(ROOT / "shell", self.root / "shell")
         for name in ("pytest", "vitest", "npm", "mytool", "cat-nothing"):
             self.tool(name, 'echo "$0: 1 failed" | sed "s#.*/##"\necho end\nexit "${CODE-1}"')
@@ -178,7 +178,7 @@ CASES = {
     "strict mode from a file": "echo 'set -eu' >strict.sh; . ./strict.sh; echo a | cat; echo ${nope?missing}; echo never",
     "strict mode and a trap": "trap 'echo bye' EXIT; set -e; echo a | cat; eval 'if then'; echo never",
     "line numbers": "echo $LINENO\n\necho $LINENO | cat\nnope_here",
-    "looks like Codex": "echo exec 'api-0' -c 'app'; env | grep -c REFLEX",
+    "looks like Codex": "echo exec 'api-0' -c 'app'; env | grep -c REFLEXE",
     "a heredoc without an end": "echo x | cat; cat <<E\nhello",
     "a backslash at the end": "echo x | cat; echo y \\\n",
     "a DEBUG trap": "trap 'echo +' DEBUG; echo a | cat; x=1; echo b",
@@ -331,8 +331,8 @@ def test_user_files(shell, machine):
 def test_patches(shell, machine):
     machine.state("active/zsh-glob.zsh", (ROOT / "traps/zsh-glob.zsh").read_text())
     machine.state("active/broken.sh", "return 7\n")
-    done = machine.run([shell, "-c", "echo reflex-none-*"])
-    check(f"{shell}: an active patch is loaded, a failing one costs nothing", done == (0, b"reflex-none-*\n", b""), done)
+    done = machine.run([shell, "-c", "echo reflexe-none-*"])
+    check(f"{shell}: an active patch is loaded, a failing one costs nothing", done == (0, b"reflexe-none-*\n", b""), done)
     shutil.rmtree(machine.home / ".reflexe/active")
 
 
@@ -352,7 +352,7 @@ def test_journal(shell, machine):
 
 def run_test(job):
     shell, test = job
-    with tempfile.TemporaryDirectory(prefix="reflex-test-") as folder:
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         test(shell, Machine(folder))
 
 

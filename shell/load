@@ -1,4 +1,4 @@
-# For a harness that can run a line of shell before each command: . /path/to/reflex/shell/load
+# For a harness that can run a line of shell before each command: . /path/to/reflexe/shell/load
 if [ -n "${ZSH_VERSION-}" ]; then
   eval 'source ${${(%):-%x}:A:h}/status.zsh'
 elif [ -n "${BASH_VERSION-}" ]; then

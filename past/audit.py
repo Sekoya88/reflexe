@@ -72,7 +72,7 @@ def share(part, whole):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="reflex audit", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="reflexe audit", description=__doc__.splitlines()[0])
     parser.add_argument("--days", type=int, default=30, help="how far back to look (default 30)")
     days = parser.parse_args().days
     root = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"

@@ -9,14 +9,14 @@ An agent starts with [AGENTS.md](AGENTS.md). This page is for the people.
 
    ```sh
    gh auth login
-   gh repo clone Sekoya88/reflex && cd reflex
+   gh repo clone Sekoya88/reflexe && cd reflexe
    git config core.hooksPath .githooks
    git config user.email "<your GitHub noreply address>"
    scripts/check
    ```
 
 2. Write the names that must never leave your machine (employer, customers, projects), one per line, in
-   `~/.reflex/private-words.txt`. The check reads this list on your computer. It is never committed.
+   `~/.reflexe/private-words.txt`. The check reads this list on your computer. It is never committed.
 3. Some tools push their own notes next to your code (git-ai does, in `refs/notes/ai`). Exclude this repository in
    their settings, then look: `git ls-remote origin` must list only branches, tags and pull requests.
 
@@ -24,9 +24,9 @@ An agent starts with [AGENTS.md](AGENTS.md). This page is for the people.
 
 | Add | In | Proof |
 | --- | --- | --- |
-| A check that is not recognized | one word in `shell/checks.tsv`. For yourself only: `~/.reflex/checks.tsv` | its case in `SPEAKS`, in `tests/test_layer.py` |
+| A check that is not recognized | one word in `shell/checks.tsv`. For yourself only: `~/.reflexe/checks.tsv` | its case in `SPEAKS`, in `tests/test_layer.py` |
 | An agent | one line in `launch_lines`, one row in `harnesses.tsv` | the canary, live. [How to](docs/plan.md#m1-a-release-that-somebody-else-can-install) |
-| A trap | one file in `traps/`, with `# why:` and `# probe:` | `reflex doctor` says PRESENT, `reflex fix` accepts it |
+| A trap | one file in `traps/`, with `# why:` and `# probe:` | `reflexe doctor` says PRESENT, `reflexe fix` accepts it |
 | A shell | an RFD first | every promise of [spec.md](docs/spec.md#2-promises) |
 
 ## From an idea to `main`
