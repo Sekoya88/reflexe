@@ -93,6 +93,9 @@ def test_sessions():
         assert short["g1"][:5] == ("ge", "/g", "tsc | cat", 0, False), short
         assert short["o1"] == ("oc", "/o", "cargo build | tail -1", 0, False, "ok"), short
         assert 0 < time.time() - found["c1"].time < 300 and 0 < time.time() - found["o1"].time < 300
+        # The agents write while the night reads: a file can move, or lose a call.
+        Path(found["c1"].path).unlink()
+        assert sessions.again(found["c1"]) is None and sessions.again(found["p1"]._replace(id="gone")) is None
 
 
 if __name__ == "__main__":

@@ -185,14 +185,15 @@ def read(agent, path):
                 asked[name] = part
             elif name in asked:
                 yield Call(agent, path, name, **asked.pop(name), **part)
-    except (AttributeError, KeyError, TypeError, ValueError, sqlite3.Error) as reason:
+    except (AttributeError, KeyError, OSError, TypeError, ValueError, sqlite3.Error) as reason:
         print(f"{path}: not read to its end, {type(reason).__name__}", file=sys.stderr)
     for name, part in asked.items():
         yield Call(agent, path, name, **part)
 
 
 def again(call):
-    return next(one for one in read(call.agent, call.path) if one.id == call.id)
+    """None when the agent moved its file, or wrote it again."""
+    return next((one for one in read(call.agent, call.path) if one.id == call.id), None)
 
 
 def gather(work, found, days):
