@@ -22,9 +22,13 @@ tab=$(printf '\t')
 die() { printf 'reflexe: %s\n' "$1" >&2; exit 1; }
 header() { sed -n "s/^# $1: //p" | head -1; }
 shells_of() { case $1 in *.zsh) echo zsh ;; *.bash) echo bash ;; *) echo zsh bash ;; esac; }
-# Runs a probe in a bare shell, after the text of a patch when there is one.
-probe() { "$1" -c "${3-}
-$2" >/dev/null 2>&1 </dev/null; }
+# Runs a probe in a bare shell, after the text of a patch when there is one. It is sourced, as the layer does, from a file without a name.
+probe() {
+  "$1" -c "${3+. /dev/fd/3
+}$2" >/dev/null 2>&1 </dev/null 3<<TEXT
+${3-}
+TEXT
+}
 
 run() {
   if [ "${1-}" = -- ]; then shift; fi

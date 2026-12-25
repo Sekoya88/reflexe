@@ -92,9 +92,11 @@ def test_fix_refuses():
         shutil.copytree(ROOT / "bin", copy / "bin"), (copy / "traps").mkdir()
         (copy / "traps/useless.sh").write_text("# why: test\n# probe: no-such-program\n:\n")
         (copy / "traps/needless.sh").write_text("# why: test\n# probe: true\n:\n")
+        (copy / "traps/half.sh").write_text('# why: test\n# probe: greet\n[ -n "${BASH_VERSION-}" ] || return 0\ngreet() { :; }\n')
         program = str(copy / "bin/reflexe")
         assert "does not repair" in in_terminal(env, "fix", "useless", program=program)[1]
         assert "already works" in in_terminal(env, "fix", "needless", program=program)[1]
+        assert 'does not repair "greet" in zsh' in in_terminal(env, "fix", "half", program=program)[1], "the layer sources a patch, so return ends it"
         assert not Path(env["HOME"], ".reflexe/active").exists()
 
 
