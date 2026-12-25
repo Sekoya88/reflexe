@@ -64,7 +64,7 @@ __reflexe_look() {
   if [ -z "${__reflexe_names[$key]+x}" ]; then __reflexe_names[$key]=$(__reflexe_check $# "${copy:+tail head grep}"); fi
   check=${__reflexe_names[$key]}
   if [[ -z $check || $((++__reflexe_notes)) -gt 20 ]]; then return 0; fi
-  builtin printf '[reflexe] hidden failure: %s exited with %s, the pipe %s (exit codes: %s)%s\n' "${check#*$'\n'}" "$1" "${__reflexe_gate:-returned 0}" "$*" "${copy:+$(__reflexe_named)}" >&2
+  builtin printf '[reflexe] hidden failure: %s exited with %s, the pipe %s (exit codes: %s)%s\n' "${check#*$'\n'}" "$1" "${__reflexe_gate:-returned 0}" "$*" "${copy:+$(__reflexe_named)}" >&1
   {
     [ -d "$__reflexe_home" ] || command mkdir -p "$__reflexe_home"
     builtin printf '%s\tbash\t%s\t%s\n' "$(command date -u +%FT%TZ)" "${check%%$'\n'*}" "$*" >>"$__reflexe_home/journal.tsv"
