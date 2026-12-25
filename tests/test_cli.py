@@ -121,6 +121,16 @@ def test_an_agent_that_is_a_script():
             assert (code, text) == (0, "starting\ncanary: done\n0 0 0\n"), (shell, code, text)
 
 
+def test_a_socket_as_input():
+    """Node gives a socket to the commands it starts. A bash of level 1 then takes itself for a remote shell and ignores BASH_ENV."""
+    start = "import socket, subprocess; subprocess.run(['bash', '-c', 'reflexe canary | tail -1'], stdin=socket.socketpair()[0])"
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env = machine(folder)
+        for level in ({}, {"SHLVL": "0"}, {"SHLVL": "1"}, {"SHLVL": "3"}):
+            code, text = reflexe({**env, **level}, "run", "--", "python3", "-c", start)
+            assert code == 0 and "exited with 1, the pipe returned 0" in text, (level, code, text)
+
+
 def session(calls):
     """What Claude Code writes, reduced to what the audit reads. Every value is invented."""
     for number, (command, text, error) in enumerate(calls):

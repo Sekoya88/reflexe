@@ -33,6 +33,7 @@ Under 5 % of checks in a pipe, the audit tells you that you do not.
 | --- | --- |
 | Claude Code | `claude plugin marketplace add Sekoya88/reflexe`, then `claude plugin install reflexe@sekoya88` |
 | Codex, Cursor CLI, OpenCode, Pi, Gemini CLI, Qwen Code, Kimi Code, Goose, Cline | `bin/reflexe run -- codex`, and the same with the others |
+| Copilot CLI | `bin/reflexe run -- copilot --bash-env` |
 | Another agent on bash or zsh | `bin/reflexe run -- <agent>`, then the test below |
 | Crush, OpenHands, PowerShell, fish | Out of reach today |
 
@@ -53,8 +54,9 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 
 ## State
 
-Not released. Seen live in Claude Code 2.1.354 only. For the nine others of the table, the tests replay the way their source
-code starts a shell: see [harnesses.tsv](harnesses.tsv). Tested on macOS, Debian and Ubuntu, with zsh 5.9 and bash 3.2 to 5.3.
+Not released. [The lab](lab/run.py) runs ten real agents in a container without network, against a fake model, and reads what this
+model receives: the note reaches it in all ten, in none without the layer. With a real model: Claude Code only. Cursor CLI is
+replayed from its source. Versions: [harnesses.tsv](harnesses.tsv). Tested on macOS, Debian and Ubuntu, with zsh 5.9 and bash 3.2 to 5.3.
 
 It does not make agents better at their task: [nothing we measured shows that](docs/research.md#5-what-we-got-wrong).
 

@@ -198,7 +198,7 @@ How each part works, file formats and limits: [spec.md](../spec.md).
 
 | Choice | Rejected | Why |
 | --- | --- | --- |
-| Sit in the shell | One adapter per agent | Ten agents were replayed with the same files. Of four others, two are out of reach and two were only read about |
+| Sit in the shell | One adapter per agent | Ten real agents hand the note to their model, from the same files. Of four others, two are out of reach, one is replayed, one was only read about |
 | Speak on stderr | Change the exit code | An agent wrote the pipe on purpose. Changing the result is opt-in (`gate`) |
 | Speak only after a failure | Confirm every check | A false or useless note [costs success](https://arxiv.org/abs/2610.25552) |
 | Startup variables, given back at once | Edit `~/.zshenv` | Nothing to undo, and the terminal of the person never sees the layer |
@@ -227,7 +227,7 @@ with the night.
 | --- | --- | --- | --- | --- |
 | 30 days after 0.1.0 | Failures announced, among the checks read to the end by their pipe and whose text shows a failure | 0 % | 90 % | `reflexe audit` |
 | | False notes | Not known | 0 in 300 | The notes of these sessions, read by hand |
-| | Agents where the canary was seen live | 1 | 5 | `harnesses.tsv` |
+| | Agents where the canary was seen with a real model | 1, and 10 in the lab | 5 | `harnesses.tsv` |
 | End of the project | Same check again, nothing edited, after a pipe | 11.4 % | 6 % | Coin flip per session, 430 checks per arm or more |
 | | Trap failures that repeat an earlier one | 55 % | 25 % | Journal of the night |
 

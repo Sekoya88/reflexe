@@ -17,7 +17,7 @@ from shlex import quote
 ROOT = Path(__file__).resolve().parent.parent
 NOTE = re.compile(rb"\[reflexe\] hidden failure: (.*?)(?:\. Full output: (.*))?\n")
 SIGNATURE = re.compile(rb"(?m)^(\S*/bash|environment): ((eval: )?)line \d+: ")
-SECONDS_MAX = 20
+SECONDS_MAX = 60  # A laptop with a load of 50 needs more than 20.
 results = []
 
 

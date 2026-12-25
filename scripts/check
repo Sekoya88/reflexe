@@ -13,6 +13,7 @@ py scripts/test_guard.py & guard=$!
 py tests/test_layer.py & layer=$!
 py tests/test_cli.py & cli=$!
 py tests/test_replay.py & replay=$!
+py tests/test_lab.py & lab=$!
 failed=0
-for suite in $guard $layer $cli $replay; do wait "$suite" || failed=1; done
+for suite in $guard $layer $cli $replay $lab; do wait "$suite" || failed=1; done
 exit $failed
