@@ -76,6 +76,7 @@ def test_doctor_then_fix():
             code, text = in_terminal(env, "fix", trap)
             assert code == 0 and "to undo: remove" in text, text
         assert in_terminal(env, "fix", "nothing")[0] == 1
+        assert "which trap" in in_terminal(env, "fix", "../traps/python")[1], "a name, never a path to a file that somebody wrote"
         assert reflexe(env, "doctor")[1].count("patched") == 5
         for shell in ("zsh", "bash"):
             code, text = reflexe(env, "run", "--", shell, "-c", "python -c 'print(6 * 7)'; timeout 5 echo in time; timeout 0.2 sleep 5")

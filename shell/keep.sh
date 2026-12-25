@@ -66,7 +66,7 @@ __reflexe_reads() {
   if [ "$reader" = grep ]; then [ "$((others + pattern))" = 1 ]; else [ "$others" = 0 ]; fi
 }
 
-# For the note: a name that lasts, and the end of the sentence.
+# For the note: a name that lasts, and the end of the sentence. The folder holds 20 files at most, so the search ends.
 __reflexe_named() {
   local turn=1
   while [ -e "$__reflexe_kept-$turn.txt" ]; do turn=$((turn + 1)); done
