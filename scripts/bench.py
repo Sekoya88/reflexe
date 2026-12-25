@@ -67,10 +67,12 @@ def words(shell, way, text):
 
 def replay(machine, shell, way, shape, code, length):
     """Is the agent told of a failure, by the exit code or by a note, and does the note name the whole output?"""
-    exit_code, _, errors = machine.run(words(shell, way, command(shape)), layer=way == "reflexe", CODE=str(code), LENGTH=length)
-    note = NOTE.search(errors)
-    kept = Path(note[2].decode()) if note and note[2] else None
-    whole = kept is not None and kept.read_text() == output(code, length)
+    # A folder holds 20 copies at most: the cases that run side by side do not share theirs.
+    with tempfile.TemporaryDirectory(dir=machine.folder) as copies:
+        exit_code, _, errors = machine.run(words(shell, way, command(shape)), layer=way == "reflexe", CODE=str(code), LENGTH=length, TMPDIR=copies)
+        note = NOTE.search(errors)
+        kept = Path(note[2].decode()) if note and note[2] else None
+        whole = kept is not None and kept.read_text() == output(code, length)
     return exit_code != 0 or note is not None, whole
 
 
