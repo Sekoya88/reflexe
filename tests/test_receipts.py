@@ -93,7 +93,7 @@ def test_an_edit_in_the_same_command():
 @shop
 def test_green_then_an_edit(shop):
     shop.ran("npm test")
-    text = shop.expect(0, "npm test", "passed", "nothing", "Every check seen here passed, and no file changed since.")
+    text = shop.expect(0, "npm test", "passed", "nothing", "Every check seen here passed, and no file that Git lists changed since.")
     assert len(text.splitlines()) == 4, text
     shop.edit("debug.log", ago=0), shop.age(shop.root / ".git", 0)
     shop.expect(0, "Every check")
@@ -149,6 +149,15 @@ def test_deleted_and_moved(shop):
     shop.expect(1, "e.py (deleted), HEAD moved")
     shop.git("switch", "-q", "main", ago=40)
     shop.expect(1, "e.py")
+
+
+@shop
+def test_a_new_file_that_left(shop):
+    """A known limit: no trace is left of a file that Git never knew, so the sentence must not claim more."""
+    shop.edit("conftest.py"), shop.ran("npm test"), (shop.root / "conftest.py").unlink()
+    assert "no file changed" not in shop.expect(0, "no file that Git lists changed since")
+    shop.edit("conftest.py"), shop.git("add", "conftest.py"), (shop.root / "conftest.py").unlink()
+    shop.expect(1, "conftest.py (deleted)")
 
 
 @shop

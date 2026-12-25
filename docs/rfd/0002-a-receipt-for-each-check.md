@@ -31,8 +31,8 @@ files, for the five agents that `past/sessions.py` understands, and compared wit
 - It keeps the last run of each check of the last 7 days, in this checkout: its kind, its text and its folder.
 - It gives the real result: passed, failed, or unknown. A success needs the exit code of the check itself, or a layer that is known to
   be loaded in that session and that said nothing.
-- It names the files whose date is later than the start of the check, the files that are gone, and says if `HEAD` moved.
-- It ends with one sentence, and with the exit code 0 only if a test ran, every check passed and no file changed since.
+- It names the files whose date is later than the start of the check, the followed files that are gone, and says if `HEAD` moved.
+- It ends with one sentence, and with the exit code 0 only if a test ran, every check passed and no file that Git lists changed since.
 - `--markdown` prints the same for the Proof section of a pull request, with the commit and the tree.
 - `--stop` is a `Stop` hook for Claude Code, off by default. It tells the agent once that files changed since its last test. The agent
   chooses: run it again, or say that it was not checked.
@@ -67,7 +67,8 @@ pipe the recorded one is wrong 19 % of the time, and a receipt made from it woul
 
 ## Open questions
 
-1. **Does a date say enough?** `touch` moves it without a change, and `cp -p` changes a file without moving it. In the meantime: a date.
+1. **Does a date say enough?** `touch` moves it without a change, and `cp -p` changes a file without moving it. A new file
+   deleted before it was added to Git leaves nothing to date. In the meantime: a date, and the limit is written in the specification.
 2. **When does a check stop counting?** A single test that failed on Monday and was never run again keeps the answer red, even if the
    whole suite passed since. In the meantime: `--days 1`.
 3. **Should the hook be on in the plugin?** Not before the count of the 20 sessions. Owner: @Sekoya88.

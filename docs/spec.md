@@ -156,7 +156,7 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions, those in a pipe, their failures, and how many the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
-| `reflexe receipts [folder] [--days N] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file changed since, 1 if not, 2 if no repository or no session |
+| `reflexe receipts [folder] [--days N] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
@@ -349,7 +349,8 @@ failure if one of them failed.
 | unknown | Everything else. The reason follows |
 
 4. **What changed since the check started.** When the command did something else before the check, as `sed -i ... && npm test`, the count
-   starts when the command ended: only that date is known to come after what it wrote. The files that Git follows or could follow, with a later date, and those that are gone.
+   starts when the command ended: only that date is known to come after what it wrote. The files that Git lists, followed or new, with a
+   later date, and the followed ones that are gone.
    A commit moves `HEAD` and changes no file: it is shown, and the check still counts.
 
 `--markdown` prints a table to paste in a pull request. It hides keys and long quoted texts, as the night does. Read it before you paste it.
@@ -372,6 +373,7 @@ the person and which does not hold the agent.
 | A file touched without a change, a clock that jumps | The check looks older than it is |
 | A check that writes files that Git does not ignore: snapshots, a build folder | It makes itself old |
 | A date that does not move: `cp -p`, `tar`, a renamed new file. A file that Git ignores. A submodule | The change is not seen |
+| A new file that was never added to Git, deleted after the check | Git no longer lists it, so the change is not seen, even when the file made the check pass |
 | Edits made while the check runs | Counted as changes, even if the check read them. Behind a command that wrote first, and in the code mode of Codex CLI, only the end is known: there, they are not seen |
 | A check that a person ran in a terminal | Not seen |
 | An option that sends the check elsewhere: `make -C ../other test` | Counted here |

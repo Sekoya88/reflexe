@@ -135,7 +135,7 @@ def receipts(root, days, markdown):
         if run.state != "passed" or names:
             count[run.state if run.state != "passed" else "passed before the last change"] += 1
     wrong = [f"{number} {name}" for name, number in count.items() if number] + ["no test ran"] * all(run.kind != "test" for run in runs)
-    text = "Every check seen here passed, and no file changed since." if not wrong else f"Not proven: {', '.join(wrong)}."
+    text = "Every check seen here passed, and no file that Git lists changed since." if not wrong else f"Not proven: {', '.join(wrong)}."
     others = sorted(map(os.path.basename, trees & family - {root}))
     if not runs:
         text = "No check was seen in this checkout." + (f" Agents also worked in another worktree: {few(others)}." if others else "")
