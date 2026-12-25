@@ -110,7 +110,7 @@ Everything is in `~/.reflexe`, or `$REFLEXE_HOME`. Nothing is written in the set
 | File | Effect |
 | --- | --- |
 | `off` | The layer does nothing |
-| `gate` | The pipe returns the code of the check (`pipefail`), and the note says `the pipe now returns it`. Only when every pipe of the command opens with a check and is read to the end, and when nothing can hide another pipe: no `$( )`, no function, no sourced file |
+| `gate` | The pipe returns the code of the check (`pipefail`), and the note says `the pipe now returns it`. Only when every pipe of the command opens with a check and is read to the end, when no `grep` stands in the middle (it returns 1 when it finds nothing), and when nothing can hide another pipe: no `$( )`, no function, no sourced file |
 | `checks.tsv` | More checks, same format as `shell/checks.tsv`: a kind, a tab, an extended regular expression |
 | `active/` | Patches that a person turned on. `.zsh`, `.bash`, or `.sh` for both |
 | `journal.tsv` | Time (UTC), shell, kind, exit codes, separated by tabs |

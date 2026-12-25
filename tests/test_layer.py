@@ -391,6 +391,9 @@ def test_gate(shell, machine):
     code, output, errors = machine.run([shell, "-c", "pytest | tail -1 && echo next"])
     check(f"{shell}, gate: && stops, and one note says it", (code, output, errors.count(b"now returns it")) == (1, b"end\n", 1), (output, errors))
     check(f"{shell}, gate: healthy", machine.run([shell, "-c", "pytest | tail -1 && echo next"], CODE="0") == (0, b"end\nnext\n", b""))
+    for command in ("pytest | grep absent | tail -1", "pytest | tail -5 | grep absent | wc -l && echo next", "pytest | grep -v e | sort"):
+        bare, layered = (machine.run([shell, "-c", command], layer=layer, CODE="0") for layer in (False, True))
+        check(f"{shell}, gate: {command!r} is healthy and stays so", bare == layered, (bare, layered))
     hidden = ("if x=$(false | cat); then echo yes; fi", "f() { false | cat; }; f && echo yes", "cat <(false | cat; echo $?)",
               "echo 'false | cat && echo yes' >pipe.sh; . ./pipe.sh")
     for command in ("cat-nothing | cat", "cat-nothing | cat; pytest | tail -1", "yes | head -1", "pytest | head -1",
