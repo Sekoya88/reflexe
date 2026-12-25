@@ -1,0 +1,39 @@
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  suites:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+      - name: Shell and sandbox
+        if: runner.os == 'Linux'
+        # Ubuntu forbids user namespaces by default, and bubblewrap needs them.
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y zsh bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: scripts/check
+  tests:
+    # The rule on main waits for one name, whatever the matrix holds. A skipped job would count as passed.
+    needs: suites
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test '${{ needs.suites.result }}' = success

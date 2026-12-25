@@ -1,0 +1,32 @@
+name: rules
+# Apart from tests.yml: a description edit must not start the suites again,
+# and a required job skipped by an "if" would count as passed.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+concurrency:
+  group: rules-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+      TITLE: ${{ github.event.pull_request.title }}
+      BODY: ${{ github.event.pull_request.body }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Judge with the rules of main, not with those of the pull request
+        run: |
+          git show "$BASE:scripts/guard.py" > "$RUNNER_TEMP/guard.py"
+          python3 "$RUNNER_TEMP/guard.py" pr "$BASE" "$HEAD"
+          python3 "$RUNNER_TEMP/guard.py" traces "$BASE..$HEAD"
+      - name: Lint the workflows
+        run: pipx run actionlint-py==1.7.7.23 .github/workflows/*.yml

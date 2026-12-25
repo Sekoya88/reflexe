@@ -1,0 +1,8 @@
+{
+  "description": "Loads the status layer in every shell command of the session",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start\"", "timeout": 5 }] }
+    ]
+  }
+}

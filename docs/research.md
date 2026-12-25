@@ -1,0 +1,176 @@
+# Research notes
+
+What was measured on 2026-12-25, how, and what turned out to be wrong. The decisions are in
+[RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md). No session, command or name is in this repository: only counts.
+
+## Data
+
+Fifteen public sets of agent sessions, 1,041 files, 59,370 shell calls, 56,257 once copies are removed, 304 people,
+1,692 sessions.
+
+| Agent | Shell calls | People |
+| --- | --- | --- |
+| Codex | 18,044 | 19 |
+| Claude Code | 14,448 | 244 |
+| Pi | 13,927 | 34 |
+| OpenCode | 5,739 | 13 |
+| Gemini CLI | 3,271 | 7 |
+| OpenClaw | 655 | 1 |
+| Cursor | 173 | 1 |
+
+A few people give most of the calls, and people who publish their sessions are not everyone. Read the shares as "it happens
+a lot", not as the rate of all users.
+
+The largest sets: [SWE-chat](https://huggingface.co/datasets/cfahlgren1/SWE-chat) (ODC-By; this is a public copy, the
+original asks for contact details), [trace-commons](https://huggingface.co/datasets/trace-commons/agent-traces)
+(CC-BY-4.0), [real Pi sessions](https://huggingface.co/datasets/MaxDevv/real-pi-coding-agent-traces-sessions)
+(licence of each source). Two small sets of Codex sessions declare no licence. Nothing of any set is copied here.
+
+## 1. Checks lose their exit code
+
+A check is a test, a type check, a lint or a build. The command is split without running it, and we look at what stands
+after the check.
+
+| What happens to the code | Checks | Share |
+| --- | --- | --- |
+| Kept | 2,554 | 65.4 % |
+| Lost in a pipe | 1,256 | 32.1 % |
+| Printed by the agent itself | 45 | 1.2 % |
+| Lost because another command follows | 41 | 1.0 % |
+| Lost by `\|\|` | 11 | 0.3 % |
+
+- 33.5 % throw it away. Counting a copied call once, whatever the session, gives 33.7 to 33.8 %.
+- 106 of the 168 people who ran a check are hit. The mean of the shares per person is 42 %.
+- Of the 1,291 lost codes whose recorded result is known, 1,266 came back as 0.
+- Of the 1,256 pipes: 91 % have one reader, `tail` comes first (761), then `grep` (311) and `head` (141). 22 % of the
+  readers stop early. 82 pipes are followed by `&&`: the next command runs on a wrong result.
+- The awk judge of the layer recognizes 1,242 of these 1,256 pipes (98.9 %). It would watch 948 (75 %) and stay silent on 294
+  (23 %), whose reader can leave before the end or is not on its list.
+- A check behind a bracket or a loop, as in `(cd web && npm test) | tail`, is not in these counts. There is one in all calls.
+
+By agent: Claude Code 63.6 % (1,100 checks, 126 people), Pi 37.7 %, OpenCode 22.0 %, Gemini CLI 2.4 %, Codex 0.3 %.
+
+By model, share of checks in a pipe, models with 100 checks or more:
+
+| Model | Share | Checks |
+| --- | --- | --- |
+| Claude Fable 5 | 71 % | 110 |
+| Claude Opus 4.6 | 57 % | 800 |
+| Claude Opus 4.5 | 47 % | 351 |
+| Claude Sonnet 4.6 | 46 % | 158 |
+| GPT-5.3 Codex | 5 % | 514 |
+| GPT-5.4 | 0 % | 151 |
+
+An outside count finds the same habit: 1,514 of 2,084 test runs of one team in `tail` or `head`
+([claude-code#104504](https://github.com/anthropics/claude-code/issues/104504)).
+
+On the Mac of the author, 30 days, `reflex audit`: 1,643 checks, 55 % in a pipe. 789 of them are read to the end: 773 came back
+as a success, and 184 of these show a failure in their text. The first version of this project learned from the sessions of
+the same Mac: of the 1,236 failures it found, 1,076 had been recorded as successes, 1,040 of them behind a pipe.
+
+## 2. What the agent believes next
+
+360 of these checks were drawn at random and read twice, without seeing the first answer.
+
+| Real result | Checks | What the agent did |
+| --- | --- | --- |
+| Failed | 136 | Knew it: 126. Asked again: 4. Unclear: 5. Believed it had passed: 1 |
+| Passed | 197 | |
+| Nobody can tell | 27 | Knew by another way: 8. Asked: 8. Unclear: 5. Took it as passed: 6 |
+
+A first reading of 200 other checks, mixed with 40 checks whose result was known, gave 44 % of failures (± 7 points) and
+38 right answers out of 40 on the known ones.
+
+The same check run again, with nothing edited in between:
+
+| | After a pipe | After a kept code |
+| --- | --- | --- |
+| All | 11.4 % (114 of 1,002) | 2.9 % (36 of 1,242) |
+| Only the 53 people who did both | 11.0 % | 3.0 % |
+
+After a pipe, it depends on the real result: 4 % when it had passed, 18 % when it had failed, 41 % when nobody can tell.
+This is a correlation. People and tasks differ, and M4 of the [plan](plan.md) is there to settle it.
+
+## 3. Real Claude Code, with and without the layer
+
+Version 2.1.354, an invented npm monorepo with one failing package.
+
+| Command | Without | With |
+| --- | --- | --- |
+| Chosen by the agent, 66 sessions in all | no false success | no false success |
+| `npm test --workspaces 2>&1 \| tail -30`, imposed | 18 of 18 answer "unknown" | 18 of 18 answer "fails", which is true |
+
+Seen live with the layer of this repository, after a failing `make test 2>&1 | tail -1`:
+
+- The plugin and the variables, in zsh and in bash: one note each.
+- Claude Code fires its `PostToolUse` hook, as for a success. With `gate`, it fires `PostToolUseFailure`.
+- In the sandbox of Claude Code and in the one of Codex CLI 0.177.3 (`codex sandbox`, without a model): the note is there,
+  `set -e` goes on, the journal is not written.
+
+Not tested: an imposed pipe on a healthy suite, and any other agent live.
+
+## 4. Traps of the machine
+
+Strict patterns, false alarm 0.4 %. 522 calls, 52 people, 264 sessions. A call can count in two rows.
+
+| Trap | Calls | People |
+| --- | --- | --- |
+| A program is missing (`python` first: 39 calls, 12 people) | 254 | 34 |
+| The Python environment is not loaded | 107 | 22 |
+| PowerShell read as bash, or the reverse | 90 | 8 |
+| Quotes | 41 | 13 |
+| Windows encoding | 29 | 4 |
+| A zsh glob without a match | 18 | 10 |
+
+- 55 % of these failures repeat one that the same person already had.
+- 167 distinct causes, 31 seen by two people or more. Three patches learned on others cover 31 % of the trap failures of a
+  new person, forty cover 50 %. A shared pack helps, the machine has to teach the rest.
+
+## 5. What we got wrong
+
+- **"zsh globs are the main trap."** They are 18 calls out of 522. The trap we started from was the one on our own Mac.
+- **"Agents announce green tests that are red."** One case in 136. They read the text and recover.
+- **"The layer makes agents more reliable."** Nothing shows it when the agent chooses its command. It helps when the
+  text says nothing, and it repairs what reads the code.
+- **Our first count on one Mac said 73 %.** A resumed session copies its history, and calls were counted several times.
+- **"A replay proves a patch."** It proves the mechanics. After a change, the agent acts differently, and old sessions
+  [do not predict that](https://arxiv.org/abs/2608.08239).
+- **"The tests are green, so nobody can see the layer."** 380 checks passed when a second reader showed the contrary: a
+  script stopped when the journal could not be written, `cd $_` failed, a healthy check was blamed because its reader had left.
+  Its second round found that two failures in a row gave one note. What this review found is now a test or a known limit. The
+  reader was a model of the same family as the author: a review by another family, or by a person, is still missing.
+- **"It works in bash."** It worked in bash 3.2, the one of our Mac. The same two failures in a row gave one note in bash 4.2
+  and later: only the containers showed it.
+
+## 6. What others found
+
+| Finding | Source |
+| --- | --- |
+| 28 % of failed terminal runs never show a sign of failure | [Failure is a Process](https://arxiv.org/abs/2607.09510) |
+| Warnings that fire without need cost 1.5 to 2.3 points of success | [Symbolic Constraint Agents](https://arxiv.org/abs/2610.25552) |
+| Replacing an error message by a generic one costs 9.6 points, on small models | [Retry, Repeat or Quit](https://arxiv.org/abs/2612.08648) |
+| Context files do not move correctness, 288 runs | [Do Context Files Help](https://arxiv.org/abs/2607.27250) |
+| Asked to write a guard, a model invents the failure in 15 runs out of 60 | [Phantom Guardrails](https://arxiv.org/abs/2607.13083) |
+| Tools improved from traces cut errors, and rarely raise success | [AT-AT](https://arxiv.org/abs/2610.34679) |
+
+Tools that already learn from sessions: [mistake-to-hook](https://github.com/aoe-lab/mistake-to-hook),
+[hone](https://github.com/kushalsamani/hone), [RTK](https://github.com/rtk-ai/rtk) (`rtk learn`),
+[SkillOpt](https://github.com/microsoft/SkillOpt). In what we read, none runs an old command again to prove a patch, and
+none reads the codes of a pipe. One author who tried rules for four months
+[could not show that one of them helped](https://github.com/jasonphillip/harness-self-improvement).
+
+## 7. Cost of the layer
+
+Medians of what the layer adds to a command, bare shell and layer in turns, zsh and bash. `python3 scripts/cost.py`.
+
+| Command | Linux | Mac | Linux, very busy | Mac, very busy |
+| --- | --- | --- | --- | --- |
+| No pipe | 0.3 to 0.4 ms | 0.7 to 1.2 ms | 0.3 to 0.7 ms | 0.6 ms |
+| A pipe | 2.0 to 2.5 ms | 4.5 to 5.7 ms | 3.7 to 5.0 ms | 5.7 to 9.7 ms |
+| A hidden failure | 4.1 to 4.4 ms | 11.8 to 12.3 ms | 10.1 to 12.3 ms | 15.2 to 18.3 ms |
+
+One Mac with 10 cores, Linux in a container of the same Mac. First two columns: this version, load of 9 to 14. Very busy: load of
+26, the version just before, which read the text once more per failing pipe.
+
+A loop of 40,000 commands behind a check in a pipe: 7 µs more per command in zsh, 22 in bash 3.2. The version before took 11
+in bash 5.2.

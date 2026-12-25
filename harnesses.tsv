@@ -1,0 +1,15 @@
+agent	program	how to load the layer	evidence	launch line	source	read on
+Claude Code	claude	claude plugin install reflex@sekoya88	live, 2.1.354	<shell> -c "source <snapshot> && … && eval '<command>' < /dev/null && pwd -P >| <file>"	https://code.claude.com/docs/en/hooks.md	2026-12-25
+Codex CLI	codex	reflex run -- codex	replayed, 0.177.3	<shell> -c ". '<snapshot>'; exec '<shell>' -c '<command>'", or <shell> -lc '<command>' without a snapshot	https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/tools/runtimes/mod.rs	2026-12-25
+Cursor CLI	cursor-agent	reflex run -- cursor-agent	replayed, 2026.12.10	<shell> -c '<restore state>; eval "$1"; <dump state>' -- '<command>'	read in the installed program	2026-12-25
+OpenCode	opencode	reflex run -- opencode	replayed	zsh +o nomatch -c '<command>', or <shell> -c '<command>'	https://github.com/anomalyco/opencode/blob/dev/packages/core/src/shell/select.ts	2026-12-25
+Pi	pi	reflex run -- pi, or the setting shellCommandPrefix = ". <reflex>/shell/load"	replayed	/bin/bash -c '<prefix><newline><command>'	https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/tools/bash.ts	2026-12-25
+Gemini CLI	gemini	reflex run -- gemini, unless it redacts variables: it then drops BASH_ENV	replayed	bash -c 'shopt -u …; _bgpids_file=<file><newline>(<newline>trap … EXIT<newline><command><newline>)<newline>__code=$?<newline>exit $__code'	https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/tools/shell.ts	2026-12-25
+Qwen Code	qwen	reflex run -- qwen	replayed	bash -c '<command>'	https://github.com/QwenLM/qwen-code/blob/main/packages/core/src/utils/shell-utils.ts	2026-12-25
+Kimi Code	kimi	reflex run -- kimi	replayed	<shell> -c "cd '<folder>' && <command>"	https://github.com/MoonshotAI/kimi-code/blob/main/packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts	2026-12-25
+Goose	goose	reflex run -- goose	replayed	bash -c '<command>', or the shell of GOOSE_SHELL	https://github.com/aaif-goose/goose/blob/main/crates/goose/src/agents/platform_extensions/developer/shell.rs	2026-12-25
+Cline	cline	reflex run -- cline	replayed	<shell> -c '<command>'	https://github.com/cline/cline/blob/main/sdk/packages/shared/src/parse/shell.ts	2026-12-25
+Copilot CLI	copilot	reflex run -- copilot, with bashEnv set to true in its settings	read only	not found	https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference	2026-12-25
+Factory Droid	droid	install the Claude Code plugin	read only	not found	https://docs.factory.com/reference/hooks-reference	2026-12-25
+Crush	crush	out of reach: it interprets commands itself, no shell starts	read only	none	https://github.com/charmbracelet/crush/blob/main/internal/shell/shell.go	2026-12-25
+OpenHands	openhands	out of reach: one interactive bash stays open for the whole session	read only	bash -i	https://github.com/OpenHands/software-agent-sdk	2026-12-25

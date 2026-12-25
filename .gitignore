@@ -1,0 +1,8 @@
+*.jsonl
+!tests/fixtures/*.jsonl
+*.db
+*.db-wal
+*.db-shm
+folders.txt
+__pycache__/
+.DS_Store

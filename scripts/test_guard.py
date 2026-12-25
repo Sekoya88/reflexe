@@ -1,0 +1,131 @@
+"""python3 scripts/test_guard.py: every rule refuses its bad case and lets the good one through."""
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+GUARD = Path(__file__).with_name("guard.py")
+ME = "1+me@users.noreply.github.com"
+BODY = """## Problem
+The hook blocks.
+## Why now
+Follows #3.
+## Approach
+Keep the original command.
+## Proof
+python3 test_reflex.py: ok
+## Not verified
+Codex.
+## Who did what
+Closes #12
+Written by: Claude Opus
+Reviewed by model: gpt-6
+"""
+
+
+def git(folder, *args, mail=ME):
+    # The person's own settings stay out, and so does the background cleanup that races with the deletion of the folder.
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    env |= {"GIT_AUTHOR_NAME": "me", "GIT_COMMITTER_NAME": "me", "GIT_AUTHOR_EMAIL": mail, "GIT_COMMITTER_EMAIL": mail}
+    return subprocess.run(["git", "-c", "maintenance.auto=false", "-C", folder, *args], env=env, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def commit(folder, files, mail=ME):
+    for path, text in files.items():
+        Path(folder, path).parent.mkdir(parents=True, exist_ok=True)
+        Path(folder, path).write_text(text)
+    git(folder, "add", "-Af")
+    git(folder, "commit", "-qm", "x", mail=mail)
+    return git(folder, "rev-parse", "HEAD")
+
+
+def guard(folder, *args, words="", **env):
+    listed = Path(folder, ".git/words")
+    listed.write_text(words)
+    r = subprocess.run([sys.executable, GUARD, *args], cwd=folder, capture_output=True, text=True, env={**os.environ, "REFLEX_PRIVATE_WORDS": str(listed), **env})
+    assert r.returncode in (0, 1) and not r.stderr, r.stderr
+    return r.returncode, r.stdout
+
+
+def repository(folder):
+    git(folder, "init", "-qb", "main")
+    return commit(folder, {"README.md": "hello /Users/me/x someone@example.com\n"})
+
+
+def test_traces():
+    bad = {
+        "notes.md": "see /Users/" + "camille/projet",
+        "mail.md": "write to camille" + "@entreprise.fr",
+        "key.py": "K = 'sk-ant-" + "a" * 30 + "'",
+        "session.jsonl": "{}",
+        "tests/fixtures/real.jsonl": '{"type":"user"}',
+        "big.txt": "a" * 2_000_001,
+        "client.md": "The ACME rollout",
+    }
+    for path, text in bad.items():
+        with tempfile.TemporaryDirectory() as d:
+            repository(d)
+            assert guard(d, "traces", words="acme")[0] == 0
+            commit(d, {path: text})
+            code, out = guard(d, "traces", words="acme")
+            assert code == 1 and path in out, (path, out)
+            assert "camille" not in out and "aaaa" not in out, "a public log must not repeat the secret"
+    with tempfile.TemporaryDirectory() as d:
+        repository(d)
+        commit(d, {"tests/fixtures/ok.jsonl": '{"synthetic": true}\n{"type":"user"}'})
+        assert guard(d, "traces")[0] == 0
+
+
+def test_history():
+    with tempfile.TemporaryDirectory() as d:
+        base = repository(d)
+        commit(d, {"notes.md": "/Users/" + "camille/x"})
+        head = commit(d, {"notes.md": "clean"})
+        assert guard(d, "traces")[0] == 0
+        assert guard(d, "traces", f"{base}..{head}")[0] == 1
+        assert guard(d, "traces", "--all")[0] == 1
+    with tempfile.TemporaryDirectory() as d:
+        repository(d)
+        commit(d, {"a.md": "a"}, mail="me" + "@entreprise.fr")
+        assert "real email" in guard(d, "traces", "--all")[1]
+
+
+def test_remote():
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as remote:
+        repository(d)
+        git(remote, "init", "-q", "--bare")
+        git(d, "remote", "add", "origin", remote)
+        git(d, "push", "-q", "origin", "main")
+        assert guard(d, "traces", "--all")[0] == 0
+        git(d, "push", "-q", "origin", "main:refs/notes/tool")
+        code, out = guard(d, "traces", "--all")
+        assert code == 1 and "refs/notes/tool" in out, out
+
+
+def test_pull_request():
+    with tempfile.TemporaryDirectory() as d:
+        base = repository(d)
+        head = commit(d, {"a.py": "x\n" * 400, "tests/test_a.py": "x\n" * 900})
+        ask = lambda title="fix(hook): keep it", body=BODY, at=head: guard(d, "pr", base, at, TITLE=title, BODY=body)
+        assert ask() == (0, "pr: ok\n")
+        assert ask(body=BODY.replace("\n", "\r\n"))[0] == 0
+        assert ask(body=BODY.replace("Claude Opus", "human"))[0] == 0
+        for wrong, expected in (
+            (dict(title="Fixed stuff"), "title"),
+            (dict(body=""), "Problem is empty"),
+            (dict(body=BODY.replace("Codex.", "<!-- later -->")), "Not verified is empty"),
+            (dict(body=BODY.replace("Closes #12", "Closes #")), "no issue"),
+            (dict(body=BODY.replace("gpt-6", "Claude Sonnet")), "use another family"),
+            (dict(body=BODY.replace("gpt-6", "")), "name both models"),
+            (dict(at=commit(d, {"b.py": "x\n"})), "401 lines"),
+        ):
+            code, out = ask(**wrong)
+            assert code == 1 and expected in out, (wrong, out)
+
+
+if __name__ == "__main__":
+    for name, f in list(globals().items()):
+        if name.startswith("test_"):
+            f()
+            print("ok", name)

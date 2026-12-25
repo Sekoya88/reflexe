@@ -1,0 +1,29 @@
+name: Change
+description: One problem, one way to know it is solved.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who hits it, and what happens today. Never paste a real session, rewrite the example.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A command and the output that proves it.
+    validations:
+      required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+    validations:
+      required: true
+  - type: checkboxes
+    id: rfd
+    attributes:
+      label: Does it need an RFD first?
+      options:
+        - label: It changes what the layer does to a command, the sandbox, a dependency or what leaves the machine

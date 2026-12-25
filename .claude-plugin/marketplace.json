@@ -1,0 +1,8 @@
+{
+  "name": "sekoya88",
+  "description": "Tells your coding agent when a pipe hid the failure of a test, a type check, a lint or a build.",
+  "owner": { "name": "Sekoya88" },
+  "plugins": [
+    { "name": "reflex", "source": "./", "description": "Tells your coding agent when a pipe hid the failure of a test, a type check, a lint or a build." }
+  ]
+}
