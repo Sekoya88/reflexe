@@ -49,12 +49,15 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 - `touch ~/.reflexe/gate`: the pipe returns the code of the check. For hooks, loops and `&&`.
 - `bin/reflexe fix python`: repairs a trap of this machine for your agents, not for your terminal. Three are known: no
   `python`, no `timeout`, and zsh that stops when a glob matches nothing.
-- Nothing is sent. The journal, `~/.reflexe/journal.tsv`, holds a time, a shell, a kind and exit codes, never the command.
+- `bin/reflexe night`: finds the traps that nobody listed. It reads the folders you list in `~/.reflexe/folders.txt`, asks your Claude
+  Code for a patch, and replays your old commands in a sealed copy. The patch waits until you read it: `reflexe fix <name>`.
+- Nothing is sent, except by the night, which only you start: 5 masked examples per trap, to Claude. `--dry-run` prints them first.
+  The journal, `~/.reflexe/journal.tsv`, holds a time, a shell, a kind and exit codes, never the command.
 - `touch ~/.reflexe/off` stops everything. Nothing is written in the settings of your agents or of your shell.
 
 ## State
 
-Not released. [The lab](lab/run.py) runs ten real agents in a container without network, against a fake model, and reads what this
+Not released. The night has only read invented sessions. [The lab](lab/run.py) runs ten real agents in a container without network, against a fake model, and reads what this
 model receives: the note reaches it in all ten, in none without the layer. With a real model: Claude Code only. Cursor CLI is
 replayed from its source. Versions: [harnesses.tsv](harnesses.tsv). Tested on macOS, Debian and Ubuntu, with zsh 5.9 and bash 3.2 to 5.3.
 

@@ -143,6 +143,16 @@ Strict patterns, false alarm 0.4 %. 522 calls, 52 people, 264 sessions. A call c
 - 167 distinct causes, 31 seen by two people or more. Three patches learned on others cover 31 % of the trap failures of a
   new person, forty cover 50 %. A shared pack helps, the machine has to teach the rest.
 
+The machine taught one. 25 December 2026, `reflexe night` with Claude Opus, on invented sessions that hold two traps this Mac really
+has: 29 commands, 6 failures, 2 causes.
+
+| Cause | Answer of the model | Proof |
+| --- | --- | --- |
+| `sed -i 's/a/b/' file`: the `sed` of macOS takes the script for a suffix | a function of 20 lines | 3 failures repaired, 8 healthy commands unchanged |
+| `grep -P`: the `grep` of macOS does not know it | a program of its own | refused: too long |
+
+Not tested: real sessions. They wait for the person who owns them.
+
 ## 5. What we got wrong
 
 - **"zsh globs are the main trap."** They are 18 calls out of 522. The trap we started from was the one on our own Mac.

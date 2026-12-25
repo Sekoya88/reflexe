@@ -99,8 +99,8 @@ and its hooks receive is still a success.
    load the layer in the agents it finds.
 4. **Two agents on one machine.** Claude Code loads the layer with a plugin, Codex with `reflexe run -- codex`. Same
    files, same line, one journal.
-5. **The same mistake every week (later).** The journal shows a command that keeps failing here. At night a candidate
-   patch is written, proven in a sealed copy, and waits for a person.
+5. **The same mistake every week.** `sed -i 's/a/b/' file` fails on macOS, in one session after another. `reflexe night` finds
+   it, has a patch written, proves it on the old commands in a sealed copy, and leaves it for a person.
 
 ## Solutions available
 
@@ -143,9 +143,9 @@ and its hooks receive is still a success.
 | The doors: a plugin for Claude Code, `reflexe run` for the others | `hooks/`, `bin/reflexe` | Built |
 | The traps: a probe and a patch in one file | `traps/` | Built, three traps |
 | The audit: do I need this? | `past/audit.py`, `past/sessions.py` | Built, reads five agents |
-| The proof: replay an old command in a sealed copy, with and without a fix | `past/replay.py`, `past/oracle.py` | Built, used by hand |
+| The proof: replay an old command in a sealed copy, with and without a fix | `past/replay.py`, `past/oracle.py` | Built, used by hand and by the night |
 | The output that the pipe cut, kept for the agent | `shell/keep.sh` | Built |
-| The night: from the journal to a proven candidate | `past/` | Later |
+| The night: from the past sessions to a proven patch that waits | `past/night.py` | Built. Its shadow run is not |
 
 ### Architecture diagram
 
@@ -160,9 +160,11 @@ flowchart LR
   subgraph H["~/.reflexe (new)"]
     P[("active/<br/>patches")]
     J[("journal.tsv<br/>time, shell, kind, codes")]
+    K[("candidates/<br/>patch and proof")]
   end
   D["reflexe doctor, reflexe fix (new)"]
-  N["the night (later)<br/>cause, candidate, replay, shadow"]
+  N["reflexe night (new)<br/>cause, patch, replay"]
+  E[("past sessions<br/>of the agents")]
   U(("a person"))
   A -->|starts| L
   L -->|sources| P
@@ -173,8 +175,9 @@ flowchart LR
   S -->|appends| J
   U -->|in a terminal| D
   D -->|"copies a patch: the probe fails without it, passes with it"| P
-  J -.->|what keeps failing| N
-  N -.->|a proven candidate| D
+  E -->|only the folders that a person listed| N
+  N -->|"3 failures repaired, 0 broken"| K
+  K -->|"shown, then a question"| D
 ```
 
 How each part works, file formats and limits: [spec.md](../spec.md).
@@ -187,12 +190,12 @@ How each part works, file formats and limits: [spec.md](../spec.md).
 | Failure of the layer | Six kinds of damage are tested: same output, same exit code. The shell can print an error about the damaged file |
 | Silence | Nothing is said when another pipe could be the one that failed, or when an unknown reader can leave before the end: 7 % of piped checks |
 | Security | A patch is shell code that runs before every command. It has the same power as a line in `~/.zshrc`, and the same protection. Only `reflexe fix` copies one, and it refuses to run without a terminal: that stops a mistake, not an attacker |
-| Privacy | The journal holds a time, a shell, a kind and codes, never the command. The audit prints counts |
+| Privacy | The journal holds a time, a shell, a kind and codes, never the command. The audit prints counts. The night sends masked examples of Claude Code to Claude, from listed folders only |
 | Sandboxes | Tried in those of Codex and Claude Code: the note works, the journal is not written |
 | Way back | `touch ~/.reflexe/off`, or remove the plugin. Nothing is written in the settings of an agent or of a shell |
 | Portability | bash 3.2 to 5.3, zsh 5.9, four awks. macOS, Debian, Ubuntu |
 | New versions of an agent | The way it starts a command can change. `reflexe doctor` and the canary show it, `harnesses.tsv` says what was seen, where and when |
-| Cost | No model is called, except by the later night, with the account of the person |
+| Cost | No model is called, except by the night: 5 questions at most, with the account of the person |
 
 ### Decisions
 
@@ -215,7 +218,7 @@ How each part works, file formats and limits: [spec.md](../spec.md).
 | M0, this commit | Layer, three traps, audit, proof engine, three test suites on macOS and Debian | Any agent but Claude Code seen live |
 | **M1, the first useful release** | A public repository, CI, four more agents seen live, version 0.1.0 | Learning, the cut output |
 | M2 | The output that a pipe cut, kept and named in the note (built). A coin flip per session starts to count | Learning |
-| M3 | The night: journal of failures, candidate, proof, shadow, a person | Sharing patches between people |
+| M3 | The night: cause, patch, proof, a person (built). Then the shadow run | Sharing patches between people |
 | M4 | The coin flip is read: what shows no effect is removed | |
 
 Steps, tests and stop rules: [plan.md](../plan.md). It replaces the earlier plan in eleven pull requests, which started
@@ -229,7 +232,7 @@ with the night.
 | | False notes | Not known | 0 in 300 | The notes of these sessions, read by hand |
 | | Agents where the canary was seen with a real model | 1, and 10 in the lab | 5 | `harnesses.tsv` |
 | End of the project | Same check again, nothing edited, after a pipe | 11.4 % | 6 % | Coin flip per session, 430 checks per arm or more |
-| | Trap failures that repeat an earlier one | 55 % | 25 % | Journal of the night |
+| | Trap failures that repeat an earlier one | 55 % | 25 % | The sessions that `reflexe night` reads |
 
 ## Open questions
 

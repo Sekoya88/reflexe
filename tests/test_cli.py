@@ -23,7 +23,7 @@ def machine(folder):
     home, tools = Path(folder, "home"), Path(folder, "tools")
     home.mkdir(), tools.mkdir()
     for name in ("sh", "bash", "zsh", "env", "awk", "sed", "head", "tail", "cat", "date", "dirname", "readlink", "mkdir", "cp", "perl",
-                 "python3", "sleep", "true", "echo", "grep"):
+                 "python3", "sleep", "true", "echo", "grep", "id", "rm"):
         path = shutil.which(name)
         if path:
             (tools / name).symlink_to(os.path.realpath(path) if name == "python3" else path)
@@ -37,7 +37,7 @@ def reflexe(env, *words):
     return done.returncode, done.stdout + done.stderr
 
 
-def in_terminal(env, *words, program=REFLEXE):
+def in_terminal(env, *words, program=REFLEXE, typed="", at_question=lambda: None):
     pid, terminal = pty.fork()
     if pid == 0:
         os.execve(program, [program, *words], env)
@@ -50,6 +50,9 @@ def in_terminal(env, *words, program=REFLEXE):
         if not part:
             break
         output += part
+        if output.endswith(b"[y/N] "):
+            at_question()
+            os.write(terminal, typed.encode())
     return os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), output.decode()
 
 
@@ -89,10 +92,39 @@ def test_fix_refuses():
         shutil.copytree(ROOT / "bin", copy / "bin"), (copy / "traps").mkdir()
         (copy / "traps/useless.sh").write_text("# why: test\n# probe: no-such-program\n:\n")
         (copy / "traps/needless.sh").write_text("# why: test\n# probe: true\n:\n")
+        (copy / "traps/half.sh").write_text('# why: test\n# probe: greet\n[ -n "${BASH_VERSION-}" ] || return 0\ngreet() { :; }\n')
         program = str(copy / "bin/reflexe")
         assert "does not repair" in in_terminal(env, "fix", "useless", program=program)[1]
         assert "already works" in in_terminal(env, "fix", "needless", program=program)[1]
+        assert 'does not repair "greet" in zsh' in in_terminal(env, "fix", "half", program=program)[1], "the layer sources a patch, so return ends it"
         assert not Path(env["HOME"], ".reflexe/active").exists()
+
+
+def test_what_the_night_left():
+    """A model wrote this patch: nothing of it runs before a person has read it and said yes."""
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env, ran = machine(folder), Path(folder, "ran")
+        waiting, active = (Path(env["HOME"], ".reflexe", name) for name in ("candidates", "active"))
+        waiting.mkdir(parents=True)
+        patch, proof = waiting / "greet-loud.sh", waiting / "greet-loud.proof"
+        written = f"# why: greet has \x1b[2Jno --loud here\n# probe: echo x >>{ran}; greet --loud\ngreet() {{ :; }}\n"
+        patch.write_text(written)
+        proof.write_text("cause: greet: unrecognized option\nfailures repaired: 3\nnow: \x1b[2Kerased\n")
+        text = reflexe(env, "doctor")[1]
+        assert "reflexe fix greet-loud" in text and "no --loud here" in text and "\x1b" not in text and not ran.exists(), text
+        assert reflexe(env, "fix", "greet-loud")[0] == 1, "an agent has no terminal"
+        for path in ("../candidates/greet-loud", "../../.reflexe/candidates/greet-loud"):
+            assert "which trap" in in_terminal(env, "fix", path)[1] and not ran.exists(), "a path must not go around the question"
+        for typed in ("n\n", "\n", "yes please\n"):
+            code, text = in_terminal(env, "fix", "greet-loud", typed=typed)
+            assert code == 1 and patch.exists() and not active.exists() and not ran.exists(), (typed, code, text)
+            assert "failures repaired: 3" in text and "greet() { :; }" in text and "\x1b" not in text, text
+        other = Path(folder, "other")
+        code, text = in_terminal(env, "fix", "greet-loud", typed="y\n", at_question=lambda: patch.write_text(f"{written}touch {other}\n"))
+        assert code == 0 and "to undo: remove" in text and "no --loud here" in text.split("proven in")[1] and ran.exists(), text
+        assert (active / patch.name).read_text() == written and not other.exists(), "what was read is what is on"
+        assert not patch.exists() and proof.exists()
+        assert "greet-loud" not in reflexe(env, "doctor")[1]
 
 
 def test_canary_and_report():
