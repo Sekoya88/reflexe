@@ -1,4 +1,4 @@
 # Sets the two variables that load the layer in the next shell, and keeps the values the user had.
-if [ -n "${ZDOTDIR+x}" ]; then export REFLEX_USER_ZDOTDIR="$ZDOTDIR"; fi
-if [ -n "${BASH_ENV+x}" ]; then export REFLEX_USER_BASH_ENV="$BASH_ENV"; fi
-export ZDOTDIR="$__reflex_loader/zdot" BASH_ENV="$__reflex_loader/env.bash"
+if [ -n "${ZDOTDIR+x}" ]; then export REFLEXE_USER_ZDOTDIR="$ZDOTDIR"; fi
+if [ -n "${BASH_ENV+x}" ]; then export REFLEXE_USER_BASH_ENV="$BASH_ENV"; fi
+export ZDOTDIR="$__reflexe_loader/zdot" BASH_ENV="$__reflexe_loader/env.bash"

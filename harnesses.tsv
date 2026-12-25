@@ -1,5 +1,5 @@
 agent	program	how to load the layer	evidence	launch line	source	read on
-Claude Code	claude	claude plugin install reflex@sekoya88	live, 2.1.354	<shell> -c "source <snapshot> && … && eval '<command>' < /dev/null && pwd -P >| <file>"	https://code.claude.com/docs/en/hooks.md	2026-12-25
+Claude Code	claude	claude plugin install reflexe@sekoya88	live, 2.1.354	<shell> -c "source <snapshot> && … && eval '<command>' < /dev/null && pwd -P >| <file>"	https://code.claude.com/docs/en/hooks.md	2026-12-25
 Codex CLI	codex	reflex run -- codex	replayed, 0.177.3	<shell> -c ". '<snapshot>'; exec '<shell>' -c '<command>'", or <shell> -lc '<command>' without a snapshot	https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/tools/runtimes/mod.rs	2026-12-25
 Cursor CLI	cursor-agent	reflex run -- cursor-agent	replayed, 2026.12.10	<shell> -c '<restore state>; eval "$1"; <dump state>' -- '<command>'	read in the installed program	2026-12-25
 OpenCode	opencode	reflex run -- opencode	replayed	zsh +o nomatch -c '<command>', or <shell> -c '<command>'	https://github.com/anomalyco/opencode/blob/dev/packages/core/src/shell/select.ts	2026-12-25

@@ -64,12 +64,12 @@ def test_doctor_then_fix():
         assert code == 0 and text.count("works") == 2, text
         assert "PRESENT, fixed by: reflex fix python" in row(text, "python", "bash"), text
         assert "PRESENT, fixed by: reflex fix zsh-glob" in row(text, "zsh-glob", "zsh"), text
-        assert "claude plugin install reflex@sekoya88" in text and "codex" not in text, text
+        assert "claude plugin install reflexe@sekoya88" in text and "codex" not in text, text
         assert f"{ROOT}/bin/reflex run -- pi" in text, "reflex is not in this PATH: the advice must work as it is printed"
 
         code, text = reflex(env, "fix", "python")
         assert code == 1 and "in a terminal" in text, "an agent has no terminal: it must not turn on a patch"
-        active = Path(env["HOME"], ".reflex/active")
+        active = Path(env["HOME"], ".reflexe/active")
         assert not active.exists()
         for trap in ("python", "timeout", "zsh-glob"):
             code, text = in_terminal(env, "fix", trap)
@@ -91,7 +91,7 @@ def test_fix_refuses():
         program = str(copy / "bin/reflex")
         assert "does not repair" in in_terminal(env, "fix", "useless", program=program)[1]
         assert "already works" in in_terminal(env, "fix", "needless", program=program)[1]
-        assert not Path(env["HOME"], ".reflex/active").exists()
+        assert not Path(env["HOME"], ".reflexe/active").exists()
 
 
 def test_canary_and_report():
@@ -116,7 +116,7 @@ def test_an_agent_that_is_a_script():
                 code, text = reflex(env, "run", "--", "agent", inner, "-c", "reflex canary | tail -1")
                 assert code == 0 and text.count('"reflex canary" exited with 1, the pipe returned 0') == 1, (shell, inner, text)
             # A script that the agent starts later is not the agent: it runs as if there were no layer.
-            script(tools / "later", f'#!/usr/bin/env {shell}\n{shell} -c "reflex canary | tail -1"\necho ${{ZDOTDIR-0}} ${{BASH_ENV-0}} ${{REFLEX_PID-0}}\n')
+            script(tools / "later", f'#!/usr/bin/env {shell}\n{shell} -c "reflex canary | tail -1"\necho ${{ZDOTDIR-0}} ${{BASH_ENV-0}} ${{REFLEXE_PID-0}}\n')
             code, text = reflex(env, "run", "--", "agent", "later")
             assert (code, text) == (0, "starting\ncanary: done\n0 0 0\n"), (shell, code, text)
 
@@ -138,7 +138,7 @@ def test_audit():
         project.mkdir(parents=True)
         lines = list(session([
             ("pytest -q | tail -3", "2 failed, 1 passed", False),
-            ("cd web && npm test 2>&1 | tail -3", '[reflex] hidden failure: "npm test" exited with 1, the pipe returned 0', False),
+            ("cd web && npm test 2>&1 | tail -3", '[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0', False),
             ("npx tsc --noEmit", "error TS2322", True),
             ("pytest | head -5", "1 passed", False),
             ("ls | wc -l; echo 'pytest | tail'", "3", False),
