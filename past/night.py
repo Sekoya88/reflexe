@@ -117,7 +117,7 @@ def keep(roots, found):
             continue
         if trap(call.command, call.output):
             calls += [call] if call.failed else []
-        elif call.exit == 0:
+        elif call.exit == 0 and not call.failed:
             calls.append(call._replace(output=""))
     return calls
 
@@ -134,7 +134,7 @@ def loaded(patch, command=""):
 
 
 def shells(name):
-    wanted = {".zsh": ["zsh"], ".bash": ["bash"]}.get(Path(name).suffix, ["zsh", "bash"])
+    wanted = {"zsh": ["zsh"], "bash": ["bash"]}.get(name.rpartition(".")[2], ["zsh", "bash"])
     return [shell for shell in wanted if shutil.which(shell)]
 
 
@@ -259,11 +259,10 @@ def suffix_of(patch):
 
 
 def prove(patch, failures, healthy):
-    """The name of its shells, the repaired failures and the counts, or Rejected. Commands are read again from the sessions."""
+    """The name of its shells, the repaired failures and the counts, or Rejected."""
     suffix, repaired, same, exact = suffix_of(patch), [], 0, 0
 
     def result(call, shell, symptom=None):
-        call = sessions.again(call)
         return replay.prove(call.folder, call.command, loaded(patch, call.command), call.exit, call.output, symptom=symptom, shell=shell)
 
     for call, symptom in failures:
@@ -276,7 +275,10 @@ def prove(patch, failures, healthy):
         raise Rejected(f"it does not repair {REPAIRED_MIN} recorded failures, only {len(repaired)}")
     calls, different = newest(call for call in healthy if shell_of(call) in shells(suffix))
     for call in calls[:min(different, HEALTHY_TRIED_MAX)]:
-        one = result(call, shell_of(call))
+        whole = sessions.again(call)
+        if whole is None:
+            continue
+        one = result(whole, shell_of(call))
         if one["verdict"] == "broken" or one["verdict"] == "unstable" and "'after'" in one["reason"]:
             raise Rejected("it breaks a healthy command")
         if one["verdict"] == "same" and one["before"][0] == 0:
@@ -306,10 +308,7 @@ def treat(name, message, failures, healthy, dry_run, tries):
         since = {call.session for call in failures if call.time > patch.stat().st_mtime}
         if len(since) < SESSIONS_MIN:
             return None, False
-        if not dry_run:
-            private(waiting / f"{patch.stem}.proof", f"came back: {today}, in {len(since)} sessions after it was turned on\n", "a")
-            os.replace(patch, waiting / patch.name)
-        return f"{title}: it came back in {len(since)} sessions after {patch.name} was turned on. This patch goes from active to candidates", False
+        return f"{title}: it came back in {len(since)} sessions after {patch.name} was turned on. They ran without the layer, or it misses a case", False
     if len(shown) < REPAIRED_MIN:
         return f"{title}: only {len(shown)} of its failures can be replayed here, {REPAIRED_MIN} are needed", False
     if mask(message) != message:
@@ -328,9 +327,10 @@ def treat(name, message, failures, healthy, dry_run, tries):
         if reason:
             raise Rejected(reason)
         suffix, repaired, same, exact = prove(patch, shown, healthy)
-    except (Rejected, replay.Refused) as reason:
+    except (Rejected, replay.Refused) as refused:
+        reason = " ".join(str(refused).split())
         private(HOME / "night.tsv", f"{today}\t{name}\t{reason}\n", "a")
-        return f"{title}: {'claude says no patch' if str(reason) == 'no patch' else f'the patch was refused, {reason}'}", True
+        return f"{title}: {'claude says no patch' if reason == 'no patch' else f'the patch was refused, {reason}'}", True
     private(waiting / f"{name}.proof", f"""cause: {title}
 date: {today}, written by {" ".join(CLAUDE[:4])}
 failures repaired: {len(repaired)} ({len({call.command for call, _ in repaired})} different commands)

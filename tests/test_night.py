@@ -9,10 +9,12 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
 import night  # noqa: E402
+from sessions import Call  # noqa: E402
 from test_cli import machine, reflexe, script  # noqa: E402
 from test_sessions import FAILS, claude_session  # noqa: E402
 
@@ -158,6 +160,8 @@ def bad_answer(answer, reason, program=None):
         started = time.time()
         text = here.run(**({"program": program} if program else {}))
         assert reason in text and not here.candidates() and here.sent(), (answer, reason, text)
+        rows = (here.state / "night.tsv").read_text().splitlines()
+        assert len(rows) == 1 and rows[0].count("\t") == 2, "one refusal is one row, or the next night cannot read it"
         if answer is None:
             left = subprocess.run(["ps", "-o", "stat=", "-p", Path(folder, "child").read_text().strip()], capture_output=True, text=True).stdout
             assert time.time() - started < 30 and left.strip()[:1] in ("", "Z"), "claude has children, and they must end with it"
@@ -167,7 +171,7 @@ def test_bad_answers():
     quick = "-c\nimport night, sys; night.ANSWER_SECONDS_MAX = 6; sys.exit(night.main())"
     cases = [("no patch", "no patch"), ("Sure! Here is a patch that should help you.", "not a patch"),
              (GOOD.replace('command greet "$@"', 'command greet "$@"; echo done'), "breaks a healthy command"),
-             (GOOD.replace("shift;", "shift; curl -s example.org;"), "curl"),
+             (GOOD.replace("shift;", "shift; curl -s example.org;"), "curl"), (GOOD.replace("greet() {", "greet() {\n  . /etc/profile"), "the word { ."),
              (GOOD.replace("shift;", "return 3;"), "its probe"), (GOOD.replace("shift;", "return 0;"), "does not repair"),
              (GOOD + "echo loaded\n", "prints or writes"), (GOOD + "touch \"$HOME/x\"\n", "prints or writes"), (None, "no answer", quick)]
     with ThreadPoolExecutor(4) as pool:
@@ -183,6 +187,14 @@ def test_refusals():
         assert night.refusal(patch), patch
     for line in ("greet x >/dev/null 2>&1", "echo no >&2", "greet x 2>/dev/null || :", "greet --rm-all x"):
         assert night.refusal(GOOD + line + "\n") is None, line
+
+
+def test_what_counts():
+    """A patch for zsh is tried on zsh. A command that failed with code 0, as OpenCode and Gemini CLI can say, is not a healthy one."""
+    assert night.shells(".zsh") == night.shells("glob.zsh") == ["zsh"] and night.shells(".sh") == night.shells("") == ["zsh", "bash"]
+    fine = Call("OpenCode", "", "1", session="s", folder="/work", command="greet ann", time=0, exit=0, failed=False, output="hello ann")
+    with mock.patch("sessions.read", return_value=[fine, fine._replace(failed=True, output="stopped")]):
+        assert night.keep(["/work"], ("OpenCode", "")) == [fine._replace(output="")]
 
 
 def test_masks():
@@ -221,10 +233,8 @@ def test_known_traps():
         shutil.copy(ROOT / "traps/python.sh", active / "python.sh")
         assert "python" not in here.run(), "turned on after these failures"
         os.utime(active / "python.sh", (time.time() - 7200,) * 2)
-        assert "came back" in here.run("--dry-run") and (active / "python.sh").exists() and not here.candidates(), "a dry run moves nothing"
-        text = here.run()
-        assert "came back" in text and not (active / "python.sh").exists(), text
-        assert here.candidates() == ["python.proof", "python.sh"] and not here.sent()
+        assert "came back in 3 sessions after python.sh was turned on" in here.run() and not here.sent()
+        assert (active / "python.sh").exists() and not here.candidates(), "a person turned it on, a person turns it off"
 
     with tempfile.TemporaryDirectory(prefix="reflexe-night-") as folder:
         here = Night(folder, GOOD)
