@@ -110,6 +110,7 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 | Nothing: it is loaded with the agent | One line when a pipe hid a failure. What `tail`, `head` or `grep` cut stays in `$TMPDIR` for a day, 20 files at most, for you only |
 | `touch ~/.reflexe/gate` | The pipe returns the code of the check, for hooks, loops and `&&`. Only where no healthy check can turn red: two public pipes in three |
 | `reflexe audit` | How many checks lost their result in your past sessions, per agent, and how many the layer announced |
+| `reflexe receipts` | Which checks still speak for the code as it is now: the last run of each one, its real result, and the files changed since. `--markdown` prints the table for a pull request |
 | `reflexe relabel` | The real result of each recorded check, one JSON line each, for five agents |
 | `reflexe doctor` | Tests the layer in your shells, looks for known traps, and says when an agent has a version that nobody has seen |
 | `reflexe fix python` | Repairs a trap of this machine for your agents, not for your terminal: no `python`, no `timeout`, a zsh glob without a match |
@@ -134,5 +135,5 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 
 Tested on macOS, Debian and Ubuntu, with zsh 5.9 and bash 3.2 to 5.3.
 
-[RFD 1](docs/rfd/0001-tell-the-agent-what-the-shell-hides.md) · [Specification](docs/spec.md) ·
+[RFD 1](docs/rfd/0001-tell-the-agent-what-the-shell-hides.md) · [RFD 2](docs/rfd/0002-a-receipt-for-each-check.md) · [Specification](docs/spec.md) ·
 [Implementation plan](docs/plan.md) · [Research notes](docs/research.md) · [Contributing](CONTRIBUTING.md) · MIT.
