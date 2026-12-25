@@ -20,11 +20,11 @@ home=${REFLEXE_HOME:-$HOME/.reflexe}
 tab=$(printf '\t')
 
 die() { printf 'reflexe: %s\n' "$1" >&2; exit 1; }
-header() { sed -n "s/^# $2: //p" "$1" | head -1; }
+header() { sed -n "s/^# $1: //p" | head -1; }
 shells_of() { case $1 in *.zsh) echo zsh ;; *.bash) echo bash ;; *) echo zsh bash ;; esac; }
-# Runs a probe in a bare shell, after the patch in $3 when there is one.
-probe() { "$1" -c "${3:+. '$3'
-}$2" >/dev/null 2>&1 </dev/null; }
+# Runs a probe in a bare shell, after the text of a patch when there is one.
+probe() { "$1" -c "${3-}
+$2" >/dev/null 2>&1 </dev/null; }
 
 run() {
   if [ "${1-}" = -- ]; then shift; fi
@@ -57,20 +57,20 @@ doctor() {
 
   echo 'traps'
   for patch in "$root"/traps/*.*; do
-    name=${patch##*/} command=$(header "$patch" probe)
+    name=${patch##*/} command=$(header probe <"$patch")
     for shell in $(shells_of "$name"); do
       command -v "$shell" >/dev/null || continue
       if [ -e "$home/active/$name" ]; then state='patched'
       elif probe "$shell" "$command"; then state='absent'
-      elif probe "$shell" "$command" "$patch"; then state="PRESENT, fixed by: reflexe fix ${name%.*}"
+      elif probe "$shell" "$command" "$(cat "$patch")"; then state="PRESENT, fixed by: reflexe fix ${name%.*}"
       else state='PRESENT, no patch works here'; fi
       printf '  %-10s %-5s %s\n' "${name%.*}" "$shell" "$state"
     done
   done
   for patch in "$home"/candidates/*.*sh; do
     # A model wrote it. Its probe waits for a person too.
-    if [ -r "$patch" ]; then name=${patch##*/}; printf '  %s\n    written at night, waits for you: reflexe fix %s\n' "$(header "$patch" why)" "${name%.*}"; fi
-  done
+    if [ -r "$patch" ]; then name=${patch##*/}; printf '  %s\n    written at night, waits for you: reflexe fix %s\n' "$(header why <"$patch")" "${name%.*}"; fi
+  done | cat -v
 
   me=reflexe
   command -v reflexe >/dev/null || me=$root/bin/reflexe
@@ -91,11 +91,12 @@ fix() {
   [ -t 0 ] || die 'run this one yourself, in a terminal'
   for patch in "$home/candidates/$1".*sh "$root/traps/$1".*; do [ -r "$patch" ] && break; done
   [ -r "$patch" ] || die "no trap named $1"
-  name=${patch##*/} command=$(header "$patch" probe) proven= waited=
+  # Read once: what the person reads is what runs and what stays, even if the file changes before the answer.
+  name=${patch##*/} text=$(cat "$patch") proven=
+  command=$(printf '%s\n' "$text" | header probe)
   if [ "$patch" = "$home/candidates/$name" ]; then
-    waited=$patch
     # -v: a recorded output can hold codes that hide lines of a terminal.
-    cat -v "${patch%.*}.proof" "$patch"
+    printf '%s\n' "$text" | cat -v "${patch%.*}.proof" -
     printf '\nThe replay shows that it works, not that it is right. On for every command of your agents? [y/N] '
     read -r answer
     [ "$answer" = y ] || die "it stays in $home/candidates"
@@ -103,13 +104,13 @@ fix() {
   for shell in $(shells_of "$name"); do
     command -v "$shell" >/dev/null || continue
     if probe "$shell" "$command"; then continue; fi
-    probe "$shell" "$command" "$patch" || die "the patch does not repair \"$command\" in $shell"
+    probe "$shell" "$command" "$text" || die "the patch does not repair \"$command\" in $shell"
     proven="$proven $shell"
   done
   [ -n "$proven" ] || die "\"$command\" already works here"
-  mkdir -p "$home/active" && cp "$patch" "$home/active/$name" || die "cannot write $home/active/$name"
-  if [ -n "$waited" ]; then rm -f "$waited"; fi
-  printf 'on for every command of your agents, proven in%s: %s\nto undo: remove %s\n' "$proven" "$(header "$patch" why)" "$home/active/$name"
+  mkdir -p "$home/active" && printf '%s\n' "$text" >"$home/active/$name" || die "cannot write $home/active/$name"
+  if [ "$patch" = "$home/candidates/$name" ]; then rm -f "$patch"; fi
+  printf 'on for every command of your agents, proven in%s: %s\nto undo: remove %s\n' "$proven" "$(printf '%s\n' "$text" | header why)" "$home/active/$name"
 }
 
 report() {

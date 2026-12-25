@@ -132,8 +132,9 @@ fi
 ```
 
 `reflexe fix <trap>` takes a file of `candidates/` or of `traps/` and runs its probe in each shell it is made for, without the
-patch, then with it. It copies the file to `active/` only if the probe fails, then passes. It refuses to run without a terminal.
-A file of `candidates/` was written by a model: `fix` first shows it with its proof, and runs nothing before a `y`.
+patch, then with it. It writes the patch in `active/` only if the probe fails, then passes. It takes a name, never a path, and
+refuses to run without a terminal. A file of `candidates/` was written by a model: `fix` first shows it with its proof, and runs
+nothing before a `y`. The text that was shown is the one that runs and stays, even if the file changed before the answer.
 To undo, remove the file.
 
 Shipped: `python` (missing), `timeout` (missing on macOS, replaced by 20 lines of Perl that follow the exit codes of
@@ -214,7 +215,7 @@ turns nothing on.
 | Refuse | the patch | `night.tsv` | a word that reaches the network, another file or another program, a redirection, a character that a screen can hide |
 | Prove | the patch, the old commands | `candidates/<name>.sh` and its `.proof` | section 8: 3 failures repaired, up to 20 healthy commands unchanged, 0 broken |
 | Ask | the proof | `active/` | `doctor` names the patch and never runs it. `fix` shows the file and its proof, then asks the person |
-| Watch | the sessions since then | the patch goes back to `candidates/` | the same trap in 3 new sessions |
+| Watch | the sessions since then | nothing | the same trap in 3 new sessions: the night says so, and a person turns the patch off |
 
 What leaves the machine: the examples, to the provider of Claude Code, which has them already. The text of another agent is
 counted, never sent. Before that, keys, addresses, mails, long quoted texts, the home folder and the words of `private-words.txt`

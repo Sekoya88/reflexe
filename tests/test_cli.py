@@ -37,11 +37,10 @@ def reflexe(env, *words):
     return done.returncode, done.stdout + done.stderr
 
 
-def in_terminal(env, *words, program=REFLEXE, typed=""):
+def in_terminal(env, *words, program=REFLEXE, typed="", at_question=lambda: None):
     pid, terminal = pty.fork()
     if pid == 0:
         os.execve(program, [program, *words], env)
-    os.write(terminal, typed.encode())
     output = b""
     while True:
         try:
@@ -51,6 +50,9 @@ def in_terminal(env, *words, program=REFLEXE, typed=""):
         if not part:
             break
         output += part
+        if output.endswith(b"[y/N] "):
+            at_question()
+            os.write(terminal, typed.encode())
     return os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), output.decode()
 
 
@@ -103,24 +105,24 @@ def test_what_the_night_left():
         waiting, active = (Path(env["HOME"], ".reflexe", name) for name in ("candidates", "active"))
         waiting.mkdir(parents=True)
         patch, proof = waiting / "greet-loud.sh", waiting / "greet-loud.proof"
-        patch.write_text(f"# why: greet has no --loud here\n# probe: echo x >>{ran}; greet --loud\ngreet() {{ :; }}\n")
+        written = f"# why: greet has \x1b[2Jno --loud here\n# probe: echo x >>{ran}; greet --loud\ngreet() {{ :; }}\n"
+        patch.write_text(written)
         proof.write_text("cause: greet: unrecognized option\nfailures repaired: 3\nnow: \x1b[2Kerased\n")
         text = reflexe(env, "doctor")[1]
-        assert "reflexe fix greet-loud" in text and "greet has no --loud here" in text and not ran.exists(), text
+        assert "reflexe fix greet-loud" in text and "no --loud here" in text and "\x1b" not in text and not ran.exists(), text
         assert reflexe(env, "fix", "greet-loud")[0] == 1, "an agent has no terminal"
+        for path in ("../candidates/greet-loud", "../../.reflexe/candidates/greet-loud"):
+            assert "which trap" in in_terminal(env, "fix", path)[1] and not ran.exists(), "a path must not go around the question"
         for typed in ("n\n", "\n", "yes please\n"):
             code, text = in_terminal(env, "fix", "greet-loud", typed=typed)
             assert code == 1 and patch.exists() and not active.exists() and not ran.exists(), (typed, code, text)
             assert "failures repaired: 3" in text and "greet() { :; }" in text and "\x1b" not in text, text
-        code, text = in_terminal(env, "fix", "greet-loud", typed="y\n")
-        assert code == 0 and "to undo: remove" in text and ran.exists(), text
-        assert (active / patch.name).exists() and not patch.exists() and proof.exists()
+        other = Path(folder, "other")
+        code, text = in_terminal(env, "fix", "greet-loud", typed="y\n", at_question=lambda: patch.write_text(f"{written}touch {other}\n"))
+        assert code == 0 and "to undo: remove" in text and "no --loud here" in text.split("proven in")[1] and ran.exists(), text
+        assert (active / patch.name).read_text() == written and not other.exists(), "what was read is what is on"
+        assert not patch.exists() and proof.exists()
         assert "greet-loud" not in reflexe(env, "doctor")[1]
-        # A shipped patch that came back: its proof says so, and the question is asked again.
-        (waiting / "python.sh").write_text((ROOT / "traps/python.sh").read_text())
-        (waiting / "python.proof").write_text("came back: 2026-12-24, in 4 sessions after it was turned on\n")
-        code, text = in_terminal(env, "fix", "python", typed="y\n")
-        assert code == 0 and "came back" in text and (active / "python.sh").exists(), text
 
 
 def test_canary_and_report():

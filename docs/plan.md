@@ -70,7 +70,7 @@ requests: see [section 10 of the specification](spec.md#10-the-night). One row i
 
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
-| 10. Shadow | `past/night.py` | a patch that breaks a command of today goes back to `candidates/` | the proof says how many times the patch fired without harm |
+| 10. Shadow | `past/night.py` | a patch that breaks a command of today is named, and stays on until a person decides | the proof says how many times the patch fired without harm |
 
 **Stop rule.** Ten causes from three machines, and no candidate passes the proof: the night is dropped, and traps are
 written by hand in `traps/`.
