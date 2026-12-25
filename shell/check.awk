@@ -3,6 +3,8 @@
 # codes=all  the same, only if every pipe of the command opens with a check, and nothing hides another pipe
 # codes=3    the same, for the pipes that left 3 exit codes
 # codes=list prints every check of the command, and where it stands: pipe, early (see below) or alone
+# keep="tail head grep"  the readers that keep.sh can replace. They read to the end, so they never stop a check. With codes=any,
+#            a line "keep: tail" names those that do nothing else here than read the output of a check.
 # Prints nothing when another pipe could be the one that failed: better silent than wrong.
 FILENAME != "-" { if (split($0, column, "\t") > 1) ere[column[1]] = ere[column[1]] (ere[column[1]] ? "|" : "") column[2]; next }
 { text = text $0 "\n" }
@@ -13,7 +15,7 @@ function end_member() {
   members[pipes] = member; member = ""
 }
 
-function end_pipe(    i, found, plain, early) {
+function end_pipe(    i, found, plain, early, word) {
   end_member()
   if (pipes || codes == "list") {
     plain = members[0]; gsub(/['"]/, "", plain)
@@ -22,15 +24,18 @@ function end_pipe(    i, found, plain, early) {
     for (i = 1; i <= pipes && found && !early; i++)
       early = members[i] !~ (start "(" ere["reader"] ")( |$)") || members[i] ~ (start "(" ere["early"] ")")
     if (codes == "list" && found) print found "\t" (early ? "early" : pipes ? "pipe" : "alone")
-    if (early) found = ""
-    if (codes == "any" || codes == "all" || codes == pipes + 1) {
-      if (!found) unknown = 1
-      sub(/ [0-9]?>.*/, "", members[0])
-      names = names (names ? " or " : "") "\"" substr(members[0], 1, 100) "\""
-      if (!answer && found) { answer = found; inside = position <= word_size + 1 }
-    }
+    sub(/ [0-9]?>.*/, "", members[0])
+    total++; found_in[total] = found; early_in[total] = early; codes_of[total] = pipes + 1; at[total] = position
+    name_of[total] = "\"" substr(members[0], 1, 100) "\""; reader_of[total] = pipes && split(members[1], word, " ") ? word[1] : ""
   }
   pipes = 0
+}
+
+# Can the word become a function? Only if it reads checks and stands nowhere else: a script, a file or another pipe keeps the real one.
+function replaced(name,    i, rest, uses) {
+  for (i = 1; i <= total; i++) if (reader_of[i] == name && found_in[i] && !(found_in[i] == "write" && early_in[i])) uses++
+  for (rest = text; match(rest, "(^|[^A-Za-z0-9_./-])" name "([^A-Za-z0-9_.-]|$)"); rest = substr(rest, RSTART + RLENGTH - 1)) uses--
+  return uses == 0 && index(text, name)
 }
 
 # Harnesses run `… eval '<command>' …`: the command is inside that word, and only its text matters.
@@ -45,7 +50,7 @@ function unwrap(    i, word) {
     position = i + 1
   }
   text = word "\n" substr(text, position); size = length(text); word_size = length(word); position = 0
-  pipes = depth = 0; names = answer = unknown = heredoc = ""
+  pipes = depth = total = background = 0; heredoc = ""
 }
 
 END {
@@ -72,6 +77,7 @@ END {
     else if (c == "|") { end_member(); pipes++; if (two == "|&") position++ }
     else if (c == ";" || c == "&" || c == "\n" || c == ")" || c == "}") {
       if (c != "\n" || !pipes || member !~ /^[ \t]*$/) end_pipe()  # After a `|`, the pipe goes on in the next line.
+      if (c == "&") background = 1
       if (c == "\n" && heredoc) {
         rest = substr(text, position + 1); position = size
         if (match("\n" rest, "\n[ \t]*" heredoc "[ \t]*\n")) position = size - length(rest) + RSTART + RLENGTH - 3
@@ -82,6 +88,18 @@ END {
     else member = member c
   }
   end_pipe()
-  if (codes == "all" && text ~ /[$<>]\(|`|\(\)|(^|[\n;&|({])[ \t]*(function|source|\.)[ \t]/) unknown = 1
-  if (answer && !broken && (codes == "any" || !unknown)) print answer "\n" names (codes == "any" && inside ? "\neval" : "")
+  hides = text ~ /\(\)|(^|[\n;&|({])[ \t]*(function|source|\.)[ \t]/
+  readers = split(keep, reader, " ")
+  for (i = 1; i <= readers && !hides && !background; i++) if (replaced(reader[i])) { kept[reader[i]] = 1; keeps = keeps " " reader[i] }
+  for (i = 1; i <= total; i++) if (codes == "any" || codes == "all" || codes == codes_of[i]) {
+    found = early_in[i] && !(reader_of[i] in kept) ? "" : found_in[i]
+    if (!found) unknown = 1
+    names = names (names ? " or " : "") name_of[i]
+    if (!answer && found) { answer = found; inside = at[i] <= word_size + 1 }
+  }
+  if (codes == "all" && (hides || text ~ /[$<>]\(|`/)) unknown = 1
+  if (!answer || broken || codes != "any" && unknown) exit
+  print answer "\n" names
+  if (codes == "any" && keeps) print "keep:" keeps
+  if (codes == "any" && inside) print "eval"
 }

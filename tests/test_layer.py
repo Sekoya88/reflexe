@@ -1,7 +1,7 @@
 """python3 tests/test_layer.py: the layer in every shell of this machine, launched the way each harness launches it.
 
 Each command runs twice, in a bare shell and with the layer. Output and exit code must be equal, the note comes on top.
-REFLEXE_TEST_AWK=/usr/bin/mawk runs the same checks with another awk.
+REFLEXE_TEST_AWK=/usr/bin/mawk runs the same checks with another awk. Words choose the tests: test_layer.py kept gate
 """
 import os
 import re
@@ -9,12 +9,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from shlex import quote
 
 ROOT = Path(__file__).resolve().parent.parent
-NOTE = re.compile(rb"\[reflexe\] hidden failure: (.*)\n")
+NOTE = re.compile(rb"\[reflexe\] hidden failure: (.*?)(?:\. Full output: (.*))?\n")
 SIGNATURE = re.compile(rb"(?m)^(\S*/bash|environment): ((eval: )?)line \d+: ")
 SECONDS_MAX = 20
 results = []
@@ -36,7 +37,7 @@ class Machine:
             path.mkdir(parents=True)
         self.root = self.folder / "reflexe"
         shutil.copytree(ROOT / "shell", self.root / "shell")
-        for name in ("pytest", "vitest", "npm", "mytool", "cat-nothing"):
+        for name in ("pytest", "vitest", "npm", "git", "mytool", "cat-nothing"):
             self.tool(name, 'echo "$0: 1 failed" | sed "s#.*/##"\necho end\nexit "${CODE-1}"')
         # As Node does when its reader leaves: a healthy check that fails because of `| head`.
         self.tool("jest", "trap '' PIPE\nseq 50000 2>/dev/null || exit 120")
@@ -45,6 +46,8 @@ class Machine:
         awk = os.environ.get("REFLEXE_TEST_AWK")
         if awk:
             self.tool("awk", f'exec {awk} "$@"')
+        self.kept = self.folder / f"tmp/reflexe-{os.getuid()}"
+        self.kept.parent.mkdir()
         self.path = f"{self.tools}:{os.environ['PATH']}"
         for name in (".bash_profile", ".zprofile"):  # /etc/profile resets PATH in the login shells of Debian.
             (self.home / name).write_text(f"PATH={quote(self.path)}\n")
@@ -63,7 +66,8 @@ class Machine:
             path.write_text(content)
 
     def run(self, words, layer=True, stdin=b"in1\nin2\n", **extra):
-        env = {"PATH": self.path, "HOME": str(self.home), "TERM": "dumb", "SHLVL": "1", "LC_ALL": "C", **extra}
+        env = {"PATH": self.path, "HOME": str(self.home), "TERM": "dumb", "SHLVL": "1", "LC_ALL": "C",
+               "TMPDIR": f"{self.kept.parent}/", **extra}
         if layer:
             env["REFLEXE_PID"] = "1"
             for name, value in (("ZDOTDIR", "shell/zdot"), ("BASH_ENV", "shell/env.bash")):
@@ -74,7 +78,7 @@ class Machine:
         return done.returncode, done.stdout, done.stderr
 
     def notes(self, words, **extra):
-        return [note.decode() for note in NOTE.findall(self.run(words, **extra)[2])]
+        return [note.decode() for note, _ in NOTE.findall(self.run(words, **extra)[2])]
 
 
 def launch_lines(shell, machine):
@@ -130,8 +134,12 @@ SPEAKS = {
     "echo 'pytest | tail'": None,
     "cat <<'E' | tail -1\npytest | tail\nE": None,
     "cat-nothing | tail -1": None,
-    "pytest | head -1": None,
-    "pytest | grep -q end": None,
+    "pytest | head -1": "pytest",
+    "pytest 2>&1 | grep -q end": "pytest",
+    "pytest | grep end | head -1": "pytest",
+    "pytest | command head -1": None,  # Not the plain word: nobody keeps its input, and it can stop the check.
+    "pytest | sed 1q": None,
+    "git push | head -1": None,
     "pytest | my-own-filter": None,
     "(cd . && pytest) | tail -1": None,
     "pytest; ls | tail -1": None,
@@ -189,7 +197,7 @@ def test_launch_lines(shell, machine):
     failing = "pytest -q 2>&1 | tail -1"
     for harness, line in launch_lines(shell, machine).items():
         native, layered = machine.run(line(failing), layer=False), machine.run(line(failing))
-        notes = [note.decode() for note in NOTE.findall(layered[2])]
+        notes = [note.decode() for note, _ in NOTE.findall(layered[2])]
         check(f"{shell}, {harness}: one note", notes == ['"pytest -q" exited with 1, the pipe returned 0 (exit codes: 1 0)'], layered)
         check(f"{shell}, {harness}: same output and code", native[:2] == layered[:2] and native[2] == NOTE.sub(b"", layered[2]), (native, layered))
         check(f"{shell}, {harness}: silent when healthy", machine.notes(line(failing), CODE="0") == [])
@@ -209,7 +217,7 @@ def test_load(shell, machine):
     failing = "pytest -q 2>&1 | tail -1"
     for route, text in (("plugin", f"{load} true && eval {quote(failing)} < /dev/null"), ("prefix", load + failing)):
         done = machine.run([shell, "-c", text], layer=False, REFLEXE_HOME=str(home))
-        notes = [note.decode() for note in NOTE.findall(done[2])]
+        notes = [note.decode() for note, _ in NOTE.findall(done[2])]
         check(f"{shell}, {route}: one note", notes == ['"pytest -q" exited with 1, the pipe returned 0 (exit codes: 1 0)'], done)
         check(f"{shell}, {route}: same output and code", done[:2] == (0, b"end\n"), done)
         healthy = machine.run([shell, "-c", text], layer=False, REFLEXE_HOME=str(home), CODE="0")
@@ -273,6 +281,78 @@ def test_same_as_native(shell, machine):
                     # Known limit: bash signs its messages with the file of the layer, and bash 5 counts lines from there.
                     native, layered = ((*done[:2], SIGNATURE.sub(rb"bash: \2", done[2])) for done in (native, layered))
                 check(f"{shell}, {harness}, {armed}: {name}", native == layered, (native, layered))
+
+
+KEPT = {  # What the agent wrote, and what the copy holds. None: the note names no file.
+    "pytest | tail -1": "pytest: 1 failed\nend\n",
+    "pytest | head -1": "pytest: 1 failed\nend\n",
+    "pytest | head -n 1": "pytest: 1 failed\nend\n",
+    "pytest | grep -v failed": "pytest: 1 failed\nend\n",
+    "pytest | grep -A 1 -e fail | tail -1": "pytest: 1 failed\nend\n",
+    "pytest | tail -1; tail -1 notes.txt": None,
+    "pytest | tail -20": None,  # The reader shows it all.
+    "pytest | tail -n 2": None,
+    "pytest | tail": None,
+    "pytest | sort": None,
+    "pytest | command tail -1": None,
+    "pytest | grep -r end notes.txt": None,
+    "t() { tail -1; }; pytest | tail -1": None,
+}
+
+
+def test_kept(shell, machine):
+    """The note names a file that holds what the reader threw away, and nothing else is left behind."""
+    (machine.work / "notes.txt").write_text("a\nend\n")
+    for harness, line in launch_lines(shell, machine).items():
+        for command, wanted in KEPT.items():
+            native, layered = machine.run(line(command), layer=False), machine.run(line(command))
+            files = [Path(file.decode()) for _, file in NOTE.findall(layered[2]) if file]
+            name = f"{shell}, {harness}: {command!r}"
+            check(f"{name}, same output and code", native[:2] == layered[:2] and native[2] == NOTE.sub(b"", layered[2]), (native, layered))
+            check(f"{name}, the copy", [file.is_file() and file.read_text() for file in files] == ([] if wanted is None else [wanted]), layered)
+            check(f"{name}, nothing else is left", set(machine.kept.glob("*")) == set(files), list(machine.kept.glob("*")))
+            check(f"{name}, for this person only", all(file.is_file() and file.stat().st_mode & 0o777 == 0o600 for file in files))
+            for file in files:
+                file.unlink(missing_ok=True)
+            machine.run(line(command), CODE="0")
+            check(f"{name}, a healthy check leaves no file", not list(machine.kept.glob("*")), list(machine.kept.glob("*")))
+    check(f"{shell}: the folder is closed to others", machine.kept.is_dir() and machine.kept.stat().st_mode & 0o777 == 0o700)
+
+
+def test_kept_limits(shell, machine):
+    machine.tool("ruff", 'printf "bytes \\001\\377\\r\\n"; seq 200000; exit "${CODE-1}"')
+    machine.tool("tsc", 'seq 1200000; exit "${CODE-1}"')
+    copy = lambda command, **extra: [Path(file.decode()) for _, file in NOTE.findall(machine.run([shell, "-c", command], **extra)[2]) if file]
+    numbers = "".join(f"{number}\n" for number in range(1, 200001)).encode()
+    files = copy("ruff check | tail -1")
+    check(f"{shell}: every byte is there", files and files[0].read_bytes() == b"bytes \x01\xff\r\n" + numbers, files)
+    files = copy("tsc | tail -1")
+    size = files[0].stat().st_size if files else 0
+    check(f"{shell}: 5 MB at most, and the copy says so", 5_000_000 < size < 5_000_200 and b"[reflexe]" in files[0].read_bytes()[-200:], size)
+    machine.kept.mkdir(exist_ok=True)
+    for turn in range(25):
+        (machine.kept / f"1-{turn}.txt").write_text("old")
+        os.utime(machine.kept / f"1-{turn}.txt", (turn, turn) if turn < 3 else (time.time() - 60 + turn,) * 2)
+    files = copy("pytest | tail -1; npm test | tail -1")
+    left = list(machine.kept.glob("*"))
+    check(f"{shell}: two notes, two copies", len(files) == 2 and all(file.exists() for file in files), files)
+    check(f"{shell}: 20 files at most, one day at most", len(left) == 20 and machine.kept / "1-0.txt" not in left, left)
+    # A reader that has left gives the check 30 seconds, not one more.
+    machine.tool("vitest", "trap 'echo stopped >&2; exit 1' PIPE\nwhile :; do echo x; sleep 0.05; done")
+    started = time.monotonic()
+    done = machine.run([shell, "-c", "vitest | head -1"], REFLEXE_TEST_SECONDS="1")
+    check(f"{shell}: a check without an end is stopped", done[1] == b"x\n" and time.monotonic() - started < 10, done)
+    check(f"{shell}: and it leaves no copy", not NOTE.search(done[2]) and not list(machine.kept.glob("*.txt.*")), done)
+    # Where the copy cannot be written, the reader works as if nobody was there.
+    for blocked in ("/dev/null", str(machine.folder / "a link")):
+        if blocked != "/dev/null":
+            Path(blocked).mkdir()
+            Path(blocked, machine.kept.name).symlink_to(machine.kept)
+        done = machine.run([shell, "-c", "pytest | tail -1; pytest | head -1"], TMPDIR=blocked)
+        check(f"{shell}: no copy in {blocked}", done[:2] == (0, b"end\npytest: 1 failed\n") and b"Full output" not in done[2], done)
+    machine.tool("perl", "exit 9")
+    done = machine.run([shell, "-c", "pytest | tail -1"], TMPDIR=str(machine.home))
+    check(f"{shell}: no copy with a broken perl", done[:2] == (0, b"end\n") and b"Full output" not in done[2], done)
 
 
 def test_gate(shell, machine):
@@ -358,7 +438,8 @@ def run_test(job):
 
 if __name__ == "__main__":
     shells = [shell for shell in ("zsh", "bash") if shutil.which(shell)]
-    tests = [value for name, value in list(globals().items()) if name.startswith("test_")]
+    tests = [value for name, value in list(globals().items()) if name.startswith("test_")
+             and (not sys.argv[1:] or any(word in name for word in sys.argv[1:]))]
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(run_test, [(shell, test) for test in tests for shell in shells]))
     print(f"layer: {sum(results)} of {len(results)} pass in {' and '.join(shells)}")

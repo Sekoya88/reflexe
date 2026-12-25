@@ -44,8 +44,9 @@ after the check.
 - Of the 1,291 lost codes whose recorded result is known, 1,266 came back as 0.
 - Of the 1,256 pipes: 91 % have one reader, `tail` comes first (761), then `grep` (311) and `head` (141). 22 % of the
   readers stop early. 82 pipes are followed by `&&`: the next command runs on a wrong result.
-- The awk judge of the layer recognizes 1,242 of these 1,256 pipes (98.9 %). It would watch 948 (75 %) and stay silent on 294
-  (23 %), whose reader can leave before the end or is not on its list.
+- The awk judge of the layer recognizes 1,242 of these 1,256 pipes (98.9 %). By reading alone it would watch 954 (76 %): the
+  other readers can leave before the end, or are not on its list. With a copy of the output it watches 1,168 (93 %), and keeps
+  the whole output of 1,110 (88 %).
 - A check behind a bracket or a loop, as in `(cd web && npm test) | tail`, is not in these counts. There is one in all calls.
 
 By agent: Claude Code 63.6 % (1,100 checks, 126 people), Pi 37.7 %, OpenCode 22.0 %, Gemini CLI 2.4 %, Codex 0.3 %.
@@ -99,6 +100,16 @@ Version 2.1.354, an invented npm monorepo with one failing package.
 | --- | --- | --- |
 | Chosen by the agent, 66 sessions in all | no false success | no false success |
 | `npm test --workspaces 2>&1 \| tail -30`, imposed | 18 of 18 answer "unknown" | 18 of 18 answer "fails", which is true |
+
+The same repository, where the agent has to repair the bug after that imposed command. 40 sessions of Claude Sonnet 5.6, half
+of them in the sandbox:
+
+| The note | Opened the file | Ran the suite again before the repair |
+| --- | --- | --- |
+| names the file | 20 of 20 | 0 of 20 |
+| does not | | 20 of 20 |
+
+All 40 repaired it. The file saves a run, not the task.
 
 Seen live with the layer of this repository, after a failing `make test 2>&1 | tail -1`:
 
@@ -168,6 +179,7 @@ Medians of what the layer adds to a command, bare shell and layer in turns, zsh 
 | No pipe | 0.3 to 0.4 ms | 0.7 to 1.2 ms | 0.3 to 0.7 ms | 0.6 ms |
 | A pipe | 2.0 to 2.5 ms | 4.5 to 5.7 ms | 3.7 to 5.0 ms | 5.7 to 9.7 ms |
 | A hidden failure | 4.1 to 4.4 ms | 11.8 to 12.3 ms | 10.1 to 12.3 ms | 15.2 to 18.3 ms |
+| An output kept, version of 25 December | | | 8.6 to 21.2 ms | 17.8 to 23.3 ms |
 
 One Mac with 10 cores, Linux in a container of the same Mac. First two columns: this version, load of 9 to 14. Very busy: load of
 26, the version just before, which read the text once more per failing pipe.

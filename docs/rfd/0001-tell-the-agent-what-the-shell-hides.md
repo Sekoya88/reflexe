@@ -144,7 +144,7 @@ and its hooks receive is still a success.
 | The traps: a probe and a patch in one file | `traps/` | Built, three traps |
 | The audit: do I need this? | `past/audit.py` | Built, reads Claude Code |
 | The proof: replay an old command in a sealed copy, with and without a fix | `past/replay.py`, `past/oracle.py` | Built, used by hand |
-| The output that the pipe cut, kept for the agent | `shell/` | Next |
+| The output that the pipe cut, kept for the agent | `shell/keep.sh` | Built |
 | The night: from the journal to a proven candidate | `past/` | Later |
 
 ### Architecture diagram
@@ -183,9 +183,9 @@ How each part works, file formats and limits: [spec.md](../spec.md).
 
 | Concern | Answer |
 | --- | --- |
-| Speed | About 1 ms per command, 2 to 10 ms when it holds a pipe, on Linux and on a Mac, quiet or busy |
+| Speed | About 1 ms per command, 2 to 10 ms when it holds a pipe, up to 25 ms when it keeps an output |
 | Failure of the layer | Six kinds of damage are tested: same output, same exit code. The shell can print an error about the damaged file |
-| Silence | Nothing is said when another pipe could be the one that failed, or when the reader can leave before the end: 23 % of piped checks |
+| Silence | Nothing is said when another pipe could be the one that failed, or when an unknown reader can leave before the end: 7 % of piped checks |
 | Security | A patch is shell code that runs before every command. It has the same power as a line in `~/.zshrc`, and the same protection. Only `reflexe fix` copies one, and it refuses to run without a terminal: that stops a mistake, not an attacker |
 | Privacy | The journal holds a time, a shell, a kind and codes, never the command. The audit prints counts |
 | Sandboxes | Tried in those of Codex and Claude Code: the note works, the journal is not written |
@@ -214,7 +214,7 @@ How each part works, file formats and limits: [spec.md](../spec.md).
 | --- | --- | --- |
 | M0, this commit | Layer, three traps, audit, proof engine, three test suites on macOS and Debian | Any agent but Claude Code seen live |
 | **M1, the first useful release** | A public repository, CI, four more agents seen live, version 0.1.0 | Learning, the cut output |
-| M2 | The output that a pipe cut, kept and named in the note. A coin flip per session starts to count | Learning |
+| M2 | The output that a pipe cut, kept and named in the note (built). A coin flip per session starts to count | Learning |
 | M3 | The night: journal of failures, candidate, proof, shadow, a person | Sharing patches between people |
 | M4 | The coin flip is read: what shows no effect is removed | |
 
