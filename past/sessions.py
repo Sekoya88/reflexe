@@ -31,6 +31,7 @@ class Call(NamedTuple):
     failed: bool = False
     output: Optional[str] = None  # None: the session holds no answer.
     edit: bool = False  # A tool that edits files, not a command.
+    ended: float = 0  # When the answer was written, 0 when unknown.
 
 
 def seconds(value):
@@ -50,8 +51,8 @@ def text_of(content):
     return "" if content is None else str(content)
 
 
-def answer(text, code, failed=None):
-    return {"output": text, "exit": code, "failed": bool(code) if failed is None else failed}
+def answer(text, code, failed=None, when=None):
+    return {"output": text, "exit": code, "failed": bool(code) if failed is None else failed, "ended": seconds(when)}
 
 
 def ask(session, folder, when, command, tool=None):
@@ -85,7 +86,7 @@ def claude(path, tools=SHELL_TOOLS):
             elif block.get("type") == "tool_result":
                 text, failed = text_of(block.get("content")), bool(block.get("is_error"))
                 code = re.match(r"(?:Error: )?Exit code (\d+)\n?", text) if failed else None
-                yield block["tool_use_id"], answer(text[code.end():] if code else text, int(code[1]) if code else None if failed else 0, failed)
+                yield block["tool_use_id"], answer(text[code.end():] if code else text, int(code[1]) if code else None if failed else 0, failed, row.get("timestamp"))
 
 
 def codex(path):
@@ -105,7 +106,7 @@ def codex(path):
                 text, code = old["output"], (old.get("metadata") or {}).get("exit_code")
             head, mark, rest = text.partition("Output:\n")
             found = CODE.search(head) if mark else None
-            yield part["call_id"], answer(rest, int(found[1])) if found else answer(text, code)
+            yield part["call_id"], answer(*((rest, int(found[1])) if found else (text, code)), when=row.get("timestamp"))
         elif part.get("type") == "item_completed" and part["item"].get("type") == "CommandExecution":
             item = part["item"]  # Since code mode, the only place that holds the command itself.
             yield item["id"], ask(session, unquote(re.sub("^file://", "", item["cwd"])), row.get("timestamp"), item["command"])
@@ -143,7 +144,7 @@ def pi(path, tools=SHELL_TOOLS):
         elif message.get("role") == "toolResult":
             text, failed = text_of(message.get("content")), bool(message.get("isError"))
             code = re.search(r"\s*Command exited with code (\d+)\s*$", text)
-            yield message["toolCallId"], answer(text[:code.start()] if code else text, int(code[1]) if code else None if failed else 0, failed)
+            yield message["toolCallId"], answer(text[:code.start()] if code else text, int(code[1]) if code else None if failed else 0, failed, row.get("timestamp"))
 
 
 def gemini(path):

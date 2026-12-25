@@ -1,8 +1,9 @@
 # Specification
 
-What Reflexe does, file by file. Sections 1 to 10 describe the code of this repository: section 2 names the test behind each
+What Reflexe does, file by file. Sections 1 to 10, 12 and 13 describe the code of this repository: section 2 names the test behind each
 promise, section 11 lists what escapes it. Only the end of section 10 is a proposal: shadow is not built.
-Why it is made this way: [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md).
+Why it is made this way: [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md), and [RFD 2](rfd/0002-a-receipt-for-each-check.md)
+for section 13.
 
 ## 1. Words
 
@@ -124,6 +125,7 @@ Everything is in `~/.reflexe`, or `$REFLEXE_HOME`. Nothing is written in the set
 | `folders.txt` | The folders whose sessions the night may read, one full path per line |
 | `private-words.txt` | Words that the night masks everywhere, one per line |
 | `candidates/` | Patches that wait for a person, each with its `.proof`. Nothing loads this folder |
+| `stops/` | One short file per repository: a hash of what the `Stop` hook said last (section 13) |
 | `night.tsv` | What the night refused: day, cause, reason |
 
 ## 6. Traps and patches
@@ -154,6 +156,7 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions, those in a pipe, their failures, and how many the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
+| `reflexe receipts [folder] [--days N] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file changed since, 1 if not, 2 if no repository or no session |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
@@ -171,7 +174,7 @@ bytes of its standard output are read, and its process group is killed. If it fa
 answer, the version is `unknown`, and `doctor` goes on. Whether an agent reaches the network to answer is not checked.
 
 Needs: `sh`, `awk`, and zsh or bash. The full output and the versions need `perl`, which macOS, Debian and Ubuntu have. `audit`,
-`relabel`, `prove` and `night` need Python 3.9 and nothing else. `prove` and `night` also need `sandbox-exec` (macOS) or `bubblewrap` (Linux), and refuse
+`relabel`, `receipts`, `prove` and `night` need Python 3.9 and nothing else. `prove` and `night` also need `sandbox-exec` (macOS) or `bubblewrap` (Linux), and refuse
 to run as root. `night` needs `claude`.
 
 ## 8. Proof by replay
@@ -327,3 +330,52 @@ something else. Whoever learns from sessions, counts them or trains on them read
 A line holds no command and no output: join it to the session with `file` and `id`. The files are only read. The text alone can be
 wrong: [research.md](research.md#the-labels-of-recorded-sessions) says how often. Several checks in one command have one result, a
 failure if one of them failed.
+## 13. Receipts
+
+`reflexe receipts` reads the sessions of the last 7 days and the files on disk. It runs no check, stores nothing and sends nothing.
+
+1. **Which checks.** Those that ran in this checkout: the folder of the session, then the `cd` of the command. A worktree, or a
+   repository inside this one, answers for itself. Other worktrees are only named.
+2. **Which run.** The last one of the same kind, text and folder. The text stops at the pipe or the redirection.
+3. **Which result.** The first line that fits:
+
+| Result | When |
+| --- | --- |
+| unknown | The session holds no answer, or the check went on in the background |
+| failed | The layer announced it |
+| passed, failed | The exit code of the command is the one of the check: only `&&` follows it, no `\|\|` stands before it, no `if`, no loop, no `&`, and no pipe without `pipefail` |
+| failed | The text shows a failure, as for the audit |
+| passed | The check went through the only pipe of the command, to a reader that reads to the end, in a session where the layer spoke before. It is loaded there, and it said nothing |
+| unknown | Everything else. The reason follows |
+
+4. **What changed since the check started.** When the command did something else before the check, as `sed -i ... && npm test`, the count
+   starts when the command ended: only that date is known to come after what it wrote. The files that Git follows or could follow, with a later date, and those that are gone.
+   A commit moves `HEAD` and changes no file: it is shown, and the check still counts.
+
+`--markdown` prints a table to paste in a pull request. It hides keys and long quoted texts, as the night does. Read it before you paste it.
+
+**The door for loops** is off by default, and the plugin does not turn it on. In the settings of Claude Code:
+
+```json
+{ "hooks": { "Stop": [{ "hooks": [
+  { "type": "command", "command": "reflexe receipts --stop", "timeout": 10 }
+] }] } }
+```
+
+When files changed since the last test started (the last check, if no test ran), the agent reads one sentence: what ran, when, its result,
+which files changed. It runs the check again, or says that the changes were not checked. The hook is silent when Claude Code says that a hook already made
+it go on (`stop_hook_active`), when it said the same before, and when no check was seen here. When it breaks, it ends with 1, which Claude Code shows to
+the person and which does not hold the agent.
+
+| Limit | What happens |
+| --- | --- |
+| A file touched without a change, a clock that jumps | The check looks older than it is |
+| A check that writes files that Git does not ignore: snapshots, a build folder | It makes itself old |
+| A date that does not move: `cp -p`, `tar`, a renamed new file. A file that Git ignores. A submodule | The change is not seen |
+| Edits made while the check runs | Counted as changes, even if the check read them. Behind a command that wrote first, and in the code mode of Codex CLI, only the end is known: there, they are not seen |
+| A check that a person ran in a terminal | Not seen |
+| An option that sends the check elsewhere: `make -C ../other test` | Counted here |
+| `a && b` that fails | The checks of the chain are all "failed": nothing says which one it was |
+| A person or another agent edits at the same time | Their files count too, and the hook names them |
+| The layer turned off in the middle of a session where it spoke | Its silence is still read as a success |
+| A single test that failed and never ran again | The answer stays "not proven" until it is older than `--days` |

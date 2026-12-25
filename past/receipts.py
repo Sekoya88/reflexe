@@ -1,0 +1,196 @@
+"""Which checks still speak for the code as it is now, read in the past sessions of the agents. It runs no check and sends nothing."""
+import argparse
+import functools
+import hashlib
+import json
+import os
+import stat
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import NamedTuple
+
+import audit
+import sessions
+import verdict
+from night import HOME, mask
+from verdict import kind_of
+
+DAYS, ROWS_MAX, NAMES_MAX = 7, 20, 3
+
+
+class Run(NamedTuple):
+    kind: str
+    text: str
+    folder: str
+    time: float
+    state: str
+    why: str = ""
+
+
+@functools.lru_cache(maxsize=None)
+def tree_of(folder):
+    """The checkout that holds a folder: a worktree or a repository inside another one answers for itself."""
+    real = Path(os.path.realpath(folder))
+    if not os.path.isabs(folder) or not os.path.isdir(real):
+        return None
+    return next((str(one) for one in (real, *real.parents) if os.path.exists(one / ".git")), None)
+
+
+def runs_in(call, loaded):
+    """The checks of one command. loaded: since when each session is known to have the layer."""
+    parts, found = verdict.of(call, loaded.get((call.agent, call.session), float("inf")) <= call.time)
+    runs = []
+    for one in found:
+        # The command can write a file, then check it. After the check it can write again: a success then counts from the start.
+        written = one.index > 0 and any(part.text != "cd" and not part.text.startswith("cd ") for part in parts[:one.index])
+        safe = one.state != "passed" or all(kind_of(part.text) for part in parts[one.index + 1:])
+        when = call.ended if call.ended and written and safe else call.time
+        runs.append(Run(one.kind, one.step.text, one.step.folder, when, one.state, "" if one.why == "exit code 0" else one.why))
+    return runs
+
+
+def last_runs(root, days):
+    """The last run of each check of this checkout, and every checkout where a command ran."""
+    oldest, here, loaded, seen, last = time.time() - days * 86400, [], {}, set(), {}
+    calls = [call for call in sessions.gather(audit.keep, sessions.files(days), days) if not call.time or call.time >= oldest]
+    trees = {tree_of(call.folder) for call in calls}
+    for call in sorted((call for call in calls if call.command), key=lambda call: -call.time):
+        ran = {(tree_of(part.folder), part.folder, part.text) for part in verdict.steps(call.command, call.folder) if kind_of(part.text)}
+        ran = ran or {(tree_of(call.folder), call.folder, call.command)}
+        trees |= {tree for tree, _, _ in ran}
+        if any(tree == root for tree, _, _ in ran):
+            # The judge starts a program for each command: only the last run of a check is worth it.
+            here += [call] if ran - seen else []
+            seen |= ran
+            if verdict.NOTE.search(call.output or ""):
+                loaded[call.agent, call.session] = call.time
+    with ThreadPoolExecutor() as pool:
+        for run in (run for runs in pool.map(lambda call: runs_in(call, loaded), here) for run in reversed(runs)):
+            # The canary fails on purpose.
+            if tree_of(run.folder) == root and "reflexe canary" not in run.text:
+                last.setdefault((run.kind, run.text, os.path.realpath(run.folder)), run)
+    return list(last.values()), trees
+
+
+def git(root, *words):
+    return os.fsdecode(subprocess.run(["git", "-C", root, *words], stdout=subprocess.PIPE, check=True).stdout)
+
+
+def changes(root):
+    """Gives since(start): the files that changed after it as (date, name), last first, and whether HEAD moved."""
+    def date(name):
+        path, gone = os.path.join(root, name), ""
+        while True:
+            try:
+                info = os.lstat(path)
+                return 0 if stat.S_ISDIR(info.st_mode) and not gone else info.st_mtime, name + gone
+            except (FileNotFoundError, NotADirectoryError):
+                # A folder has the date of the last file that left it.
+                path, gone = os.path.dirname(path), " (deleted)"
+
+    files = {date(name) for name in git(root, "ls-files", "-co", "--exclude-standard", "-z").split("\0")[:-1]}
+    log = Path(git(root, "rev-parse", "--absolute-git-dir").rstrip("\n"), "logs/HEAD")
+    head_date = log.stat().st_mtime if log.exists() else 0
+
+    @functools.lru_cache(maxsize=None)
+    def since(start):
+        left, old, head = [], "", ""
+        if head_date > start:
+            head, old = git(root, "rev-parse", "HEAD", f"HEAD@{{{int(start)}}}").split()
+        if old != head:  # Git no longer lists the files that the other commit had.
+            left = git(root, "diff", "--name-only", "--no-renames", "--diff-filter=D", "-z", old, head).split("\0")[:-1]
+        return sorted((one for one in files.union(map(date, left)) if one[0] > start), reverse=True), old != head
+    return since
+
+
+def few(names):
+    return ", ".join(names[:NAMES_MAX]) + (f" and {len(names) - NAMES_MAX} more" if len(names) > NAMES_MAX else "")
+
+
+def shown(text):
+    """On one line, whatever a file name or a command holds."""
+    return "".join(letter if letter.isprintable() else "?" for letter in text.replace(str(Path.home()), "~"))
+
+
+def row_of(run, root, names=(), moved=False, hide=shown):
+    inside = os.path.relpath(os.path.realpath(run.folder), root)
+    return [hide(run.text)[:verdict.TEXT_MAX] + ("" if inside == "." else f" (in {inside})"), run.state + (f": {run.why}" if run.why else ""),
+            time.strftime("%Y-%m-%d %H:%M %z", time.localtime(run.time)) if run.time else "unknown",
+            (few([name for _, name in names]) or "nothing") + (", HEAD moved" if moved else "")]
+
+
+def receipts(root, days, markdown):
+    runs, trees = last_runs(root, days)
+    family = {os.path.realpath(row[9:]) for row in git(root, "worktree", "list", "--porcelain").splitlines() if row.startswith("worktree ")}
+    if not trees & (family | {root}):
+        print(f"reflexe receipts: no session of the last {days} days ran a command in this repository", file=sys.stderr)
+        return 2
+    since, rows, count = changes(root), [], dict.fromkeys(("failed", "unknown", "passed before the last change"), 0)
+    for run in sorted(runs, key=lambda run: (("failed", "unknown", "passed").index(run.state), run.kind != "test", -run.time)):
+        names, moved = since(run.time) if run.time else ([(0, "unknown")], False)
+        rows.append(row_of(run, root, names, moved, mask if markdown else shown))
+        if run.state != "passed" or names:
+            count[run.state if run.state != "passed" else "passed before the last change"] += 1
+    wrong = [f"{number} {name}" for name, number in count.items() if number] + ["no test ran"] * all(run.kind != "test" for run in runs)
+    text = "Every check seen here passed, and no file changed since." if not wrong else f"Not proven: {', '.join(wrong)}."
+    others = sorted(map(os.path.basename, trees & family - {root}))
+    if not runs:
+        text = "No check was seen in this checkout." + (f" Agents also worked in another worktree: {few(others)}." if others else "")
+    table = [["Check", "Result", "When", "Changed since"], *([shown(cell) for cell in row] for row in rows[:ROWS_MAX])] if rows else []
+    if markdown:
+        safe = [[cell.replace("|", "\\|").replace("`", "'") for cell in row] for row in table]
+        lines = [f"| {' | '.join(row)} |" for row in [*safe[:1], *([f"`{row[0]}`", *row[1:]] for row in safe[1:])]]
+        lines[1:1] = ["| --- | --- | --- | --- |"] * bool(lines)
+    else:
+        widths = [max(map(len, column)) for column in zip(*table)]
+        lines = ["  ".join(map(str.ljust, row, widths)).rstrip() for row in table]
+    lines += [f"{len(rows) - ROWS_MAX} more checks are not shown."] * (len(rows) > ROWS_MAX) + [""] * bool(rows) + [shown(text)]
+    if markdown:
+        lines += ["", "The working tree is not clean: this speaks of no commit." if git(root, "status", "--porcelain") else
+                  git(root, "log", "-1", "--format=The working tree is clean: commit `%H`, tree `%T`.").strip()]
+    print("\n".join(lines))
+    return int(bool(wrong))
+
+
+def stop():
+    """Speaks once for one state of the files, and never when the agent already goes on because of a hook."""
+    event = json.load(sys.stdin)
+    root = tree_of(event["cwd"])
+    runs = [] if event.get("stop_hook_active") or not root else last_runs(root, DAYS)[0]
+    last = max([run for run in runs if run.kind == "test"] or runs, key=lambda run: run.time, default=None)
+    names = changes(root)(last.time)[0] if last and last.time else []
+    said = HOME / "stops" / hashlib.sha256(str(root).encode()).hexdigest()[:16]
+    state = hashlib.sha256(repr((last, names)).encode()).hexdigest()
+    if not names or said.exists() and said.read_text() == state:
+        return 0
+    # Before the answer: what cannot be remembered would be said again and again.
+    said.parent.mkdir(parents=True, exist_ok=True)
+    said.write_text(state)
+    text, _, when, changed = row_of(last, root, names)
+    done = {"unknown": "gave no result that anybody can know"}.get(last.state, last.state)
+    print(json.dumps({"decision": "block", "reason": shown(
+        f'[reflexe] "{text}" {done} at {when}, and {changed} changed since it started: run it again, or say that these changes were not checked.')}))
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="reflexe receipts", description=__doc__)
+    parser.add_argument("folder", nargs="?", default=".")
+    parser.add_argument("--days", type=int, default=DAYS, help=f"how far back to look (default {DAYS})")
+    parser.add_argument("--markdown", action="store_true", help="a table for the Proof section of a pull request")
+    parser.add_argument("--stop", action="store_true", help="answer to the Stop hook of Claude Code")
+    asked = parser.parse_args()
+    if asked.stop:
+        return stop()
+    root = tree_of(os.path.abspath(asked.folder))
+    if not root:
+        print("reflexe receipts: this folder is in no Git repository", file=sys.stderr)
+        return 2
+    return receipts(root, asked.days, asked.markdown)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
