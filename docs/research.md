@@ -42,7 +42,7 @@ after the check.
 - 1,308 of these 3,907 checks, 33.5 %, throw it away. Counting a copied call once, whatever the session, gives 33.7 to 33.8 %.
 - 106 of the 168 people who ran a check are hit. The mean of the shares per person is 42 %. The counts of each person, without a
   command or a name, are in [film/checks.js](film/checks.js).
-- Of the 1,291 lost codes whose recorded result is known, 1,266 came back as 0.
+- Of the 1,284 lost codes whose recorded result is known, 1,259 came back as 0.
 - Of the 1,256 pipes: 91 % have one reader, `tail` comes first (761), then `grep` (311), `head` (141) and others (43). 22 % of
   the readers stop early. 82 pipes are followed by `&&`: the next command runs on a wrong result.
 - The awk judge of the layer recognizes 1,254 of these 1,256 pipes. By reading alone it would watch 963 (77 %): the other readers
@@ -175,6 +175,9 @@ Not tested: real sessions. They wait for the person who owns them.
   script stopped when the journal could not be written, `cd $_` failed, a healthy check was blamed because its reader had left.
   Its second round found that two failures in a row gave one note. What this review found is now a test or a known limit. The
   reader was a model of the same family as the author: a review by another family, or by a person, is still missing.
+- **"A status is an exit code."** Three public exports hold no code for OpenCode, only a word, and OpenCode writes "success" when the
+  command failed. We took that word for a 0 on 135 checks, until 2026-12-26. 33 right answers of `relabel` were counted as wrong, and
+  the share of false successes was one point too low.
 - **"It works in bash."** It worked in bash 3.2, the one of our Mac. The same two failures in a row gave one note in bash 4.2
   and later: only the containers showed it.
 
@@ -251,8 +254,8 @@ missing a check, so "nothing was checked" is a little too high. One reader, no s
 
 ### The labels of recorded sessions
 
-Of the checks recorded as a success, **19 % are failures**: 1,304 lost codes, 40.5 % of them read as failed, over 2,804. The interval
-is 16 to 21 % from the reading alone, 11 to 29 % when the people are drawn again. Claude Code alone: 24 % (18 to 29 %, and 15 to 31 %).
+Of the checks recorded as a success, **20 % are failures**: 1,296 lost codes, 40.5 % of them read as failed, over 2,670. The interval
+is 17 to 22 % from the reading alone, 11 to 30 % when the people are drawn again. Claude Code alone: 24 % (18 to 29 %, and 15 to 31 %).
 
 `reflexe relabel` corrects them. Its rules were written on 137 lost codes and on the kept codes of 55 people, then scored on what
 they had never seen:
@@ -260,10 +263,10 @@ they had never seen:
 | | Says "failed" | Says "passed" | Says nothing |
 | --- | --- | --- | --- |
 | 360 lost codes, read one by one before the rules existed | 121: 119 right, 2 that the reader could not tell | 190: 181 right, 3 wrong, 6 not told | 49 |
-| 1,120 checks of other people with a real code, from the text alone | 333: 292 right, 41 wrong | 575: 570 right, 5 wrong | 212 |
+| 997 checks of other people with a real code, from the text alone | 299: 291 right, 8 wrong | 495: 490 right, 5 wrong | 203 |
 
-It finds 119 of the 136 failures that the reader found (88 %). A first score had 51 wrong ones in the second row, most of them from two
-people whose healthy tests print "failed" or "No test files found": one pattern was corrected after it. `relabel` never meets that
-case, because it trusts the code when there is one.
+It finds 119 of the 136 failures that the reader found (88 %). The 8 wrong ones of the second row come from four people whose healthy
+checks print "error", "failed" or "1 issue found". `relabel` never meets that case, because it trusts the code when there is one. One
+pattern was corrected after a first score of this row, so the row flatters the rules a little.
 
 The reader was a model that did not see the exit codes. No person read them again.
