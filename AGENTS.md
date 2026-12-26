@@ -12,6 +12,7 @@ python3 scripts/bench.py               # bare shell, pipefail and Reflexe on the
 python3 lab/run.py codex               # the real agent, a fake model, no network. Needs Docker
 python3 lab/run.py --latest            # the last versions, compared with lab/results.tsv. GitHub runs it once a week
 python3 scripts/guard.py traces --all  # is the whole history clean?
+python3 -m http.server -d docs         # the page, on http://localhost:8000. Its numbers come from the documentation
 claude --plugin-dir .                  # try the plugin without installing it
 bin/reflexe doctor                      # does the layer work here?
 ```

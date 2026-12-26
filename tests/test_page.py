@@ -1,10 +1,13 @@
-"""python3 tests/test_page.py: the film draws the checks that docs/research.md counts, person by person."""
+"""python3 tests/test_page.py: the page and its film say what docs/research.md counts, and load nothing from another site."""
 import re
 import shutil
 import subprocess
+from html.parser import HTMLParser
 from pathlib import Path
 
-DOCS = Path(__file__).resolve().parent.parent / "docs"
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+REPOSITORY = "https://github.com/Sekoya88/reflexe"
 NOTES = (DOCS / "research.md").read_text(encoding="utf-8")
 FATES = ("kept", "tail", "grep", "head", "another reader", "another command", "||")
 
@@ -23,6 +26,70 @@ def people():
 
 def totals():
     return {fate: sum(person.get(fate, 0) for person in people()) for fate in FATES}
+
+
+class Page(HTMLParser):
+    """What a visitor reads, what the browser asks for, and where the links go."""
+
+    def __init__(self):
+        super().__init__()
+        self.tag, self.words, self.asked, self.links, self.ids = "", [], [], [], set()
+        self.feed((DOCS / "index.html").read_text(encoding="utf-8"))
+
+    def handle_starttag(self, tag, attrs):
+        given = dict(attrs)
+        self.tag = tag
+        self.ids.add(given.get("id"))
+        self.words.append(given.get("content", ""))
+        self.asked += [given[name] for name in ("src", "href") if name in given and tag != "a"]
+        self.links += [given["href"]] if tag == "a" else []
+
+    def handle_endtag(self, tag):
+        self.tag = ""
+
+    def handle_data(self, data):
+        if self.tag not in ("script", "style"):
+            self.words.append(data)
+
+
+def numbers(text):
+    return set(re.findall(r"(?<![\w.])\d+(?:[.,]\d+)*(?: %)?", " ".join(text.split())))
+
+
+def anchors(path):
+    """The names that GitHub gives to the headings of a file."""
+    titles = re.findall(r"^#+ (.+)$", path.read_text(encoding="utf-8"), re.M)
+    return {re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-") for title in titles}
+
+
+def test_alone(page):
+    style = (DOCS / "film/page.css").read_text(encoding="utf-8")
+    for path in page.asked + [f"film/{name}" for name in re.findall(r"url\(([^)]+)\)", style)]:
+        assert (DOCS / path).is_file(), f"{path}: not a file of docs/"
+    for script in DOCS.glob("film/*.js"):
+        assert "http" not in script.read_text(encoding="utf-8"), f"{script.name} names another site"
+
+
+def test_links(page):
+    for link in page.links:
+        url, _, anchor = link.partition("#")
+        if url.startswith(REPOSITORY):
+            path = ROOT / (url[len(REPOSITORY):].partition("/blob/main/")[2] or "README.md")
+        else:
+            path = DOCS / (url or "index.html")
+        assert path.is_file(), f"{link}: no such file"
+        assert not anchor or anchor in (anchors(path) if path.suffix == ".md" else page.ids), f"{link}: no such heading"
+
+
+def test_numbers(page):
+    known = numbers(" ".join((ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "docs/research.md", "docs/spec.md")))
+    unknown = numbers(" ".join(page.words)) - known
+    assert not unknown, f"no source for {sorted(unknown)}"
+
+
+def test_readers():
+    cells = re.findall(r"<tr><td>(\d+)</td>", (DOCS / "index.html").read_text(encoding="utf-8"))
+    assert list(map(int, cells)) == list(totals().values())[1:], cells
 
 
 def test_checks():
@@ -60,6 +127,10 @@ def test_scripts():
 
 
 if __name__ == "__main__":
+    test_alone(Page())
+    test_links(Page())
+    test_numbers(Page())
+    test_readers()
     test_checks()
     test_scripts()
     print("page: ok")
