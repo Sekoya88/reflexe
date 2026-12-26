@@ -101,7 +101,7 @@ Two rows of `shell/checks.tsv` decide on readers. `reader` lists the programs kn
 | The same codes again: the old pipe, or a new one? | new if the last word of its reader (`$_`) changed | new if the last command that started ends a pipe of the text |
 | Inside the `eval '...'` of an agent | the codes are still there | they are lost when it ends. This one `eval` becomes a function for one call, and the trap reads the codes inside |
 | A pipe in a function or in a sourced file | seen, recognized by `ZSH_EVAL_CONTEXT`, never announced | the trap does not enter |
-| `check \| tail && next` | not seen: the trap runs after the list, when the codes are gone | seen |
+| `check \| tail && next` | the trap runs after the list, when the codes are gone. The last reader of a pipe runs in this shell: when section 9 made it a function, it asks the job table how the others ended, and tells | the trap sees it |
 
 ## 5. Settings and files
 
@@ -242,9 +242,7 @@ words is not a barrier: shell can hide any word. The sandbox and the person are.
 | --- | --- |
 | A reader that is not in the list, or that can leave before the end and is not copied: `sed 5q`, `command head` | 7 % of the checks in a pipe, 23 % without perl |
 | The file behind `grep`, for Claude Code started with `reflexe run` | its own `grep` arrives after the layer. The plugin has it |
-| `check \| tail && next` in zsh. `gate` covers it | 6.5 % |
-| In zsh, the same codes twice in a row with the same last word: `for d in a b; do pytest $d \| tail -5; done` | one note for the whole loop |
-| In zsh, `f && check \| tail`, when the last pipe of the function `f` left the same codes | taken for the old pipe |
+| In zsh, when the last reader is not a function of section 9: `check \| sort && next`, the same pipe in a loop, or after a function that left the same codes | the codes are gone before the layer can read them. `gate` covers `&&` |
 | `check; echo done`: the code is lost without a pipe | 1 % of all checks |
 | `(cd web && npm test) \| tail`, `{ ...; } \| tail`, `for ...; done \| tail` | 1 call in 56,257. The audit does not count them either |
 | Two pipes of the same size, one without a check | better silent than wrong |

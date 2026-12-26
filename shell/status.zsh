@@ -1,5 +1,5 @@
 # Tells the agent when a pipe hid the failure of a check. Without ~/.reflexe/gate it changes nothing else.
-typeset -g __reflexe_home=${REFLEXE_HOME:-$HOME/.reflexe} __reflexe_dir=${${(%):-%x}:A:h} __reflexe_gate= __reflexe_seen= __reflexe_kept= __reflexe_found=
+typeset -g __reflexe_home=${REFLEXE_HOME:-$HOME/.reflexe} __reflexe_dir=${${(%):-%x}:A:h} __reflexe_gate= __reflexe_seen= __reflexe_told= __reflexe_kept= __reflexe_found=
 typeset -g __reflexe_text="${ZSH_EXECUTION_STRING-}"$'\n'"$*"
 
 # Kind and text of the checks that open a pipe: $1 is any, all, or a number of exit codes, $2 the readers that keep.sh replaces. See check.awk.
@@ -48,7 +48,39 @@ if [[ ! -e $__reflexe_home/off && ! -o xtrace ]] && __reflexe_fits; then
   typeset -gi __reflexe_notes=0
   if [[ $__reflexe_found == *$'\n'keep:* && -r $__reflexe_dir/keep.sh ]]; then
     source $__reflexe_dir/keep.sh ${=${__reflexe_found#*$'\n'keep: }%%$'\n'*} || :
+    if [[ -n $__reflexe_kept ]]; then
+      for __reflexe_word in ${=${__reflexe_found#*$'\n'keep: }%%$'\n'*}; do functions[$__reflexe_word]+=$'\n__reflexe_ended'; done
+      unset __reflexe_word
+    fi
   fi
+  # `check | tail && next`: the trap comes after the list, when the codes are gone. But the last reader of a pipe runs in this shell,
+  # and keep.sh made it a function: at its end, the job table knows how the others ended.
+  function __reflexe_ended {
+    local reader=$? pipefail=${options[pipefail]}
+    emulate -L zsh
+    case $ZSH_SUBSHELL:$ZSH_EVAL_CONTEXT in (0:cmdarg:shfunc:shfunc|0:cmdarg:eval:shfunc:shfunc) ;; (*) return $reader ;; esac
+    local job=${(v)jobstates} member turn
+    # A check can close its output before it ends. The shell waits for it anyway: here, one second at most.
+    for (( turn = 0; turn < 100; turn++ )); do
+      [[ $job == *=running* ]] && zmodload zsh/zselect || break
+      zselect -t 1 || :
+      job=${(v)jobstates}
+    done
+    local -a codes=()
+    # "done::4711=exit 256:4712=done": the status of each process, as wait(2) gives it.
+    for member in ${${(s.:.)job}[2,-1]}; do
+      case $member in
+        (*=done) codes+=(0) ;;
+        (*'=exit '<->) codes+=($(( ${member##* } > 255 ? ${member##* } / 256 : ${member##* } ))) ;;
+        (*) return $reader ;;
+      esac
+    done
+    if (( $#codes && codes[1] && codes[1] != 141 && ! reader )) && [[ $pipefail == off || -n $__reflexe_gate ]]; then
+      __reflexe_told="$codes $reader"
+      __reflexe_tell $codes $reader
+    fi
+    return $reader
+  }
   function __reflexe_look {
     if (( ${#__reflexe_codes[@]} < 4 )); then __reflexe_seen=; return 0; fi
     emulate -L zsh  # The agent may have changed how arrays work.
@@ -59,6 +91,7 @@ if [[ ! -e $__reflexe_home/off && ! -o xtrace ]] && __reflexe_fits; then
     local word=$__reflexe_codes[2] codes="$__reflexe_codes[3,-1]"
     # Startup files, snapshots and functions are not the text of the agent.
     case $ZSH_EVAL_CONTEXT in (cmdarg:shfunc:shfunc|cmdarg:eval:shfunc:shfunc) ;; (*) __reflexe_seen="$codes inside"; return 0 ;; esac
+    if [[ $__reflexe_told == "$codes" ]]; then __reflexe_seen="$codes $word"; return 0; fi
     # The codes of a pipe stay visible until the next one ends. No word after an assignment, another one after a new pipe.
     case $__reflexe_seen in
       ("$codes $word") return 0 ;;
@@ -74,7 +107,10 @@ if [[ ! -e $__reflexe_home/off && ! -o xtrace ]] && __reflexe_fits; then
     __reflexe_codes=($? "$_" "${pipestatus[@]}")
     __reflexe_look
     # A copy without a name goes away. In a function, the pipe is not over.
-    if [[ -e $__reflexe_kept && $ZSH_EVAL_CONTEXT == (cmdarg:shfunc|cmdarg:eval:shfunc) ]]; then command rm -f "$__reflexe_kept"; fi
+    if [[ $ZSH_EVAL_CONTEXT == (cmdarg:shfunc|cmdarg:eval:shfunc) ]]; then
+      __reflexe_told=
+      if [[ -e $__reflexe_kept ]]; then command rm -f "$__reflexe_kept"; fi
+    fi
     return 0
   }
   if [[ -e $__reflexe_home/gate && -n "$(__reflexe_check all)" ]]; then
@@ -83,5 +119,5 @@ if [[ ! -e $__reflexe_home/off && ! -o xtrace ]] && __reflexe_fits; then
   fi
 else
   unfunction __reflexe_check __reflexe_fits __reflexe_tell
-  unset __reflexe_home __reflexe_dir __reflexe_text __reflexe_gate __reflexe_seen __reflexe_kept __reflexe_found
+  unset __reflexe_home __reflexe_dir __reflexe_text __reflexe_gate __reflexe_seen __reflexe_told __reflexe_kept __reflexe_found
 fi

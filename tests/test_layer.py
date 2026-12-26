@@ -254,10 +254,25 @@ def test_speaks(shell, machine):
         for command, wanted in after.items():
             notes = machine.notes(lines[harness](command))
             check(f"{shell}, {harness}: {wanted} in {command!r}", len(notes) == wanted, notes)
-    # `&&` after the pipe: bash sees it, zsh only fires at the end of the list, where the codes are gone.
-    for command in ("pytest | tail -1 && echo next", "nvm() { false | true; }; nvm && pytest | tail -1"):
-        seen = machine.notes([shell, "-c", command])
-        check(f"{shell}: {command!r}", len(seen) == (shell == "bash"), seen)
+    # The trap of zsh only fires at the end of a list, where the codes are gone: there, the last reader of the pipe tells.
+    lists = {"pytest | tail -1 && echo next": 1, "pytest | tail -1 || echo no": 1, "pytest | grep end && x=1; echo": 1,
+             "pytest | tail -1 && npm test | tail -1": 2, "npm test | tail -1 && pytest | tail -1 && echo next": 2,
+             "pytest | tail -1 && echo next; x=1": 1, "for d in a b; do pytest $d | tail -1; done": 2,
+             "set -e; pytest | tail -1 && echo next": 1, "set -o pipefail; pytest | tail -1 && echo next": 0,
+             "pytest | grep nothing && echo next": 0, "pytest | tail -1 && echo next; echo a | cat": 0,
+             # Limits of zsh: a last reader that is no function, and a function in the text.
+             "pytest | wc -l && echo next": shell == "bash", "pytest | tee log | tail -1 && echo next": shell == "bash",
+             "nvm() { false | true; }; nvm && pytest | tail -1": shell == "bash"}
+    for harness in ("Claude Code", "Goose, Cline, OpenCode"):
+        for command, wanted in lists.items():
+            native, layered = (machine.run(lines[harness](command), layer=layer) for layer in (False, True))
+            notes = NOTE.findall(layered[2])
+            check(f"{shell}, {harness}: {int(wanted)} in {command!r}", len(notes) == wanted, layered)
+            check(f"{shell}, {harness}: {command!r}, same output and code",
+                  (native[:2], native[2]) == (layered[:2], NOTE.sub(b"", layered[2])), (native, layered))
+    # A function of the person leaves the same codes just before the check.
+    seen = machine.notes(lines["Claude Code"]("helper && pytest | tail -1"))
+    check(f"{shell}: after a function of the person", len(seen) == 1, seen)
     machine.state("checks.tsv", "test\tmytool\n")
     check(f"{shell}: a check added by the user", len(machine.notes([shell, "-c", "mytool | tail -1"])) == 1)
     machine.state("checks.tsv")
@@ -295,6 +310,7 @@ KEPT = {  # What the agent wrote, and what the copy holds. None: the note names 
     "pytest | head -n 1": "pytest: 1 failed\nend\n",
     "pytest | grep -v failed": "pytest: 1 failed\nend\n",
     "pytest | grep -A 1 -e fail | tail -1": "pytest: 1 failed\nend\n",
+    "pytest | tail -1 && echo next": "pytest: 1 failed\nend\n",
     "pytest | tail -1; tail -1 notes.txt": None,
     "pytest | tail -20": None,  # The reader shows it all.
     "pytest | tail -n 2": None,
@@ -343,6 +359,12 @@ def test_kept_limits(shell, machine):
     left = list(machine.kept.glob("*"))
     check(f"{shell}: two notes, two copies", len(files) == 2 and all(file.exists() for file in files), files)
     check(f"{shell}: 20 files at most, one day at most", len(left) == 20 and machine.kept / "1-0.txt" not in left, left)
+    files = copy("pytest | tail -1 && npm test | tail -1")
+    texts = [file.read_text().split(":")[0] for file in files]
+    check(f"{shell}: in a list, each note has its own copy", texts == ["pytest", "npm"], texts)
+    machine.tool("mypy", "echo 1; echo 2; exec >&-; sleep 0.2; exit 5")
+    notes = machine.notes([shell, "-c", "mypy | tail -1 && echo next"])
+    check(f"{shell}: a check that ends after its output", notes == ['"mypy" exited with 5, the pipe returned 0 (exit codes: 5 0)'], notes)
     # A reader that has left gives the check 30 seconds, not one more.
     machine.tool("vitest", "trap 'echo stopped >&2; exit 1' PIPE\nwhile :; do echo x; sleep 0.05; done")
     started = time.monotonic()
@@ -366,7 +388,8 @@ def test_gate(shell, machine):
     code, output, errors = machine.run([shell, "-c", "pytest | tail -1"])
     check(f"{shell}, gate: the pipe returns the code of the check", code == 1 and output == b"end\n", (code, output))
     check(f"{shell}, gate: the note says so", b"now returns it" in errors, errors)
-    check(f"{shell}, gate: && stops", b"next" not in machine.run([shell, "-c", "pytest | tail -1 && echo next"])[1])
+    code, output, errors = machine.run([shell, "-c", "pytest | tail -1 && echo next"])
+    check(f"{shell}, gate: && stops, and one note says it", (code, output, errors.count(b"now returns it")) == (1, b"end\n", 1), (output, errors))
     check(f"{shell}, gate: healthy", machine.run([shell, "-c", "pytest | tail -1 && echo next"], CODE="0") == (0, b"end\nnext\n", b""))
     hidden = ("if x=$(false | cat); then echo yes; fi", "f() { false | cat; }; f && echo yes", "cat <(false | cat; echo $?)",
               "echo 'false | cat && echo yes' >pipe.sh; . ./pipe.sh")
