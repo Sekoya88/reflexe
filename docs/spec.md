@@ -79,7 +79,8 @@ first once a week, the second on a pull request that touches the lab, its workfl
 
 For Claude Code, Pi and OpenCode, it also types the install of `harnesses.tsv` in an empty home, starts the agent by its own name,
 then with `reflexe run`, and fails on two notes. There GitHub is a copy of this checkout (`lab/github.py`): the network, GitHub itself and
-the first download of `@opencode-ai/plugin` by OpenCode are not tested.
+the first download of `@opencode-ai/plugin` by OpenCode are not tested there. By hand, on 26 December 2026: both installs from the real
+GitHub, and this download.
 
 ## 4. From a command to a note
 
