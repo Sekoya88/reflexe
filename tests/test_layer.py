@@ -39,7 +39,7 @@ class Machine:
             path.mkdir(parents=True)
         self.root = self.folder / "reflexe"
         shutil.copytree(ROOT / "shell", self.root / "shell")
-        for name in ("pytest", "vitest", "npm", "git", "mytool", "cat-nothing"):
+        for name in ("pytest", "vitest", "npm", "mise", "cargo", "git", "mytool", "cat-nothing"):
             self.tool(name, 'echo "$0: 1 failed" | sed "s#.*/##"\necho end\nexit "${CODE-1}"')
         # As Node does when its reader leaves: a healthy check that fails because of `| head`.
         self.tool("jest", "trap '' PIPE\nseq 50000 2>/dev/null || exit 120")
@@ -131,6 +131,15 @@ SPEAKS = {
     "rtk proxy pytest -q | tail -1": "rtk proxy pytest -q",
     "cd . && npm run build 2>&1 | tail -20": "npm run build",
     "npm --workspace web test | tail -1": "npm --workspace web test",
+    "mise run lint 2>&1 | tail -1": "mise run lint",
+    "npm run -s test | tail -1": "npm run -s test",
+    "npm run --workspace web verify | tail -1": "npm run --workspace web verify",
+    "npm run compile | tail -1": "npm run compile",
+    "npm run format:check | tail -1": "npm run format:check",
+    "cargo fmt --all -- --check | tail -1": "cargo fmt --all -- --check",
+    "npm run -s dev | tail -1": None,
+    "mise run fmt | tail -1": None,
+    "cargo fmt | tail -1": None,
     "if pytest | tail -1; then echo green; fi": "pytest",
     "echo 'a | b' | cat; pytest | tail -1": None,  # Two pipes of the same size: it could be either.
     "echo a | cat | cat; pytest | tail -1": "pytest",
