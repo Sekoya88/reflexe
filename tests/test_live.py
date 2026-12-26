@@ -3,7 +3,6 @@ import fcntl
 import http.client
 import http.server
 import json
-import socket
 import subprocess
 import sys
 import tempfile
@@ -19,6 +18,13 @@ import run  # noqa: E402
 SECONDS_MAX = 60
 SEEN = "retries twice (0.03ms)\nfail 0\n"
 NOTE = SEEN + '[reflexe] hidden failure: "npm test --workspaces" exited with 1, the pipe returned 0 (exit codes: 1 0)'
+
+
+def serve(handler):
+    http.server.BaseHTTPRequestHandler.log_message = lambda *_: None
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
 
 
 def test_answer():
@@ -60,7 +66,6 @@ def test_bounded():
 def test_relay():
     """An agent gets the answers of one model through it, and nothing else of the server: not a download, not another model."""
     asked = []
-    http.server.BaseHTTPRequestHandler.log_message = lambda *_: None
 
     class Ollama(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
@@ -70,11 +75,6 @@ def test_relay():
             self.wfile.write(b"said")
 
         do_GET = do_DELETE = do_POST
-
-    def serve(handler):
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        return server
     door = serve(live.Relay)
     door.target = serve(Ollama).server_address
 
@@ -152,11 +152,10 @@ def test_rows():
 
 def test_refused():
     """In one line, before Docker starts: what would write in the repository, give wrong rows, or change the model of another run."""
-    outside, held = Path(tempfile.mkdtemp()) / "texts", socket.socket()
-    held.bind(("127.0.0.1", 0))  # Held and silent: no model can answer there.
+    outside, empty = Path(tempfile.mkdtemp()) / "texts", serve(http.server.BaseHTTPRequestHandler)  # It answers 501: it has no model.
 
     def said(texts, *programs):
-        command = [sys.executable, live.__file__, str(held.getsockname()[1]), "small", str(texts), "1", "1", *programs]
+        command = [sys.executable, live.__file__, str(empty.server_address[1]), "small", str(texts), "1", "1", *programs]
         done = subprocess.run(command, capture_output=True, text=True, timeout=SECONDS_MAX)
         assert (done.returncode, "Traceback" in done.stderr) == (1, False), done.stderr
         return done.stderr
