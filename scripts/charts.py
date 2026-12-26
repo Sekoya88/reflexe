@@ -65,7 +65,7 @@ def lost(research):
 
 def told(lab):
     # Told: the note, or an exit code that is not 0. The shell of a row is the one of the account: many agents run bash anyway.
-    failure = re.compile(r"\[reflexe\] hidden failure|exit(?:ed with)? code:? [1-9]", re.I)
+    failure = re.compile(r"\[reflexe\] hidden failure|exit(?:ed with)?(?: code:?)? [1-9]", re.I)
     agents, zsh, columns = {}, set(), [("without", "bash", 330), ("without", "zsh", 430), ("with", "bash", 590), ("with", "zsh", 690)]
     for row in csv.DictReader(lab, delimiter="\t", quoting=csv.QUOTE_NONE):
         if re.search(r"\bzsh -", row["launch line"]):

@@ -6,7 +6,7 @@ FAILED = re.compile(
     r"|\berror TS\d+|could not compile|^\s*FAIL(?:ED)?\b|^--- FAIL|(?:BUILD|TEST) FAIL(?:ED|URE)|\*\*\* \[|ELIFECYCLE|npm (?:ERR!|error)|[Bb]uild failed"
     r"|Failed to compile|FAILED \(|command not found|No module named|SyntaxError|ERR_PNPM|[Mm]issing script"
     r"|^\s*✖ (?!\d+ problem)|✖ \d+ problems? \([1-9]|^\s*[×✗✘] |^\S*::\S+ (?:FAILED|ERROR)\b|^[.sxX]*[FE][.sxXFE]* *\[ *\d+%\]|^_{3,} .+ _{3,}$"
-    r"|^(?:\S+:\d+(?::\d+)?:? )?(?:fatal )?error(?:\[[\w-]+\])?: |\berror\[E\d+\]|^\S+\.go:\d+:\d+: |^\[ERROR\]|<<< (?:FAILURE|ERROR)!"
+    r"|^(?:\S+:\d+(?::\d+)?:? )?(?:fatal )?error(?:\[[\w-]+\])?: |\berror\[E\d+\]|^\S+\.go:\d+:\d+: |^\[ERROR\]|^ERROR in |<<< (?:FAILURE|ERROR)!"
     r"|^E  +\w|^Traceback \(most recent|^\w*(?:Error|Exception): |Assertion failed|Segmentation fault|^Fatal Python error|^\s*\+ CategoryInfo"
     r"|^make(?:\[\d+\])?: \*\*\*|[Nn]o tests ran|[Nn]o test\w* (?:files )?found, exiting with code [1-9]|(?i:would reformat|code style issues)"
     r"|^\[warn\] \S+\.\w+$", re.M)
@@ -18,8 +18,8 @@ PASSED = re.compile(
 # Colours, the header of npm, an empty answer, and errors that are already repaired.
 NOISE = re.compile(r"\x1b\[[\d;?]*[A-Za-z]|^> .*$|^\$ .*$|^\((?:no output|Bash completed with no output)\)$|^Found \d+ errors? \(\d+ fixed, 0 remaining\)\.?$", re.M)
 ECHO = re.compile(r"""\becho +(?:-\w+ +)?(["']?)([^"'|;&\n]{2,})\1""")
-# `| grep error | wc -l` prints one number.
-COUNTED = re.compile(r"\bgrep\b[^|]*(?:error|fail|✖)[^|]*\| *wc -l|\bgrep +-\w*c\w* [^|]*(?:error|fail|✖)", re.I)
+# `| grep error | wc -l` prints one number. With -v, it counts the lines that are fine.
+COUNTED = re.compile(r"\bgrep\b(?![^|]* (?:-\w*v|--invert))[^|]*(?:error|fail|✖)[^|]*\| *wc -l|\bgrep +-(?!\w*v)\w*c\w* (?!-\w*v)[^|]*(?:error|fail|✖)", re.I)
 
 
 def of(command, output, kinds=()):
@@ -27,7 +27,7 @@ def of(command, output, kinds=()):
     text = NOISE.sub("", output)
     for _, said in ECHO.findall(command):
         # What the agent told echo to say proves nothing.
-        text = re.sub("^" + re.escape(said.strip()) + r"[^\n]{0,4}$", "", text, flags=re.M)
+        text = re.sub("^" + re.escape(said.strip()) + r"[^\w\n]{0,4}$", "", text, flags=re.M)
     if FAILED.search(text):
         return "failed"
     words = text.split()

@@ -26,7 +26,7 @@ npm test 2>&1 | tail -20     # npm returns 1, tail returns 0, the pipe says 0
 Agents cut what they read, and a pipe returns the code of its last command. The agent's program records a success. The agent
 often reads the failure in the text that is left. A hook, a loop that runs alone and `&& git commit` do not.
 
-With Reflexe, the output and the exit code stay the same. The agent reads one more line:
+With Reflexe, the output of the command and its exit code stay the same. The agent reads one more line:
 
 ```
 [reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt
@@ -90,8 +90,8 @@ leaves early kills the tests, and a green suite turns red. Reflexe tells of as m
 the bare shell, and keeps what `tail` cut. `pipefail` is still better at two things: it costs nothing, and `&&` stops by itself.
 
 `python3 scripts/bench.py` prints this table: the 50 shapes of pipe that agents write most, weighed by how often they write them.
-The bare shell and Reflexe get the same numbers on macOS and on Ubuntu 26.04. There, `pipefail` moves by up to a point from one run
-to the next: the check and `head` race.
+The bare shell and Reflexe get the same numbers on macOS and on Ubuntu 26.04. On Ubuntu, `pipefail` moves from one run to the next:
+the check and `head` race. The table is the one of macOS.
 
 ## Load it
 
@@ -117,7 +117,7 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 | `reflexe doctor` | Tests the layer in your shells, looks for known traps, and says when an agent has a version that nobody has seen |
 | `reflexe fix python` | Repairs a trap of this machine for your agents, not for your terminal: no `python`, no `timeout`, a zsh glob without a match |
 | `reflexe night` | Finds the traps that nobody listed, in the folders you list in `~/.reflexe/folders.txt`. Your Claude Code writes a patch, your old commands run again in a sealed copy, and the patch waits until you read it |
-| `touch ~/.reflexe/trial` | Does the line help you? Half of your sessions stay silent, and `reflexe audit` compares the two halves once each holds 430 sessions with a hidden failure. First set `cleanupPeriodDays` to 3650 in Claude Code |
+| `touch ~/.reflexe/trial` | Does the line help you? Half of your sessions with Claude Code, OpenCode and Pi stay silent, and `reflexe audit` compares the two halves once each holds 430 sessions with a hidden failure. First set `cleanupPeriodDays` to 3650 in Claude Code |
 | `touch ~/.reflexe/off` | Stops everything |
 
 - **A healthy command does not change**: same output, same exit code, same variables, apart from
@@ -137,5 +137,13 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 
 Tested on macOS, Debian and Ubuntu, with zsh 5.9 and bash 3.2 to 5.3.
 
+## Licence
+
+[MIT + NO CLAUDE](LICENSE), version 1.0. You may use, change, share and sell Reflexe, if you keep this licence with it and do not
+knowingly give it to an Excluded Party: Anthropic, its affiliates and those who act for them. You may run it inside Claude Code:
+section 2(c) says so. This licence gives an Excluded Party no right, neither to copy Reflexe nor to train or evaluate a model with
+it. The commits before it stay under MIT. The source is public, but this is not [open source](https://opensource.org/osd): the
+licence excludes somebody.
+
 [RFD 1](docs/rfd/0001-tell-the-agent-what-the-shell-hides.md) · [RFD 2](docs/rfd/0002-a-receipt-for-each-check.md) · [Specification](docs/spec.md) ·
-[Implementation plan](docs/plan.md) · [Research notes](docs/research.md) · [Contributing](CONTRIBUTING.md) · MIT.
+[Implementation plan](docs/plan.md) · [Research notes](docs/research.md) · [Contributing](CONTRIBUTING.md)

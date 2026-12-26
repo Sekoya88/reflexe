@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem
+    url: https://github.com/Sekoya88/reflexe/security/advisories/new
+    about: In private. SECURITY.md says what counts.
+  - name: A limit that is already known
+    url: https://github.com/Sekoya88/reflexe/blob/main/docs/spec.md#11-known-limits
+    about: Read this list before you write.

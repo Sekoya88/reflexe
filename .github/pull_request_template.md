@@ -1,5 +1,5 @@
 ## Problem
-<!-- Who hits it and what happens today, with one real example. -->
+<!-- Who hits it and what happens today, with one invented example. This text becomes the commit: nothing private in it. -->
 
 ## Why now
 <!-- "Follows #12" is enough when it is true. -->
@@ -8,7 +8,7 @@
 <!-- What changes, what you rejected, what could break. -->
 
 ## Proof
-<!-- The commands you ran and what they printed. A fix shows the failure first. A hook change shows a real session. -->
+<!-- What you ran here and what it printed, without a path of your machine. A fix shows the failure first. A change of the hook shows the canary line of a real agent, and nothing else of its session. -->
 
 ## Not verified
 <!-- What nobody has checked yet. Write "Nothing" only if it is true. -->
