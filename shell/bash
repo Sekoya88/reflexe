@@ -22,6 +22,13 @@ __reflexe_check() {
   printf '%s\n' "$__reflexe_text" | LC_ALL=C command awk -v codes="$1" -v keep="${2-}" -f "$__reflexe_dir/check.awk" "$__reflexe_dir/checks.tsv" ${own:+"$own"} - 2>/dev/null
 }
 
+# Is there a trial, and is this session in its silent half?
+__reflexe_silent() {
+  __reflexe_draw=
+  if [[ -e $__reflexe_home/trial && -r $__reflexe_dir/trial.sh ]]; then . "$__reflexe_dir/trial.sh" || :; fi
+  [[ $__reflexe_draw == $'\tsilent'* ]]
+}
+
 # Is the command in $1 worth watching, and safe to watch? The patterns cost nothing, so awk comes last.
 __reflexe_fits() {
   __reflexe_text=$1
@@ -29,7 +36,7 @@ __reflexe_fits() {
   local readers=; if command -v perl >/dev/null; then readers='tail head grep'; fi
   __reflexe_found=$(__reflexe_check any "$readers")
   if [ -z "$__reflexe_found" ]; then return 1; fi
-  if [[ -e $__reflexe_home/gate && -n "$(__reflexe_check all)" ]]; then
+  if [[ -e $__reflexe_home/gate ]] && ! __reflexe_silent && [[ -n "$(__reflexe_check all)" ]]; then
     __reflexe_gate='now returns it' __reflexe_shape='*.[1-9]*.[2-9]*'
     set -o pipefail
   fi
@@ -64,10 +71,10 @@ __reflexe_look() {
   if [ -z "${__reflexe_names[$key]+x}" ]; then __reflexe_names[$key]=$(__reflexe_check $# "${copy:+tail head grep}"); fi
   check=${__reflexe_names[$key]}
   if [[ -z $check || $((++__reflexe_notes)) -gt 20 ]]; then return 0; fi
-  builtin printf '[reflexe] hidden failure: %s exited with %s, the pipe %s (exit codes: %s)%s\n' "${check#*$'\n'}" "$1" "${__reflexe_gate:-returned 0}" "$*" "${copy:+$(__reflexe_named)}" >&2
+  __reflexe_silent || builtin printf '[reflexe] hidden failure: %s exited with %s, the pipe %s (exit codes: %s)%s\n' "${check#*$'\n'}" "$1" "${__reflexe_gate:-returned 0}" "$*" "${copy:+$(__reflexe_named)}" >&2
   {
     [ -d "$__reflexe_home" ] || command mkdir -p "$__reflexe_home"
-    builtin printf '%s\tbash\t%s\t%s\n' "$(command date -u +%FT%TZ)" "${check%%$'\n'*}" "$*" >>"$__reflexe_home/journal.tsv"
+    builtin printf '%s\tbash\t%s\t%s%s\n' "$(command date -u +%FT%TZ)" "${check%%$'\n'*}" "$*" "$__reflexe_draw" >>"$__reflexe_home/journal.tsv"
   } 2>/dev/null
 }
 # Both strings start with an empty line: bash 3.2 does not see a keyword there after a command that ends with a backslash.
@@ -105,6 +112,6 @@ if [ -n "$__reflexe_arm" ]; then
     trap : EXIT
   fi
 else
-  unset -f __reflexe_wrap __reflexe_check __reflexe_fits __reflexe_keep __reflexe_ready __reflexe_look
+  unset -f __reflexe_wrap __reflexe_check __reflexe_silent __reflexe_fits __reflexe_keep __reflexe_ready __reflexe_look
   unset "${!__reflexe_@}"
 fi

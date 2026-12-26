@@ -1,7 +1,7 @@
 # Specification
 
 What Reflexe does, file by file. Sections 1 to 10 describe the code of this repository: section 2 names the test behind each
-promise, section 11 lists what escapes it. Only the end of section 10 is a proposal: shadow and the coin flip are not built.
+promise, section 11 lists what escapes it. Only the end of section 10 is a proposal: shadow is not built.
 Why it is made this way: [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md).
 
 ## 1. Words
@@ -33,6 +33,7 @@ Why it is made this way: [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md
 | A damaged layer changes neither the output nor the exit code | `test_switches_and_breakage`: six kinds of damage |
 | A journal that cannot be written changes nothing, even with `set -e` | `test_journal` |
 | The journal never holds the text of a command | `test_journal` |
+| In a trial, a session keeps its half, and the silent half sees the bare shell, `env` included | `test_trial` in `test_layer.py` |
 
 ## 3. How the layer is loaded
 
@@ -118,7 +119,8 @@ Everything is in `~/.reflexe`, or `$REFLEXE_HOME`. Nothing is written in the set
 | `gate` | The pipe returns the code of the check (`pipefail`), and the note says `the pipe now returns it`. Only when every pipe of the command opens with a check and is read to the end, when no `grep` stands in the middle (it returns 1 when it finds nothing), and when nothing can hide another pipe: no `$( )`, no function, no sourced file |
 | `checks.tsv` | More checks, same format as `shell/checks.tsv`: a kind, a tab, an extended regular expression |
 | `active/` | Patches that a person turned on. `.zsh`, `.bash`, or `.sh` for both |
-| `journal.tsv` | Time (UTC), shell, kind, exit codes, separated by tabs |
+| `trial` | Half of the sessions get no note (section 10). Remove the file to stop |
+| `journal.tsv` | Time (UTC), shell, kind, exit codes, separated by tabs. In a trial, two more: `note` or `silent`, and the id of the session |
 | `folders.txt` | The folders whose sessions the night may read, one full path per line |
 | `private-words.txt` | Words that the night masks everywhere, one per line |
 | `candidates/` | Patches that wait for a person, each with its `.proof`. Nothing loads this folder |
@@ -150,7 +152,7 @@ GNU), `zsh-glob` (a glob without a match).
 | Command | Does | Exit code |
 | --- | --- | --- |
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
-| `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions, those in a pipe, their failures, and how many the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI | 0 |
+| `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions, those in a pipe, their failures, and how many the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
@@ -242,12 +244,33 @@ words is not a barrier: shell can hide any word. The sandbox and the person are.
 
 "Repaired" means that the command works now. Whether its answer is right is for the person who reads the proof.
 
-**Proposal, not built.**
+**Proposal, not built.** Shadow: replay the new commands of each day with the patch, never in the live shell. 30 firings without
+harm bound the harm under 10 %, 300 under 1 %.
 
-- Shadow: replay the new commands of each day with the patch, never in the live shell. 30 firings without harm bound the harm
-  under 10 %, 300 under 1 %.
-- Effect: a coin flip per session decides whether the note and the patches are on, because a note stays in the context. Equal arms,
-  one metric chosen before, a cap on the number of sessions.
+### The coin flip
+
+Does the note help? Compare sessions that get it with sessions that do not. `touch ~/.reflexe/trial` starts the trial. Without that
+file, `shell/trial.sh` is never read.
+
+| | |
+| --- | --- |
+| Unit | The session, because a note stays in the context. Its sub-agents have the same half |
+| Draw | Computed each time from the id that the agent gives to its commands (`CLAUDE_CODE_SESSION_ID`, `OPENCODE_SESSION_ID`, `PI_SESSION_ID`). A resumed or compacted session keeps its id, so its half. `/clear` and a fork start a new session, with a new draw |
+| Silent half | The layer works and writes the journal. No note, no file, and `gate` does not change the code |
+| The one number | After a failure that a pipe hid: the next command with a check, in the same conversation, holds the same check, and nothing was edited in between. The same check means the same text up to the pipe. No next check counts as "not run again" |
+| An edit | An edit tool of the agent that did not fail, `sed -i`, `perl -i`, `cat >`, `apply_patch`, or a `git` command that changes files. A script that writes files is not seen |
+| Size | 430 sessions per half with a hidden failure. Enough to find a fall from 11.4 % to 6 % in 80 % or more of simulated trials: `python3 tests/test_trial.py` prints the share |
+| Test | The sessions are shuffled 2,000 times between the halves, with a fixed seed. `p` is the share of the shuffles with a gap as large |
+
+Before 430 sessions per half, `reflexe audit` prints only how many there are: a reader who saw the shares could stop on a good
+day. After, it prints the difference, its 95 % interval, `p` and a verdict, on the first 430 of each half. Later ones change
+nothing.
+
+An agent without a session id draws nothing and keeps its note, because nobody could read its result: Gemini CLI and those that
+`audit` does not read. So does Codex CLI: its code mode can hide an edit inside a script.
+
+Claude Code deletes its sessions after 30 days, and the trial is longer than that: set `cleanupPeriodDays` to 3650 in its
+settings before starting. The audit says how many sessions it could not find.
 
 ## 11. Known limits
 
@@ -268,6 +291,8 @@ words is not a barrier: shell can hide any word. The sandbox and the person are.
 | Texts longer than 20,000 characters | not judged |
 | `zsh -f`, `bash -p`, `bash --posix`, `bash -ic`, `sh`, `dash` | they read no startup file |
 | fish, PowerShell | not written |
+| In a trial, a fork of a session that had notes can draw silent, and the old notes stay in its context | the two halves look a little more alike |
+| In a trial, a sandbox that forbids `~/.reflexe` | nothing is written, so the session does not count |
 
 **The layer shows.** Only in an armed command.
 

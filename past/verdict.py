@@ -126,10 +126,10 @@ def result(call, parts, index, place, loaded):
 
 def of(call, loaded=False):
     """The steps of a command, and a verdict for each check. A success is never read in the text alone."""
-    parts, judged = steps(call.command, call.folder), [check for check in audit.checks_in(call.command) if check[0] in audit.KINDS]
+    parts, judged = steps(call.command, call.folder), audit.judge(call.command)
     mine = [(index, kind_of(part.text)) for index, part in enumerate(parts) if kind_of(part.text)]
     # The judge of the layer decides what is a check. Where the two readings differ, nothing is certain.
-    if [kind for _, kind in mine] != [kind for kind, _ in judged]:
+    if [kind for _, kind in mine] != [kind for kind, *_ in judged]:
         whole = Step(call.folder, False, " ".join(call.command.split()), False, False, "\n")
-        return parts, [Verdict(kind, whole, -1, "unknown", "the command cannot be split") for kind, _ in judged]
-    return parts, [Verdict(kind, parts[index], index, *result(call, parts, index, place, loaded)) for (index, kind), (_, place) in zip(mine, judged)]
+        return parts, [Verdict(kind, whole, -1, "unknown", "the command cannot be split") for kind, *_ in judged]
+    return parts, [Verdict(kind, parts[index], index, *result(call, parts, index, place, loaded)) for (index, kind), (_, place, _) in zip(mine, judged)]

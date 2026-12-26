@@ -2,7 +2,7 @@
 # codes=any  prints the kind and the text of the checks that open a pipe, then "eval" if they are in the eval of a harness
 # codes=all  the same, only if every pipe of the command opens with a check, and nothing hides another pipe
 # codes=3    the same, for the pipes that left 3 exit codes
-# codes=list prints every check of the command, and where it stands: pipe, early (see below) or alone
+# codes=list prints every check of the command, where it stands: pipe, early (see below) or alone, and its text
 # keep="tail head grep"  the readers that keep.sh can replace. They read to the end, so they never stop a check. With codes=any,
 #            a line "keep: tail" names those that do nothing else here than read the output of a check.
 # Prints nothing when another pipe could be the one that failed: better silent than wrong.
@@ -25,8 +25,8 @@ function end_pipe(    i, found, plain, early, word) {
       early = members[i] !~ (start "(" ere["reader"] ")( |$)") || members[i] ~ (start "(" ere["early"] ")")
     # With pipefail, a grep that finds nothing makes a healthy pipe fail. At the end of the pipe, it already does.
     for (i = 1; i < pipes; i++) if (members[i] ~ (start "(g?[ef]?grep|rg)( |$)")) blames = 1
-    if (codes == "list" && found) print found "\t" (early ? "early" : pipes ? "pipe" : "alone")
     sub(/ [0-9]?>.*/, "", members[0])
+    if (codes == "list" && found) { plain = members[0]; gsub(/[\t\n]/, " ", plain); print found "\t" (early ? "early" : pipes ? "pipe" : "alone") "\t" plain }
     total++; found_in[total] = found; early_in[total] = early; codes_of[total] = pipes + 1; at[total] = position
     name_of[total] = "\"" substr(members[0], 1, 100) "\""; reader_of[total] = pipes && split(members[1], word, " ") ? word[1] : ""
   }

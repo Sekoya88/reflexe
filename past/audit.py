@@ -3,6 +3,7 @@
 It asks shell/check.awk, the judge of the layer: what it counts as "in a pipe" is what the layer would have watched.
 """
 import argparse
+import functools
 import os
 import re
 import subprocess
@@ -13,11 +14,13 @@ from pathlib import Path
 
 import reading
 import sessions
+import trial
 
 SHELL = Path(__file__).resolve().parent.parent / "shell"
 KINDS = {"test": "tests", "types": "type checks", "lint": "lints", "build": "builds"}
 
 
+@functools.lru_cache(maxsize=None)
 def any_check():
     rows = (row.split("\t") for row in (SHELL / "checks.tsv").read_text().splitlines())
     return re.compile("|".join(ere for kind, ere in rows if kind in KINDS))
@@ -36,6 +39,12 @@ def checks_in(command):
     return [line.split("\t") for line in done.stdout.decode().splitlines()]
 
 
+@functools.lru_cache(maxsize=None)
+def judge(command):
+    """The tests, type checks, lints and builds of a command: kind, place, text."""
+    return [check for check in checks_in(command) if check[0] in KINDS] if any_check().search(command) else []
+
+
 def share(part, whole):
     return f"{100 * part / whole:.0f} %" if whole else "none"
 
@@ -44,8 +53,8 @@ def report(agent, calls, files, days):
     """The verdict is per agent, because the layer is loaded per agent."""
     suspects = [call for call in calls if call.command]
     with ThreadPoolExecutor() as pool:
-        judged = zip(suspects, pool.map(checks_in, [call.command for call in suspects]))
-        checks = [(call, *check) for call, found in judged for check in found if check[0] in KINDS]
+        judged = zip(suspects, pool.map(judge, [call.command for call in suspects]))
+        checks = [(call, *check[:2]) for call, found in judged for check in found]
     count = Counter(place for _, _, place in checks)
     print(f"{len(calls)} commands in {files} {agent} session files of the last {days} days, {len(checks)} checks")
     if not checks:
@@ -75,6 +84,7 @@ def main():
     for agent in sessions.READERS:
         if files[agent] or agent == "Claude Code":
             report(agent, [call for call in calls if call.agent == agent], files[agent], days)
+    trial.report(Path(os.environ.get("REFLEXE_HOME") or Path.home() / ".reflexe") / "journal.tsv", judge)
 
 
 if __name__ == "__main__":

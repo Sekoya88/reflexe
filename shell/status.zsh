@@ -18,6 +18,14 @@ function __reflexe_fits {
   [[ -n $__reflexe_found ]]
 }
 
+# Is there a trial, and is this session in its silent half?
+function __reflexe_silent {
+  emulate -L zsh
+  typeset -g __reflexe_draw=
+  if [[ -e $__reflexe_home/trial && -r $__reflexe_dir/trial.sh ]]; then source $__reflexe_dir/trial.sh || :; fi
+  [[ $__reflexe_draw == $'\tsilent'* ]]
+}
+
 function __reflexe_tell {
   emulate -L zsh
   # A copy: this check was read to the end, whatever its reader.
@@ -28,10 +36,10 @@ function __reflexe_tell {
   (( ${+__reflexe_names[$key]} )) || __reflexe_names[$key]="$(__reflexe_check $size "${copy:+tail head grep}")"
   local -a check=("${(@f)__reflexe_names[$key]}")
   [[ -n $check[1] ]] && (( ++__reflexe_notes <= 20 )) || return 0
-  builtin print -ru2 -- "[reflexe] hidden failure: $check[2] exited with $1, the pipe ${__reflexe_gate:-returned 0} (exit codes: $*)${copy:+$(__reflexe_named)}"
+  __reflexe_silent || builtin print -ru2 -- "[reflexe] hidden failure: $check[2] exited with $1, the pipe ${__reflexe_gate:-returned 0} (exit codes: $*)${copy:+$(__reflexe_named)}"
   {
     [[ -d $__reflexe_home ]] || command mkdir -p $__reflexe_home
-    builtin print -r -- "$(command date -u +%FT%TZ)"$'\t'zsh$'\t'$check[1]$'\t'"$*" >>$__reflexe_home/journal.tsv
+    builtin print -r -- "$(command date -u +%FT%TZ)"$'\t'zsh$'\t'$check[1]$'\t'"$*$__reflexe_draw" >>$__reflexe_home/journal.tsv
   } 2>/dev/null
 }
 
@@ -113,11 +121,11 @@ if [[ ! -e $__reflexe_home/off && ! -o xtrace ]] && __reflexe_fits; then
     fi
     return 0
   }
-  if [[ -e $__reflexe_home/gate && -n "$(__reflexe_check all)" ]]; then
+  if [[ -e $__reflexe_home/gate ]] && ! __reflexe_silent && [[ -n "$(__reflexe_check all)" ]]; then
     __reflexe_gate='now returns it'
     setopt pipefail
   fi
 else
-  unfunction __reflexe_check __reflexe_fits __reflexe_tell
+  unfunction __reflexe_check __reflexe_fits __reflexe_silent __reflexe_tell
   unset __reflexe_home __reflexe_dir __reflexe_text __reflexe_gate __reflexe_seen __reflexe_told __reflexe_kept __reflexe_found
 fi
