@@ -3,7 +3,7 @@
 guard.py traces              the files of this checkout
 guard.py traces A..B         every version of every file between two commits
 guard.py traces --all        the whole history and what the remote holds, before the repository becomes public
-guard.py pr BASE HEAD        title, size and description, read from TITLE and BODY
+guard.py pr BASE HEAD        title, size, comments, RFD and description, read from TITLE and BODY
 """
 import os
 import re
@@ -24,6 +24,9 @@ PRIVATE = {
 FAMILIES = {"anthropic": "claude|opus|sonnet|fable", "openai": "gpt|codex", "google": "gemini", "xai": "grok", "human": "human"}
 TITLE = re.compile(r"(feat|fix|docs|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: \S.*")
 SECTIONS = ("Problem", "Why now", "Approach", "Proof", "Not verified")
+# They run before each command of an agent, hold the sandbox, or send something out.
+RISKY = re.compile(r"(shell|hooks)/|past/(replay|night)\.py$")
+COMMENTS_FREE = 10
 
 
 def git(*args, stdin=None):
@@ -89,6 +92,23 @@ def family(name):
     return next((f for f, words in FAMILIES.items() if re.search(words, name, re.I)), None)
 
 
+def comments_added(base, head):
+    skipped = [f":(exclude){path}" for path in ("tests", "scripts/test_*", "*.md", "*.tsv", "*.svg", "*.json")]
+    diff = git("diff", "--unified=0", "--no-renames", f"{base}...{head}", "--", ".", *skipped).decode("utf-8", "replace")
+    lines = [line[1:].strip() for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++ ")]
+    return sum(line.startswith("#") and not line.startswith("#!") for line in lines), sum(map(bool, lines))
+
+
+def missing_rfd(head, paths, body):
+    risky = next(filter(RISKY.match, paths), None)
+    answer = re.search(r"^RFD:[ \t]*(?:(\d+)|not needed, \S.*)$", body, re.M)
+    if risky and not answer:
+        return [f"rfd: {risky} runs before a command, holds the sandbox or sends something: write RFD: 1, or RFD: not needed, and why"]
+    if answer and answer[1] and f"docs/rfd/{int(answer[1]):04}-".encode() not in git("ls-tree", "--name-only", head, "docs/rfd/"):
+        return [f"rfd: there is no RFD {answer[1]}"]
+    return []
+
+
 def pull_request(base, head, title, body):
     found = []
     if not TITLE.fullmatch(title):
@@ -97,7 +117,11 @@ def pull_request(base, head, title, body):
     size = sum(int(a) + int(b) for a, b, path in rows if a != "-" and not UNCOUNTED.search(path))
     if size > LINES_MAX:
         found.append(f"size: {size} lines outside tests, {LINES_MAX} at most, split it")
+    comments, lines = comments_added(base, head)
+    if comments > COMMENTS_FREE and comments * 5 > lines:
+        found.append(f"comments: {comments} lines of {lines} added, a fifth at most")
     body = re.sub(r"<!--.*?-->", "", body.replace("\r", ""), flags=re.S)
+    found += missing_rfd(head, [path for *_, path in rows], body)
     parts = dict(re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", body, re.S | re.M))
     found += [f"description: the section {s} is empty" for s in SECTIONS if not parts.get(s, "").strip()]
     if not re.search(r"\bCloses #\d+", body):

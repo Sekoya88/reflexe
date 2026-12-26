@@ -15,6 +15,8 @@
 
 ## Who did what
 <!-- A model never reviews a model of its own family. Write "human" when a person typed the code. -->
+<!-- RFD: its number, or "not needed," and why. Only asked for shell/, hooks/, past/replay.py and past/night.py. -->
 Closes #
+RFD:
 Written by:
 Reviewed by model:

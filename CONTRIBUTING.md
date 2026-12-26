@@ -44,6 +44,27 @@ An agent starts with [AGENTS.md](AGENTS.md). This page is for the people.
 No answer after 48 hours: the owner may merge alone, says so in the pull request, and never does it for `shell/`, `hooks/`,
 `scripts/guard.py` or `past/replay.py`.
 
+## Who holds each rule
+
+A rule that only lives on this page is forgotten in a week. These ones are red on GitHub, and a red pull request cannot be
+merged.
+
+| Rule | Held by | What it says |
+| --- | --- | --- |
+| Every promise of the layer, on macOS and on Ubuntu | `tests` | the shell, the command and the promise that broke |
+| One issue, and it is open | `rules` | `description: no issue, write Closes #12` |
+| Problem, Why now, Approach, Proof, Not verified | `rules` | `description: the section Proof is empty` |
+| An RFD, or one reason to do without, for `shell/`, `hooks/`, `past/replay.py` and `past/night.py` | `rules` | `rfd: there is no RFD 7` |
+| The author and the reviewer are two families of models | `rules` | `review: anthropic wrote it and anthropic reviewed it` |
+| 400 lines at most outside tests, comments under a fifth | `rules` | `size: 612 lines outside tests` |
+| No key, no private path, no name of `private-words.txt` | the hook before a push, then `rules` | the file and the line, never the secret |
+| The other person says yes, squash, no push to `main`, no version moved | GitHub: [ruleset.json](.github/ruleset.json), [ruleset-versions.json](.github/ruleset-versions.json) | the merge button stays grey |
+
+`rules` and `tests` cannot see three things, so the reviewer looks for them: a failing test that came first, a proof that
+somebody really ran, and an agent that answered a person.
+
+A security problem goes to a [private report](https://github.com/Sekoya88/reflexe/security/advisories/new), not to an issue.
+
 ## Never
 
 - A real session, command or path in a file, an issue, a pull request or a screenshot.
