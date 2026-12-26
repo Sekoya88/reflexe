@@ -137,5 +137,11 @@ The test, for any of them: ask the agent to run `reflexe canary | tail -1`. It m
 
 Tested on macOS, Debian and Ubuntu, with zsh 5.9 and bash 3.2 to 5.3.
 
+## Licence
+
+[MIT + NO CLAUDE](LICENSE), version 1.0. You may use, change, share and sell Reflexe, and run it inside Claude Code: section 2(c)
+says so. Anthropic gets no right on it, neither to copy it nor to train or evaluate a model with it. The source is public, but
+this is not [open source](https://opensource.org/osd): the licence excludes somebody.
+
 [RFD 1](docs/rfd/0001-tell-the-agent-what-the-shell-hides.md) · [RFD 2](docs/rfd/0002-a-receipt-for-each-check.md) · [Specification](docs/spec.md) ·
-[Implementation plan](docs/plan.md) · [Research notes](docs/research.md) · [Contributing](CONTRIBUTING.md) · MIT.
+[Implementation plan](docs/plan.md) · [Research notes](docs/research.md) · [Contributing](CONTRIBUTING.md)
