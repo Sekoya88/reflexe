@@ -71,6 +71,7 @@ def test_relay():
         def do_POST(self):
             asked.append((self.path, self.rfile.read(int(self.headers.get("Content-Length", 0)))))
             self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8" if asked[-1][1] else "text/html")
             self.end_headers()
             self.wfile.write(b"said")
 
@@ -82,14 +83,14 @@ def test_relay():
         connection = http.client.HTTPConnection(*door.server_address, timeout=SECONDS_MAX)
         connection.request(method, path, body if method == "POST" else None, {"Host": "localhost"})  # A body that nobody reads resets the answer.
         answer = connection.getresponse()
-        return answer.status, answer.read()
+        return answer.status, answer.headers["Content-Type"], answer.read()
     chat = "/v1/chat/completions"
     for method, path in (("POST", "/api/pull"), ("POST", "/api/create"), ("POST", "/api/chat"), ("GET", "/api/tags"), ("DELETE", "/api/delete"),
                          ("GET", chat), ("POST", "/api/version"), ("POST", f"/api/pull?{chat}"), ("POST", f"/api/pull#{chat}"),
                          ("POST", f"{chat}/../../../api/pull"), ("POST", f"http://localhost/api/pull?{chat}")):
         assert ask(method, path)[0] in (403, 501) and asked == [], (method, path, asked)
-    assert ask("GET", "/api/version") == (200, b"said")
-    assert ask("POST", chat, b'{"model": "somebody/else"}') == (200, b"said")
+    assert ask("GET", "/api/version") == (200, "application/json", b"said")
+    assert ask("POST", chat, b'{"model": "somebody/else"}') == (200, "text/event-stream", b"said")
     (version, _), (path, body) = asked
     assert (version, path, json.loads(body)["model"]) == ("/api/version", chat, live.MODEL), asked
 
