@@ -89,6 +89,10 @@ def test_history():
         repository(d)
         commit(d, {"a.md": "a"}, mail="me" + "@entreprise.fr")
         assert "real email" in guard(d, "traces", "--all")[1]
+    with tempfile.TemporaryDirectory() as d:
+        repository(d)
+        commit(d, {"a.md": "a"}, mail="me@not" + "noreply.github.com")
+        assert "real email" in guard(d, "traces", "--all")[1]
 
 
 def test_remote():
@@ -122,6 +126,20 @@ def test_pull_request():
         ):
             code, out = ask(**wrong)
             assert code == 1 and expected in out, (wrong, out)
+
+
+def test_robot():
+    """Dependabot names no issue and no model. That is accepted for the pinned actions, and for nothing else."""
+    with tempfile.TemporaryDirectory() as d:
+        base = repository(d)
+        ask = lambda head, opener, title="ci: bump actions/checkout from 6.0.2 to 6.0.3": guard(
+            d, "pr", base, head, TITLE=title, BODY="Bumps it.", OPENER=opener)
+        pins = commit(d, {".github/workflows/tests.yml": "uses: x\n"})
+        assert ask(pins, "dependabot[bot]") == (0, "pr: ok\n")
+        assert "no issue" in ask(pins, "somebody")[1]
+        assert "title" in ask(pins, "dependabot[bot]", title="Bump it")[1]
+        more = commit(d, {"shell/bash": "x\n"})
+        assert "rfd: shell/bash" in ask(more, "dependabot[bot]")[1]
 
 
 def test_comments():

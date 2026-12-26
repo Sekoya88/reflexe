@@ -3,7 +3,7 @@
 guard.py traces              the files of this checkout
 guard.py traces A..B         every version of every file between two commits
 guard.py traces --all        the whole history and what the remote holds, before the repository becomes public
-guard.py pr BASE HEAD        title, size, comments, RFD and description, read from TITLE and BODY
+guard.py pr BASE HEAD        title, size, comments, RFD and description, read from TITLE, BODY and OPENER
 """
 import os
 import re
@@ -27,6 +27,8 @@ SECTIONS = ("Problem", "Why now", "Approach", "Proof", "Not verified")
 # They run before each command of an agent, hold the sandbox, or send something out.
 RISKY = re.compile(r"(shell|hooks)/|past/(replay|night)\.py$")
 COMMENTS_FREE = 10
+# It names no issue and no model: it only moves the actions that the workflows pin.
+ROBOT = "dependabot[bot]"
 
 
 def git(*args, stdin=None):
@@ -81,7 +83,7 @@ def traces(scope):
                 found.append(f"{path}:{text.count(chr(10), 0, hit.start()) + 1}: {name}")
     if scope:
         for sha, mail in (row.split() for row in git("log", "--format=%h %ae", scope).decode().splitlines()):
-            if not mail.endswith("noreply.github.com"):
+            if not mail.endswith("@users.noreply.github.com"):
                 found.append(f"commit {sha}: written with a real email, use your GitHub noreply address")
     if scope == "--all":
         found += hidden_refs()
@@ -109,7 +111,7 @@ def missing_rfd(head, paths, body):
     return []
 
 
-def pull_request(base, head, title, body):
+def pull_request(base, head, title, body, opener):
     found = []
     if not TITLE.fullmatch(title):
         found.append('title: write it like "fix(hook): keep the command when the file is broken"')
@@ -120,6 +122,8 @@ def pull_request(base, head, title, body):
     comments, lines = comments_added(base, head)
     if comments > COMMENTS_FREE and comments * 5 > lines:
         found.append(f"comments: {comments} lines of {lines} added, a fifth at most")
+    if opener == ROBOT and all(path.startswith(".github/workflows/") for *_, path in rows):
+        return found
     body = re.sub(r"<!--.*?-->", "", body.replace("\r", ""), flags=re.S)
     found += missing_rfd(head, [path for *_, path in rows], body)
     parts = dict(re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", body, re.S | re.M))
@@ -139,7 +143,7 @@ def main(args):
     if args[:1] == ["traces"] and len(args) <= 2:
         problems = traces(*args[1:] or [None])
     elif args[:1] == ["pr"] and len(args) == 3:
-        problems = pull_request(args[1], args[2], os.environ["TITLE"], os.environ.get("BODY", ""))
+        problems = pull_request(args[1], args[2], os.environ["TITLE"], os.environ.get("BODY", ""), os.environ.get("OPENER"))
     else:
         sys.exit(__doc__)
     for p in problems:

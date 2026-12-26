@@ -60,6 +60,10 @@ merged.
 | No key, no private path, no name of `private-words.txt` | the hook before a push, then `rules` | the file and the line, never the secret |
 | The other person says yes, squash, no push to `main`, no version moved | GitHub: [ruleset.json](.github/ruleset.json), [ruleset-versions.json](.github/ruleset-versions.json) | the merge button stays grey |
 
+Two robots help. Dependabot moves the pinned actions [once a month](.github/dependabot.yml): `rules` asks it for no issue and no
+model, and a person still approves. CodeQL reads the code and the workflows, except in a pull request from a fork, and only the
+owner sees its alerts.
+
 `rules` and `tests` cannot see three things, so the reviewer looks for them: a failing test that came first, a proof that
 somebody really ran, and an agent that answered a person.
 
