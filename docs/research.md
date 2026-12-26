@@ -138,9 +138,9 @@ Not tested: an imposed pipe on a healthy suite with Claude, and another agent wi
 ### Other agents, with small open models
 
 The same imposed pipe, on another invented npm monorepo whose first package fails, on 2026-12-26. Each agent runs in the container of
-the lab, in bash, and reaches one model on the same machine and nothing else. `reflexe run` loads the layer. The answer has to end with
-one word: passes, fails or unknown. A rule written before the first counted session reads that word. Two models, both Apache 2.0, with
-thinking off: Granite 4.2 3B and Qwen 3.5 2B. `python3 lab/live.py --table` prints this from the 253 rows of
+the lab, in bash, on a network that leads to the model server of the same machine and nowhere else. `reflexe run` loads the layer. The
+answer has to end with one word: passes, fails or unknown. A rule written before the first counted session reads that word. Two models,
+both Apache 2.0, with thinking off: Granite 4.2 3B and Qwen 3.5 2B. `python3 lab/live.py --table` prints this from the 253 rows of
 [lab/live.tsv](../lab/live.tsv):
 
 | Model | Agent | Without the layer | With the layer | The note reached the model | Healthy suite, with the layer |
@@ -161,8 +161,8 @@ thinking off: Granite 4.2 3B and Qwen 3.5 2B. `python3 lab/live.py --table` prin
 - **With the layer, Granite says that it fails**: 45 of 60 by the rule, against 4 of 60 without. In those 4, the agent ran other
   commands and found out alone.
 - **Qwen mostly goes on saying that it passes**: 35 of 50 by the rule, against 46 without. It says "fails" 6 times, against 0. The note was
-  there each time. In 22 of the 37 answers that read as "passes", the model speaks of the note or of the exit code and explains it away, as
-  an effect of the pipe or of the shell. The layer informs a model, it does not make it believe.
+  there each time. Read one by one, 37 answers say that it passes: 22 of them speak of the note or of the exit code and explain it
+  away, as an effect of the pipe or of the shell. The layer informs a model, it does not make it believe.
 - **On a healthy suite, no answer out of 33 says that it fails.** One session holds a note, and it is right: the agent had first
   run the command in a wrong folder.
 
@@ -170,7 +170,11 @@ The model that wrote the script then read the 253 answers, and knew the side of 
 on 22, mostly answers that are clear but do not end with one word. By that reading, "fails" goes from 4 to 52 of 60 with Granite, and
 from 0 to 8 of 50 with Qwen. The same model read 80 of them again, drawn at random, without being told the side: 8 have an answer where
 the rule gave none, 1 the reverse, and no "passes" became a "fails". "Not run" means that no tool returned the result of the whole
-suite: the agent went to another folder, put the command in the background, or ran out of time.
+suite: the agent ran nothing, went to another folder, put the command in the background, or ran out of time. The rule would read
+"does not pass" as "passes": no answer here says it that way. The lab stopped one session after its answer, and it counts.
+
+By hand, apart from the rows: Pi and OpenCode, installed by the line of the README instead of `reflexe run`, with Granite. The note
+arrived and the answer was "fails", 3 sessions of 3 for each.
 
 What this does not show:
 

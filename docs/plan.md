@@ -29,7 +29,7 @@ The repository is public since 25 December 2026: `python3 scripts/guard.py trace
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
 | 1. Checks on GitHub | `.github/` | a pull request that breaks one promise | done: [pull request 19](https://github.com/Sekoya88/reflexe/pull/19) is red on macOS and on Ubuntu, and cannot be merged |
-| 2. Four agents with a real model | `harnesses.tsv`, `lab/live.py` | the canary, in a real session | done for six, with small models: the note arrived in 110 of 110 sessions, and [one model of two mostly believed it](research.md#other-agents-with-small-open-models) |
+| 2. Four agents with a real model | `harnesses.tsv`, `lab/live.py` | a suite that fails behind a pipe, with the layer and without it | done for six, with small models: the note arrived in 110 of 110 sessions, and [one model of two mostly believed it](research.md#other-agents-with-small-open-models). With a large one, to do: the canary, and an answer that quotes the note |
 | 3. Agents change | `.github/`, `lab/Dockerfile` | the lab with the last versions, once a week | done: a red run names the agent that lost the note, a warning shows a launch line that changed |
 | 4. A version that nobody has seen | `bin/reflexe`, `harnesses.tsv` | a fake agent that says 99.0 | done: `doctor` says which version was seen, and asks for the canary |
 | 5. Version 0.1.0 | `README.md` | an install from GitHub in an empty home | the tag, a name for people: the installs follow `main`. `plugin.json` holds no number, or `claude plugin update` would never see a new commit |
