@@ -114,7 +114,8 @@ def pass_on(self, host, port, body=None):
     upstream.request(self.command, self.path, body and json.dumps(body), {"Content-Type": "application/json", "Host": "localhost"})
     answer, said = upstream.getresponse(), b""
     self.send_response(answer.status)
-    self.send_header("Content-Type", answer.headers.get("Content-Type", "application/json"))
+    streamed = "event-stream" in answer.headers.get("Content-Type", "")
+    self.send_header("Content-Type", "text/event-stream" if streamed else "application/json")
     self.send_header("Connection", "close")
     self.end_headers()
     while len(said) < REPLY_BYTES_MAX:
