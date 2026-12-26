@@ -11,15 +11,11 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import reading
 import sessions
 
 SHELL = Path(__file__).resolve().parent.parent / "shell"
 KINDS = {"test": "tests", "types": "type checks", "lint": "lints", "build": "builds"}
-# On 1,291 public checks whose real result is known, it sees 86 % of the failures and is wrong on 3 % of the successes.
-FAILED = re.compile(
-    r"(?<![\d.])[1-9]\d* (?:failed|failing|failures?|errors?)\b|\berror TS\d+|\berror\[E\d+\]|could not compile"
-    r"|^\s*FAIL(?:ED)?\b|^--- FAIL|BUILD FAIL(?:ED|URE)|\*\*\* \[|ELIFECYCLE|npm (?:ERR!|error)|[Bb]uild failed"
-    r"|Failed to compile|FAILED \(|command not found|No module named|SyntaxError|ERR_PNPM|[Mm]issing script", re.M)
 
 
 def any_check():
@@ -58,9 +54,9 @@ def report(agent, calls, files, days):
         places = Counter(place for _, one, place in checks if one == kind)
         if places:
             print(f"  {name:12} {sum(places.values()):6}, in a pipe {share(places['pipe'] + places['early'], sum(places.values()))}")
-    passed = [call.output for call, _, place in checks if place == "pipe" and call.output is not None and not call.failed]
-    noted = ["[reflexe] hidden failure: " in text for text in passed]
-    failures = [note for note, text in zip(noted, passed) if note or FAILED.search(text)]
+    passed = [call for call, _, place in checks if place == "pipe" and call.output is not None and not call.failed]
+    noted = ["[reflexe] hidden failure: " in call.output for call in passed]
+    failures = [note for note, call in zip(noted, passed) if note or reading.of(call.command, call.output) == "failed"]
     print(f"{count['pipe']} checks ({share(count['pipe'], len(checks))}) sent their output through a pipe, which returns the exit code of its last command")
     print(f"{len(passed)} of them came back as a success, {len(failures)} with a failure in their text")
     if failures:

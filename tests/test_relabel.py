@@ -1,0 +1,100 @@
+"""python3 tests/test_relabel.py: the real result of a recorded check. Every session here is invented."""
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
+import relabel  # noqa: E402
+import sessions  # noqa: E402
+import verdict  # noqa: E402
+from test_cli import machine, reflexe  # noqa: E402
+from test_sessions import claude_session, write  # noqa: E402
+
+NOTE = '[reflexe] hidden failure: "%s" exited with 1, the pipe returned 0 (exit codes: 1 0)'
+PASSED, FAILED, UNKNOWN = "passed", "failed", "unknown"
+
+
+def ask(command, exit=0, output="", failed=None):
+    return sessions.Call("Claude Code", "f", "1", "s", str(ROOT), 9.0, command, exit, bool(exit) if failed is None else failed, output)
+
+
+def answers(*words, loaded=False, **more):
+    return [(one.step.text, one.state) for one in verdict.of(ask(*words, **more), loaded)[1]]
+
+
+def test_the_exit_code():
+    """Without the text: 0 counts only where it must be the code of the check."""
+    for command, state in (
+            ("npm test", PASSED), ("cd web && npm test", PASSED), ("(cd web && npm test)", PASSED), ("ls; npm test 2>&1", PASSED),
+            ("npm test && echo ok", PASSED), ("npm test >out.log 2>&1", PASSED), ("npm test\n", PASSED), ("npm test # | tail", PASSED),
+            ("set -euo pipefail\nnpm test | tail -3", PASSED), ("cat >f <<'E'\nnpm test\nE\nnpm test", PASSED),
+            ("npm test | tail", UNKNOWN), ("npm test; echo done", UNKNOWN), ("npm test || true", UNKNOWN), ("true || npm test", UNKNOWN),
+            ("npm test &", UNKNOWN), ("(npm test) | tail", UNKNOWN), ("(npm test) || true", UNKNOWN), ("{ npm test; } | tail", UNKNOWN),
+            ("(npm test;) &", UNKNOWN), ("! npm test", UNKNOWN), ("if npm test; then echo; fi", UNKNOWN), ("npm test && a || b", UNKNOWN),
+            ("for d in a b; do npm test; done", UNKNOWN), ("npm test\necho done", UNKNOWN), ('cd "$DIR" && npm test', UNKNOWN)):
+        assert answers(command) == [("npm test", state)], (command, answers(command))
+    assert answers("npm test", exit=1) == [("npm test", FAILED)]
+    assert answers("npm test | grep x", exit=1) == [("npm test", UNKNOWN)], "grep that finds nothing says nothing of the tests"
+    assert answers("npm test | tail", output="2 failed, 1 passed") == [("npm test", FAILED)]
+    assert answers("npm test", output="2 failed, retried") == [("npm test", PASSED)], "a code that was kept wins over the text"
+    assert answers("npm test", exit=None, output=None, failed=False) == [("npm test", UNKNOWN)], "still running"
+    assert answers("npm test", output="Command running in background with ID: b1.") == [("npm test", UNKNOWN)]
+    assert answers("npm test", exit=None, output="Refused by the person", failed=True) == [("npm test", UNKNOWN)]
+    assert answers("npm run lint | tail; npm test | tail", output=NOTE % "npm test") == [("npm run lint", UNKNOWN), ("npm test", FAILED)]
+    assert answers("echo 'npm test'; ls | wc -l") == []
+    # The silence of the layer is a success only when it was loaded, and when nothing else could explain it.
+    for command, state in (("npm test 2>&1 | tail -3", PASSED), ("cd web && npm test | tail", PASSED), ("npm test | less", UNKNOWN),
+                           ("npm test | tail && ls", UNKNOWN), ("npm test | tail; ls | wc", UNKNOWN), ("x=$(ls); npm test | tail", UNKNOWN),
+                           ("true || npm test | tail", UNKNOWN), ("npm test | tail &", UNKNOWN), ("npm test; ls", UNKNOWN)):
+        assert answers(command, loaded=True) == [("npm test", state)], (command, answers(command, loaded=True))
+
+
+def test_the_text():
+    """What the pipe let through, as real tools write it."""
+    for command, output, state in (
+            ("npm test | tail -3", "Tests  2 failed | 40 passed (42)", FAILED), ("npm test | tail -3", "Tests  42 passed (42)", PASSED),
+            ("bun test | tail -4", " 12 pass\n 5 fail\nRan 17 tests across 3 files.", FAILED), ("bun test | tail", " 12 pass\n 0 fail", PASSED),
+            ("npm test | tail -4", "ℹ pass 81\nℹ fail 0\nℹ todo 0", PASSED), ("npm test | tail -4", "ℹ pass 81\nℹ fail 2", FAILED),
+            ("pytest -q | tail -2", "..................  [100%]", PASSED), ("pytest -q | tail -2", "......F...........  [100%]", FAILED),
+            ("pytest | tail -1", "=== no tests ran in 0.05s ===", FAILED), ("pytest -v | tail -1", "tests/test_a.py::test_b FAILED", FAILED),
+            ("eslint . | tail -2", "✖ 3 problems (0 errors, 3 warnings)", PASSED), ("eslint . | tail -2", "✖ 3 problems (1 error, 2 warnings)", FAILED),
+            ("ruff check --fix . | tail", "Found 1 error (1 fixed, 0 remaining).\n2 files left unchanged", PASSED),
+            ("go build ./... | tail", "main.go:21:2: undefined: run", FAILED), ("cargo build | tail -1", "error: could not find `x`", FAILED),
+            ("tsc --noEmit | head", "", PASSED), ("npm run lint | tail", "\n> shop@1.0.0 lint\n> eslint .\n", PASSED), ("npm test | tail", "", UNKNOWN),
+            ("tsc | grep -c 'error TS'", "52", FAILED), ("tsc | grep 'error TS' | wc -l", "0", PASSED), ("npm test | tail -1", "0", UNKNOWN),
+            # What the agent told echo to say proves nothing.
+            ("npm run build | tail -1 && echo 'Build successful'", "> shop\nBuild successful", UNKNOWN),
+            ("npm test | tail -1", "\x1b[32m42 passed\x1b[0m", PASSED), ("make test | tail -1", "make: *** [test] Error 1", FAILED)):
+        assert relabel.label(ask(command, output=output))[0] == state, (command, output, relabel.label(ask(command, output=output)))
+
+
+def test_the_command():
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env, home = machine(folder), Path(folder, "traces")
+        claude_session(home, "one", "/s", [
+            ("pytest -q secret_name | tail -3", 0, "2 failed"), ("pytest -q", 1, "2 failed"), ("ls", 0, "a"), ("npm test | tail -1", 0, "42 passed"),
+            ("npm test | grep -i error", 1, "42 passed"), ("npm test | tail -1", 0, "bye"), ("npm test", 0, "42 passed")])
+        write(home / "pi/1.jsonl", {"type": "session", "id": "pi", "cwd": "/p"},
+              {"type": "message", "message": {"role": "assistant", "content": [{"type": "toolCall", "id": "p1", "name": "bash", "arguments": {"command": "npm test | tail -1"}}]}},
+              {"type": "message", "message": {"role": "toolResult", "toolCallId": "p1", "isError": False, "content": [{"type": "text", "text": NOTE % "npm test"}]}})
+        before = {path: path.read_bytes() for path in home.rglob("*.jsonl")}
+        code, text = reflexe(env, "relabel", str(home))
+        rows = {row["id"]: row for row in map(json.loads, (line for line in text.splitlines() if line.startswith("{")))}
+        assert code == 0 and {name: (row["recorded"], row["result"]) for name, row in rows.items()} == {
+            "one-0": ("success", "failure"), "one-1": ("failure", "failure"), "one-3": ("success", "success"), "one-4": ("failure", "success"),
+            "one-5": ("success", "unknown"), "one-6": ("success", "success"), "p1": ("success", "failure")}, text
+        assert rows["one-0"]["checks"] == ["test"] and rows["p1"]["agent"] == "Pi" and rows["p1"]["why"] == "the layer announced it", rows
+        assert "secret_name" not in text, "a label holds no command"
+        for expected in ("7 calls ran a check, in 2 files", "2 kept its exit code", "5 lost it: 2 failed, 2 passed, 1 cannot be told",
+                         "recorded as a success, and failed: 2", "recorded as a failure, and passed: 1"):
+            assert expected in text, (expected, text)
+        assert before == {path: path.read_bytes() for path in home.rglob("*.jsonl")}, "it only reads"
+        assert reflexe(env, "relabel", str(home / "nothing"))[0] == 2
+        assert "0 calls ran a check" in reflexe(env, "relabel")[1], "without a path: the sessions of this machine"
+
+
+if __name__ == "__main__":
+    test_the_exit_code(), test_the_text(), test_the_command()
+    print("relabel: 3 of 3 pass")

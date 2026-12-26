@@ -9,13 +9,10 @@ py() { uv run --quiet --no-project --python 3.9 python "$@" </dev/null; }
 py scripts/guard.py traces
 uvx --quiet ruff@0.14.0 check --target-version py39 --select F,B .
 
-py scripts/test_guard.py & guard=$!
-py tests/test_layer.py & layer=$!
-py tests/test_cli.py & cli=$!
-py tests/test_sessions.py & sessions=$!
-py tests/test_replay.py & replay=$!
-py tests/test_night.py & night=$!
-py tests/test_lab.py & lab=$!
+started=
+for suite in scripts/test_guard.py tests/test_*.py; do
+  py "$suite" & started="$started $!"
+done
 failed=0
-for suite in $guard $layer $cli $sessions $replay $night $lab; do wait "$suite" || failed=1; done
+for suite in $started; do wait "$suite" || failed=1; done
 exit $failed
