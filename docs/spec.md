@@ -31,6 +31,7 @@ for section 13.
 | The startup variables are given back before the command runs | `test_launch_lines` |
 | The startup files of the person run once, with their own variables | `test_user_files` |
 | An agent that is itself a script passes the layer on | `test_an_agent_that_is_a_script` |
+| Installed in Pi or OpenCode: one note, also with `reflexe run`, and the person keeps their own variables | `test_doors.py`, and the real agents in the lab |
 | A damaged layer changes neither the output nor the exit code | `test_switches_and_breakage`: six kinds of damage |
 | A journal that cannot be written changes nothing, even with `set -e` | `test_journal` |
 | The journal never holds the text of a command | `test_journal` |
@@ -38,13 +39,19 @@ for section 13.
 
 ## 3. How the layer is loaded
 
-An agent starts one shell per command. Three doors lead to the same files.
+An agent starts one shell per command. Five doors lead to the same files. The first three reach the
+commands of one agent, and nothing else on the machine.
 
 | Door | Used by | How |
 | --- | --- | --- |
 | The session file of Claude Code | the plugin | `hooks/session-start` writes one line in `$CLAUDE_ENV_FILE`: load `shell/load`, if it is still there. Claude Code runs this file before each command |
+| An extension of Pi | `pi install` | `hooks/pi.js` puts one line before each command of its `bash` tool: load `shell/load`, if it is still there |
+| A plugin of OpenCode | `opencode plugin` | `hooks/opencode.js` gives the two variables below to each command, not to OpenCode nor to the terminals that a person opens in it |
 | Two variables | every other agent | `reflexe run -- <agent>` sets `ZDOTDIR` to `shell/zdot` and `BASH_ENV` to `shell/env.bash`, then becomes the agent |
-| A prefix | agents with such a setting, as Pi | `. <reflexe>/shell/load` |
+| A prefix | agents with such a setting | `. <reflexe>/shell/load` |
+
+`package.json` tells Pi and OpenCode which file to load. It has no dependency and nothing to build. The commands that install, update
+and remove each door are in the [README](../README.md).
 
 With the variables, a loader runs first and does this, in order:
 
@@ -68,7 +75,12 @@ The way each agent starts a command, where it was read and what was tested: [har
 Agents change. `python3 lab/run.py --latest` installs the last version of ten of them, gives each a fake model, and reads what this
 model receives. It fails if the note does not reach the model, if an agent does not start, or if no result comes back. It warns if the
 launch line has another shape than in [lab/results.tsv](../lab/results.tsv). `--pinned` does the same with the versions of `lab/Dockerfile`. GitHub runs the
-first once a week, the second on a pull request that touches the lab, its workflow, the layer or `bin/reflexe`.
+first once a week, the second on a pull request that touches the lab, its workflow, the layer, a door or `bin/reflexe`.
+
+For Claude Code, Pi and OpenCode, it also types the install of `harnesses.tsv` in an empty home, starts the agent by its own name,
+then with `reflexe run`, and fails on two notes. There GitHub is a copy of this checkout (`lab/github.py`): the network, GitHub itself and
+the first download of `@opencode-ai/plugin` by OpenCode are not tested there. By hand, on 26 December 2026: both installs from the real
+GitHub, and this download.
 
 ## 4. From a command to a note
 
@@ -296,10 +308,11 @@ settings before starting. The audit says how many sessions it could not find.
 | Texts longer than 20,000 characters | not judged |
 | `zsh -f`, `bash -p`, `bash --posix`, `bash -ic`, `sh`, `dash` | they read no startup file |
 | fish, PowerShell | not written |
+| The commands that a person types after `!` in Pi | the extension only sees those of the model |
 | In a trial, a fork of a session that had notes can draw silent, and the old notes stay in its context | the two halves look a little more alike |
 | In a trial, a sandbox that forbids `~/.reflexe` | nothing is written, so the session does not count |
 
-**The layer shows.** Only in an armed command.
+**The layer shows.** Only in an armed command, except for Pi.
 
 | Case | What changes |
 | --- | --- |
@@ -307,6 +320,7 @@ settings before starting. The audit says how many sessions it could not find.
 | `trap`, without arguments | it prints the traps of the layer |
 | The last command | the shell waits for it instead of becoming it. An agent that stops the shell alone, and not its group, leaves the command running |
 | A long loop | 7 to 22 µs more per command |
+| Any command of Pi, armed or not | bash counts the line of the extension: an error says `line 2` instead of `line 1`. An extension that reads commands can see this line |
 | `check \| head -5` | the check goes on to its end, 30 seconds at most, instead of dying when `head` leaves |
 | `type tail` | it says that `tail` is a function |
 | A sandbox that forbids `~/.reflexe` | the note is there, the journal is not written |

@@ -114,19 +114,33 @@ it tells you that you do not need Reflexe.
 
 ## Install it
 
-**Claude Code**, as a plugin:
+With these three, type one line, once. Then start your agent as usual.
+
+**Claude Code**
 
 ```sh
-claude plugin marketplace add Sekoya88/reflexe
-claude plugin install reflexe@sekoya88
+claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@sekoya88
 ```
 
-**Codex, Cursor CLI, OpenCode, Pi, Gemini CLI, Qwen Code, Kimi Code, Goose or Cline**: keep the clone, and start your agent
-through it, each time. For example, `bin/reflexe run -- pi` instead of `pi`. An alias in your `~/.zshrc` or `~/.bashrc` saves the
-typing:
+**Pi**
 
 ```sh
-alias pi='~/reflexe/bin/reflexe run -- pi'
+pi install git:github.com/Sekoya88/reflexe
+```
+
+**OpenCode**
+
+```sh
+opencode plugin reflexe@Sekoya88/reflexe --global
+```
+
+The next start of OpenCode is slower, once: with a first plugin, whichever it is, OpenCode downloads a package of its own.
+
+**Codex, Cursor CLI, Gemini CLI, Qwen Code, Kimi Code, Goose or Cline**: keep the clone, and start your agent through it, each
+time. For example, `bin/reflexe run -- goose` instead of `goose`. An alias in your `~/.zshrc` or `~/.bashrc` saves the typing:
+
+```sh
+alias goose='~/reflexe/bin/reflexe run -- goose'
 ```
 
 **Copilot CLI** needs one more word: `bin/reflexe run -- copilot --bash-env`. **Another agent** that uses bash or zsh: try the same,
@@ -137,15 +151,20 @@ Ask your agent to run `reflexe canary | tail -1`. The canary is a check that alw
 with `[reflexe]`, it works.
 
 **Something is wrong?**<br>
-`bin/reflexe doctor` tests your shells, finds your agents, and gives the line to type for each. With the plugin you do not need the
-clone: ask Claude Code to run `reflexe doctor`, or `reflexe audit`.
+`bin/reflexe doctor` tests your shells, finds your agents, and gives the line to type for each. After a one-line install you do not
+need the clone: ask your agent to run `reflexe doctor`, or `reflexe audit`.
 
 **Claude Code asks before it opens the file?**<br>
 `reflexe doctor` prints the rule that avoids the question.
 
+**You want the last version?**<br>
+`claude plugin update reflexe@sekoya88`, `pi update --extensions`, or `git pull` in the clone. OpenCode keeps the one it downloaded
+first: `rm -r ~/.cache/opencode/packages/reflexe@Sekoya88`, then start it again.
+
 **You want it off?**<br>
-`mkdir -p ~/.reflexe && touch ~/.reflexe/off` stops everything. Remove this file, and it is back. To remove the plugin:
-`claude plugin uninstall reflexe@sekoya88`.
+`mkdir -p ~/.reflexe && touch ~/.reflexe/off` stops everything. Remove this file, and it is back. To take it out:
+`claude plugin uninstall reflexe@sekoya88`, or `pi remove git:github.com/Sekoya88/reflexe`. OpenCode has no command for it: take
+`reflexe@Sekoya88/reflexe` out of `plugin` in `~/.config/opencode/opencode.jsonc` (or `.json`), then type the `rm -r` above.
 
 ## Questions people ask
 
