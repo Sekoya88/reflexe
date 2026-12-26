@@ -24,19 +24,19 @@ Reviewed by model: gpt-6
 """
 
 
-def git(folder, *args, mail=ME):
+def git(folder, *args, mail=ME, committer=None):
     # The person's own settings stay out, and so does the background cleanup that races with the deletion of the folder.
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-    env |= {"GIT_AUTHOR_NAME": "me", "GIT_COMMITTER_NAME": "me", "GIT_AUTHOR_EMAIL": mail, "GIT_COMMITTER_EMAIL": mail}
+    env |= {"GIT_AUTHOR_NAME": "me", "GIT_COMMITTER_NAME": "me", "GIT_AUTHOR_EMAIL": mail, "GIT_COMMITTER_EMAIL": committer or mail}
     return subprocess.run(["git", "-c", "maintenance.auto=false", "-C", folder, *args], env=env, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def commit(folder, files, mail=ME):
+def commit(folder, files, **mails):
     for path, text in files.items():
         Path(folder, path).parent.mkdir(parents=True, exist_ok=True)
         Path(folder, path).write_text(text)
     git(folder, "add", "-Af")
-    git(folder, "commit", "-qm", "x", mail=mail)
+    git(folder, "commit", "-qm", "x", **mails)
     return git(folder, "rev-parse", "HEAD")
 
 
@@ -85,10 +85,21 @@ def test_history():
         assert guard(d, "traces")[0] == 0
         assert guard(d, "traces", f"{base}..{head}")[0] == 1
         assert guard(d, "traces", "--all")[0] == 1
-    with tempfile.TemporaryDirectory() as d:
-        repository(d)
-        commit(d, {"a.md": "a"}, mail="me" + "@entreprise.fr")
-        assert "real email" in guard(d, "traces", "--all")[1]
+    work, github = "me" + "@entreprise.fr", "noreply" + "@github.com"
+    for mails, code in (
+        (dict(mail=work), 1),
+        (dict(mail="me@not" + "noreply.github.com"), 1),
+        (dict(committer=work), 1),
+        (dict(committer="x" + github), 1),
+        (dict(mail=f"{work} {ME}"), 1),
+        (dict(mail=f"{ME}\u2028{work}"), 1),
+        (dict(committer=github), 0),
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            repository(d)
+            commit(d, {"a.md": "a"}, **mails)
+            result = guard(d, "traces", "--all")
+            assert result[0] == code and ("real email" in result[1]) == bool(code), (mails, result)
 
 
 def test_remote():
@@ -122,6 +133,21 @@ def test_pull_request():
         ):
             code, out = ask(**wrong)
             assert code == 1 and expected in out, (wrong, out)
+
+
+def test_robot():
+    """Dependabot names no issue and no model. That is accepted for the pinned actions, and for nothing else."""
+    with tempfile.TemporaryDirectory() as d:
+        base = repository(d)
+        ask = lambda head, opener, title="ci: bump actions/checkout from 6.0.2 to 6.0.3": guard(
+            d, "pr", base, head, TITLE=title, BODY="Bumps it.", OPENER=opener)
+        pins = commit(d, {".github/workflows/tests.yml": "uses: x\n"})
+        assert ask(pins, "dependabot[bot]") == (0, "pr: ok\n")
+        assert "no issue" in ask(pins, "somebody")[1]
+        assert "title" in ask(pins, "dependabot[bot]", title="Bump it")[1]
+        assert "no issue" in ask(base, "dependabot[bot]")[1], "a pull request that changes nothing moves no pinned action"
+        more = commit(d, {"shell/bash": "x\n"})
+        assert "rfd: shell/bash" in ask(more, "dependabot[bot]")[1]
 
 
 def test_comments():
