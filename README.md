@@ -180,12 +180,12 @@ down [what we got wrong](docs/research.md#5-what-we-got-wrong).
 
 | You want to | Run |
 | --- | --- |
-| See what the layer caught | `reflexe report` |
-| Know which checks still speak for your code as it is now, before a pull request | `reflexe receipts`. With `--markdown`, a table to paste |
-| Repair what your machine lacks, for your agents only: `python`, `timeout`, a zsh glob without a match | `reflexe fix python` |
-| Find the traps that nobody listed | `reflexe night`. It reads the folders you list in `~/.reflexe/folders.txt`. Your Claude Code writes a patch, your old commands run again in a sealed copy, and the patch waits until you read it |
-| Get the real result of each check of your past sessions | `reflexe relabel`, one JSON line each, for five agents |
-| Find out whether the line helps you | `touch ~/.reflexe/trial`. Half of your sessions get no line, and `reflexe audit` compares the two halves: [how to start](docs/spec.md#the-coin-flip) |
+| See what it caught | `reflexe report` |
+| Check your work before a pull request | `reflexe receipts`: which checks still speak for the code as it is now. `--markdown` makes a table to paste |
+| Repair your machine, for agents only | `reflexe fix python`, `timeout` or `zsh-glob` |
+| Find traps that nobody listed | `reflexe night`, on the folders of `~/.reflexe/folders.txt`. Your Claude Code writes a patch, your old commands run again in a sealed copy, and the patch waits until you read it |
+| Correct your past sessions | `reflexe relabel`: the real result of each check, one JSON line each, for five agents |
+| Know if the line helps you | `touch ~/.reflexe/trial`: half of your sessions get no line, and `reflexe audit` compares the two halves ([how to start](docs/spec.md#the-coin-flip)) |
 
 Outside its sandbox, Claude Code asks before it opens a kept output. `reflexe doctor` prints the rule that avoids the question.
 
