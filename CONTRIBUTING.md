@@ -2,6 +2,10 @@
 
 An agent starts with [AGENTS.md](AGENTS.md). This page is for the people.
 
+New here? Take a [good first issue](https://github.com/Sekoya88/reflexe/contribute), or
+[say what went wrong](https://github.com/Sekoya88/reflexe/issues/new/choose). What you send is under the
+[MIT licence](LICENSE), like the rest. The [code of conduct](CODE_OF_CONDUCT.md) holds for you and for your agent.
+
 ## The first hour
 
 1. On a Mac: `brew install uv gh`. On Debian or Ubuntu: `apt install zsh bubblewrap gh`, and
@@ -9,7 +13,7 @@ An agent starts with [AGENTS.md](AGENTS.md). This page is for the people.
 
    ```sh
    gh auth login
-   gh repo clone Sekoya88/reflexe && cd reflexe
+   gh repo fork Sekoya88/reflexe --clone && cd reflexe  # with write access: gh repo clone Sekoya88/reflexe
    git config core.hooksPath .githooks
    git config user.email "<your GitHub noreply address>"
    scripts/check
@@ -36,8 +40,10 @@ An agent starts with [AGENTS.md](AGENTS.md). This page is for the people.
    one page in `docs/rfd/` first, and the other person says yes in the pull request.
 3. **Branch.** One issue, one worktree, one agent. The failing test comes first.
 4. **`scripts/check`.** The hook runs it before each push.
-5. **Machine review.** A model of another family reads the diff, read-only, in at most two rounds.
-6. **Pull request.** Two checks run: `tests` and `rules`. `rules` uses the version of `main`, not yours.
+5. **Machine review.** A model of another family reads the diff, read-only, in at most two rounds. No model at hand? Say so in
+   the pull request: the owner runs it and fills in the line.
+6. **Pull request.** Two checks run: `tests` and `rules`. `rules` uses the version of `main`, not yours. From a fork, both wait
+   until the owner starts them.
 7. **The other person approves.** They read the approach, the proof and `Not verified`, then the code.
 8. **Squash.** The title of the pull request becomes the commit.
 
@@ -63,7 +69,7 @@ merged.
 `rules` and `tests` cannot see three things, so the reviewer looks for them: a failing test that came first, a proof that
 somebody really ran, and an agent that answered a person.
 
-A security problem goes to a [private report](https://github.com/Sekoya88/reflexe/security/advisories/new), not to an issue.
+A security problem goes to a private report, not to an issue: [SECURITY.md](SECURITY.md).
 
 ## Never
 

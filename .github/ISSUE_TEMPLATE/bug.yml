@@ -1,0 +1,37 @@
+name: Something is wrong
+description: A false note, a missing one, or a command that no longer does the same thing.
+labels: [bug]
+body:
+  - type: textarea
+    id: command
+    attributes:
+      label: What you ran, what you saw, what you expected
+      description: Everybody reads this page. Never paste a real session, invent a command that shows the same thing.
+      placeholder: |
+        reflexe canary | tail -1
+        I saw "canary: done" and nothing else.
+        I expected one more line, that starts with [reflexe].
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: What "reflexe doctor" prints
+      description: Read it before you paste it, it can name a folder of your machine.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System, shell and agent, with their versions
+      placeholder: Ubuntu 26.04, bash 5.3, Codex CLI 0.180.0
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit of Reflexe
+      description: What `git rev-parse --short HEAD` prints. For the plugin, the day you installed it.
+    validations:
+      required: true
