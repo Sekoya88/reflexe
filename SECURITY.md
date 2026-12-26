@@ -6,18 +6,22 @@ Reflexe runs before every command of your agent, with your rights. A way to abus
 ## What counts
 
 - A file, a name, a command or an output that makes the layer run something it should not.
-- A patch turned on without a person who typed `reflexe fix` in a terminal.
-- A replay, by `reflexe prove` or `reflexe night`, that reaches the network or a file outside its copy.
+- A patch turned on by Reflexe, or one written at night that runs outside the sandbox, before a person typed `reflexe fix`.
+- A replay, by `reflexe prove` or `reflexe night`, that reaches the network, or one of your files outside its copy.
 - A command, a path or a key that leaves the machine, or that another account of the machine can read. `reflexe night` sends
   masked examples: a mask that misses something counts too.
+- A pull request that makes a workflow do more than read, or that hides a private line from `scripts/guard.py`.
+
+One limit is known. `reflexe fix` wants a terminal: that stops an agent that tries, not a program that opens a terminal of its
+own. Whatever runs with your rights can write in `~/.reflexe` anyway.
 
 A false note, a missing one, an output or an exit code that changed: that is a bug, and it has
 [its form](https://github.com/Sekoya88/reflexe/issues/new/choose).
 
 ## What to write
 
-Your shell and its version, the commit (`git rev-parse HEAD`), and an invented command that shows the problem. No real session,
-path or key, even in private.
+Your shell and its version, the commit (`git rev-parse HEAD` in the folder of Reflexe, or the day you installed the plugin), and
+an invented command that shows the problem. No real session, path or key, even in private.
 
 ## What gets fixed
 

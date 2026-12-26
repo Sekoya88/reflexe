@@ -4,7 +4,7 @@ An agent starts with [AGENTS.md](AGENTS.md). This page is for the people.
 
 New here? Take a [good first issue](https://github.com/Sekoya88/reflexe/contribute), or
 [say what went wrong](https://github.com/Sekoya88/reflexe/issues/new/choose). What you send is under the
-[MIT licence](LICENSE), like the rest. The [code of conduct](CODE_OF_CONDUCT.md) holds for you and for your agent.
+[licence](LICENSE) of the project. The [code of conduct](CODE_OF_CONDUCT.md) holds for you and for your agent.
 
 ## The first hour
 
@@ -18,6 +18,9 @@ New here? Take a [good first issue](https://github.com/Sekoya88/reflexe/contribu
    git config user.email "<your GitHub noreply address>"
    scripts/check
    ```
+
+   Ubuntu forbids the sandbox by default. CI allows it with `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`. On
+   your machine, that lifts a protection for every program until the next restart.
 
 2. Write the names that must never leave your machine (employer, customers, projects), one per line, in
    `~/.reflexe/private-words.txt`. The check reads this list on your computer. It is never committed.
@@ -42,8 +45,9 @@ New here? Take a [good first issue](https://github.com/Sekoya88/reflexe/contribu
 4. **`scripts/check`.** The hook runs it before each push.
 5. **Machine review.** A model of another family reads the diff, read-only, in at most two rounds. No model at hand? Say so in
    the pull request: the owner runs it and fills in the line.
-6. **Pull request.** Two checks run: `tests` and `rules`. `rules` uses the version of `main`, not yours. From a fork, both wait
-   until the owner starts them.
+6. **Pull request.** Two checks are required: `tests`, and `rules`, which judges with the `scripts/guard.py` of `main`, not with
+   yours. A change of the layer also starts `lab`, which blocks nothing. From a fork, they wait until the owner has read what
+   you change in `.github/workflows/` and starts them.
 7. **The other person approves.** They read the approach, the proof and `Not verified`, then the code.
 8. **Squash.** The title of the pull request becomes the commit.
 

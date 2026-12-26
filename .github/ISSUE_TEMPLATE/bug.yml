@@ -17,7 +17,9 @@ body:
     id: doctor
     attributes:
       label: What "reflexe doctor" prints
-      description: Read it before you paste it, it can name a folder of your machine.
+      description: >-
+        Everybody reads this page. Replace the names of your folders. Remove each line "written at night" and the line above it,
+        they can quote a command of yours.
       render: text
     validations:
       required: true
@@ -32,6 +34,6 @@ body:
     id: commit
     attributes:
       label: Commit of Reflexe
-      description: What `git rev-parse --short HEAD` prints. For the plugin, the day you installed it.
+      description: What `git rev-parse --short HEAD` prints in the folder of Reflexe. For the plugin, the day you installed it.
     validations:
       required: true
