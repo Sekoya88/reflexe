@@ -64,8 +64,8 @@ END {
       for (j = position + 1; j <= size && (d = substr(text, j, 1)) != c; j++) if (d == "\\" && c != "'") j++
       member = member substr(text, position, j - position + 1); position = j
     }
-    else if (two == "<<" && match(substr(text, position, 80), /^<<-?[ \t]*['"]?[A-Za-z_][A-Za-z_0-9]*/)) {
-      heredoc = substr(text, position, RLENGTH); position += RLENGTH - 1; sub(/^<<-?[ \t]*['"]?/, "", heredoc)
+    else if (two == "<<" && match(substr(text, position, 80), /^<<-?[ \t]*[\\'"]?[A-Za-z_][A-Za-z_0-9]*['"]?/)) {
+      heredoc = substr(text, position, RLENGTH); position += RLENGTH - 1; gsub(/^<<-?[ \t]*|[\\'"]/, "", heredoc)
     }
     else if (c == "#" && before ~ /^[ \t\n;]?$/) { while (position < size && substr(text, position + 1, 1) != "\n") position++ }
     else if ((c == "(" || c == "{") && (depth || member !~ /^[ \t]*$/)) { depth++; member = member c }
