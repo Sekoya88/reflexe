@@ -1,10 +1,13 @@
 """python3 tests/test_live.py: how lab/live.py reads the answer of a real model, and its table. No Docker, no model."""
 import fcntl
+import http.client
+import http.server
 import json
 import socket
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,8 +52,46 @@ def test_bounded():
     most = live.REPLY_TOKENS_MAX
     assert live.bounded("chat", {"model": "lab", "reasoning_effort": "high", "max_completion_tokens": 9999}) == {
         "model": live.MODEL, "reasoning_effort": "none", "max_tokens": most, "max_completion_tokens": most}
-    assert live.bounded("responses", {"model": "lab", "reasoning": {"effort": "high", "summary": "auto"}}) == {
-        "model": live.MODEL, "reasoning": {"effort": "none"}, "max_output_tokens": most}
+    bash = {"type": "function", "name": "bash"}
+    assert live.bounded("responses", {"model": "lab", "reasoning": {"effort": "high"}, "tools": [bash, {"type": "web_search"}]}) == {
+        "model": live.MODEL, "reasoning": {"effort": "none"}, "max_output_tokens": most, "tools": [bash]}
+
+
+def test_relay():
+    """An agent gets the answers of one model through it, and nothing else of the server: not a download, not another model."""
+    asked = []
+    http.server.BaseHTTPRequestHandler.log_message = lambda *_: None
+
+    class Ollama(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            asked.append((self.path, self.rfile.read(int(self.headers.get("Content-Length", 0)))))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"said")
+
+        do_GET = do_DELETE = do_POST
+
+    def serve(handler):
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server
+    door = serve(live.Relay)
+    door.target = serve(Ollama).server_address
+
+    def ask(method, path, body=b"{}"):
+        connection = http.client.HTTPConnection(*door.server_address, timeout=SECONDS_MAX)
+        connection.request(method, path, body, {"Host": "localhost"})
+        answer = connection.getresponse()
+        return answer.status, answer.read()
+    chat = "/v1/chat/completions"
+    for method, path in (("POST", "/api/pull"), ("POST", "/api/create"), ("POST", "/api/chat"), ("GET", "/api/tags"), ("DELETE", "/api/delete"),
+                         ("GET", chat), ("POST", "/api/version"), ("POST", f"/api/pull?{chat}"), ("POST", f"/api/pull#{chat}"),
+                         ("POST", f"{chat}/../../../api/pull"), ("POST", f"http://localhost/api/pull?{chat}")):
+        assert ask(method, path)[0] in (403, 501) and asked == [], (method, path, asked)
+    assert ask("GET", "/api/version") == (200, b"said")
+    assert ask("POST", chat, b'{"model": "somebody/else"}') == (200, b"said")
+    (version, _), (path, body) = asked
+    assert (version, path, json.loads(body)["model"]) == ("/api/version", chat, live.MODEL), asked
 
 
 def test_judge():
@@ -142,6 +183,7 @@ if __name__ == "__main__":
     test_answer()
     test_reply()
     test_bounded()
+    test_relay()
     test_judge()
     test_table()
     test_jobs()
