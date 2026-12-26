@@ -84,7 +84,7 @@ def traces(scope):
                 # The value stays out of the log: CI logs are public.
                 found.append(f"{path}:{text.count(chr(10), 0, hit.start()) + 1}: {name}")
     if scope:
-        for sha, *mails in (row.split("\t") for row in git("log", "--format=%h%x09%ae%x09%ce", scope).decode().splitlines()):
+        for sha, *mails in (row.split("\t") for row in git("log", "--format=%h%x09%ae%x09%ce", scope).decode().split("\n")[:-1]):
             if not all(map(NOREPLY.fullmatch, mails)):
                 found.append(f"commit {sha}: written with a real email, use your GitHub noreply address")
     if scope == "--all":

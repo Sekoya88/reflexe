@@ -92,6 +92,7 @@ def test_history():
         (dict(committer=work), 1),
         (dict(committer="x" + github), 1),
         (dict(mail=f"{work} {ME}"), 1),
+        (dict(mail=f"{ME}\u2028{work}"), 1),
         (dict(committer=github), 0),
     ):
         with tempfile.TemporaryDirectory() as d:
