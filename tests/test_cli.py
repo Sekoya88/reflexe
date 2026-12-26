@@ -155,6 +155,9 @@ def test_a_version_that_nobody_has_seen():
             script(tools / name, f'#!/bin/sh\necho x >"$HOME/written"\n[ "$*" = --version ] && [ -z "${{SECRET-}}" ] || exit 1\n{body.replace("PID", f"{folder}/pid")}\n')
             table += f"{name}\t{name}\treflexe run -- {name}\t{evidence}\n"
         (copy / "harnesses.tsv").write_text(table)
+        # macOS may hold a new program for 8 seconds, the first time only. doctor waits 5, and a real agent has run before.
+        for first in [subprocess.Popen([tools / name], env={**env, "HOME": folder}) for name in agents]:
+            assert first.wait(SECONDS_MAX) == 1
         start = time.monotonic()
         code, text = in_terminal({**env, "SECRET": "x"}, "doctor", program=str(copy / "bin/reflexe"))
         assert code == 0 and time.monotonic() - start < 10, (time.monotonic() - start, text)
