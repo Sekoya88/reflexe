@@ -170,8 +170,8 @@ finds for `--version`, all at once, and compares the number, part by part, with 
 running`, or that the version is `unknown`, and asks for the canary each time it is not `seen`. A version that is not listed and sits
 between two listed ones counts as older.
 
-Each program runs with an empty temporary home, only `PATH` and `HOME`, no input and no terminal. It has 5 seconds, 4096
-bytes of its standard output are read without waiting for the rest, and its process group is killed. If it fails, prints no dotted number or does not
+Each program runs with an empty temporary home, only `PATH` and `HOME`, no input and no terminal. It has 5 seconds
+to end or to print 4096 bytes, the rest is not read, and its process group is killed. If it fails, prints no dotted number or does not
 answer, the version is `unknown`, and `doctor` goes on. Whether an agent reaches the network to answer is not checked.
 
 Needs: `sh`, `awk`, and zsh or bash. The full output and the versions need `perl`, which macOS, Debian and Ubuntu have. `audit`,
