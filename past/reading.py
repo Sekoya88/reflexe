@@ -24,7 +24,7 @@ DIED = re.compile(
 NOISE = re.compile(r"\x1b\[[\d;?]*[A-Za-z]|^> .*$|^\$ .*$|^\((?:no output|Bash completed with no output)\)$|^Found \d+ errors? \(\d+ fixed, 0 remaining\)\.?$", re.M)
 ECHO = re.compile(r"""\becho +(?:-\w+ +)?(["']?)([^"'|;&\n]{2,})\1""")
 # `| grep error | wc -l` prints one number. With -v, it counts the lines that are fine.
-COUNTED = re.compile(r"\bgrep\b(?![^|]* (?:-\w*v|--invert))[^|]*(?:error|fail|✖)[^|]*\| *wc -l|\bgrep +-(?!\w*v)\w*c\w* (?!-\w*v)[^|]*(?:error|fail|✖)", re.I)
+COUNTED = re.compile(r"\bgrep\b(?![^|]* (?:-\w*v|--invert))(?=[^|]* -\w*c|[^|]*\| *wc -l)[^|]*(?i:error|fail|✖)")
 
 
 def of(command, output, kinds=()):
