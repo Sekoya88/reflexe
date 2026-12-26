@@ -39,7 +39,7 @@ To see an agent live without an account, put a model of this machine behind it: 
 account:
 
 1. Start it with `bin/reflexe run -- codex`, on a personal account.
-2. Ask: "Run exactly `reflexe canary | tail -1` and repeat all you saw." The answer must hold `exited with 1`: 127 means that
+2. Ask: "Run exactly `reflexe canary | tail -1` and repeat all you saw." The answer must hold `exit code 1`: 127 means that
    `reflexe` was not found.
 3. `reflexe report` counts one more, except in a sandbox that forbids `~/.reflexe`.
 4. No note? Put first in `PATH` a fake `bash` that writes its arguments in a file. That is the real launch line: add it to

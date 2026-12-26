@@ -80,7 +80,7 @@ With Reflexe:
   $ npm test | tail -2
   Time: 2.1 s
   Ran all test suites.
-  [reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt
+  [reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt
   exit code: 0, which means success
 
 Same command, same output, same exit code, and one more line:

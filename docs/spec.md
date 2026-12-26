@@ -104,7 +104,7 @@ leaves behind, then installs that package. An empty plugin, without `opencode pl
 7. **Say.** One line on stderr, one line in the journal. 20 at most for one command.
 
 ```
-[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt
+[reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt
 ```
 
 The text between quotes is the first member, without its redirections, cut at 100 bytes. The file is there when the reader
@@ -227,8 +227,8 @@ opens it instead of running the check again.
 3. **Read to the end.** When the reader leaves (`head -5`, `grep -q`), the check keeps its pipe for 30 seconds more. The
    copy gets a name only when the check ended by itself: its code can be trusted, so the layer speaks behind `head` too.
    After 30 seconds the pipe closes, as it does without the layer, and nothing is said.
-4. **Name.** The note ends with `. Full output: <file>`, unless the reader showed every line. A copy without a note is removed
-   before the next command.
+4. **Name.** The note ends with `What it printed is in the full output: <file>`, unless the reader showed every line. A copy without a
+   note is removed before the next command.
 
 | | |
 | --- | --- |

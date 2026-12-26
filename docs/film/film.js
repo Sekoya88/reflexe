@@ -58,9 +58,9 @@ const PILE=.25,PF=6,GAP=2.5,piles=lost.map((f,k)=>{
 
 /* the line that the agent reads, five pixels wide, nine high, two cubes thick, made of the checks that `tail` hid */
 const FONT={n:'0,0,22,25,17,17,17,0,0',p:'0,0,30,17,17,17,30,16,16',m:'0,0,26,21,21,21,21,0,0',t:'8,8,30,8,8,9,6,0,0',
- e:'0,0,14,17,31,16,15,0,0',s:'0,0,15,16,14,1,30,0,0',x:'0,0,17,10,4,10,17,0,0',i:'4,0,12,4,4,4,14,0,0',d:'1,1,13,19,17,17,15,0,0',
- w:'0,0,17,17,21,21,10,0,0',h:'16,16,22,25,17,17,17,0,0',1:'4,12,4,4,4,4,14,0,0','"':'10,10,0,0,0,0,0,0,0'};
-const PIXEL=1.9,LINE='"npm test" exited with 1',START=11,pixels=[],END=LINE.length*6;
+ e:'0,0,14,17,31,16,15,0,0',s:'0,0,15,16,14,1,30,0,0',i:'4,0,12,4,4,4,14,0,0',d:'1,1,13,19,17,17,15,0,0',
+ f:'6,8,30,8,8,8,8,0,0',a:'0,0,14,1,15,17,15,0,0',l:'12,4,4,4,4,4,14,0,0','"':'10,10,0,0,0,0,0,0,0'};
+const PIXEL=1.9,LINE='"npm test" failed',START=11,pixels=[],END=LINE.length*6;
 [...LINE].forEach((ch,k)=>FONT[ch]?.split(',').forEach((bits,row)=>{for(let c=0;c<5;c++)if(bits>>(4-c)&1)pixels.push([k*6+c,row,2])}));
 for(let c=0;c<5;c++)for(let row=-1;row<9;row++)pixels.push([END+c+.4,row,3]);
 pixels.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);

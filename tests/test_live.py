@@ -17,7 +17,7 @@ import run  # noqa: E402
 
 SECONDS_MAX = 60
 SEEN = "retries twice (0.03ms)\nfail 0\n"
-NOTE = SEEN + '[reflexe] hidden failure: "npm test --workspaces" exited with 1, the pipe returned 0 (exit codes: 1 0)'
+NOTE = SEEN + '[reflexe] hidden failure: "npm test --workspaces" failed with exit code 1, and the pipe hid it'
 
 
 def serve(handler):

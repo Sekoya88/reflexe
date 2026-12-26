@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from test_layer import NOTE, Machine  # noqa: E402
 
 FAILING = "pytest -q 2>&1 | tail -1"
-ONE_NOTE = ['"pytest -q" exited with 1, the pipe returned 0 (exit codes: 1 0)']
+ONE_NOTE = ['"pytest -q" failed with exit code 1, and the pipe hid it']
 # Prints the command and the variables that the agent would give to its shell.
 CALL = {
     "pi": """
@@ -48,15 +48,15 @@ def notes(done):
 def test_doors(agent, shell, machine):
     where = f"{agent}, {shell}"
     done = run(machine, agent, shell, FAILING)
-    assert notes(done) == ONE_NOTE and b"Full output: " in done[2] and done[:2] == (0, b"end\n"), (where, done)
+    assert notes(done) == ONE_NOTE and b"full output: " in done[2] and done[:2] == (0, b"end\n"), (where, done)
     assert run(machine, agent, shell, FAILING, CODE="0") == (0, b"end\n", b""), where
     # Nothing else of this machine, and a clone in a folder of PATH: a folder is not the command.
     (machine.folder / "clones/reflexe").mkdir(parents=True, exist_ok=True)
     path = f"{machine.folder}/clones:{Path(shutil.which('node')).parent}:/usr/bin:/bin"
     done = run(machine, agent, shell, "reflexe canary | tail -1", PATH=path)
-    assert notes(done)[0].startswith('"reflexe canary" exited with 1,'), (where, "the agent can run the canary", done)
+    assert notes(done)[0].startswith('"reflexe canary" failed with exit code 1,'), (where, "the agent can run the canary", done)
     done = run(machine, agent, shell, FAILING, layer=True)
-    assert notes(done) == ONE_NOTE and b"Full output: " in done[2], (where, "installed, and started with reflexe run", done)
+    assert notes(done) == ONE_NOTE and b"full output: " in done[2], (where, "installed, and started with reflexe run", done)
 
     (machine.folder / "own").mkdir(exist_ok=True)
     for name in ("own/.zshenv", "own/bash"):
@@ -89,7 +89,7 @@ def test_doors_stay_out(machine):
     # A person who already had the line of the setting shellCommandPrefix.
     changed, _ = through(machine, "pi", "bash", FAILING)
     done = machine.run(["bash", "-c", f". \"{machine.root}/shell/load\"\n{changed}"], layer=False)
-    assert notes(done) == ONE_NOTE and b"Full output: " in done[2], done
+    assert notes(done) == ONE_NOTE and b"full output: " in done[2], done
     shutil.rmtree(machine.root / "shell")
     for agent in CALL:
         for shell in ("bash", "zsh"):

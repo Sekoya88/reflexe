@@ -17,7 +17,7 @@ from pathlib import Path
 from shlex import quote
 
 ROOT = Path(__file__).resolve().parent.parent
-NOTE = re.compile(rb"\[reflexe\] hidden failure: (.*?)(?:\. Full output: (.*))?\n")
+NOTE = re.compile(rb"\[reflexe\] hidden failure: (.*?)(?:\. What it printed is in the full output: (.*))?\n")
 SIGNATURE = re.compile(rb"(?m)^(\S*/bash|environment): ((eval: )?)line \d+: ")
 SECONDS_MAX = 60  # A laptop with a load of 50 needs more than 20.
 results = []
@@ -215,7 +215,7 @@ def test_launch_lines(shell, machine):
     for harness, line in launch_lines(shell, machine).items():
         native, layered = machine.run(line(failing), layer=False), machine.run(line(failing))
         notes = [note.decode() for note, _ in NOTE.findall(layered[2])]
-        check(f"{shell}, {harness}: one note", notes == ['"pytest -q" exited with 1, the pipe returned 0 (exit codes: 1 0)'], layered)
+        check(f"{shell}, {harness}: one note", notes == ['"pytest -q" failed with exit code 1, and the pipe hid it'], layered)
         check(f"{shell}, {harness}: same output and code", native[:2] == layered[:2] and native[2] == NOTE.sub(b"", layered[2]), (native, layered))
         check(f"{shell}, {harness}: silent when healthy", machine.notes(line(failing), CODE="0") == [])
         ask = "echo ${ZDOTDIR-none} ${BASH_ENV-none} ${REFLEXE_USER_ZDOTDIR-none}"
@@ -235,7 +235,7 @@ def test_load(shell, machine):
     for route, text in (("plugin", f"{load} true && eval {quote(failing)} < /dev/null"), ("prefix", load + failing)):
         done = machine.run([shell, "-c", text], layer=False, REFLEXE_HOME=str(home))
         notes = [note.decode() for note, _ in NOTE.findall(done[2])]
-        check(f"{shell}, {route}: one note", notes == ['"pytest -q" exited with 1, the pipe returned 0 (exit codes: 1 0)'], done)
+        check(f"{shell}, {route}: one note", notes == ['"pytest -q" failed with exit code 1, and the pipe hid it'], done)
         check(f"{shell}, {route}: same output and code", done[:2] == (0, b"end\n"), done)
         healthy = machine.run([shell, "-c", text], layer=False, REFLEXE_HOME=str(home), CODE="0")
         check(f"{shell}, {route}: silent when healthy", healthy == (0, b"end\n", b""), healthy)
@@ -253,7 +253,7 @@ def test_speaks(shell, machine):
                 continue  # bash 3.2 does not know |&
             notes = machine.notes(lines[harness](command))
             wanted = [] if named is None else [f'"{named}"']
-            check(f"{shell}, {harness}: {command!r}", [note.split(" exited")[0] for note in notes] == wanted, notes)
+            check(f"{shell}, {harness}: {command!r}", [note.split(" failed with")[0] for note in notes] == wanted, notes)
         for command in HEALTHY:
             notes = machine.notes(lines[harness](command), CODE="0")
             check(f"{shell}, {harness}: healthy, {command!r}", notes == [], notes)
@@ -402,7 +402,7 @@ def test_kept_limits(shell, machine):
     check(f"{shell}: in a list, each note has its own copy", texts == ["pytest", "npm"], texts)
     machine.tool("mypy", "echo 1; echo 2; exec >&-; sleep 0.2; exit 5")
     notes = machine.notes([shell, "-c", "mypy | tail -1 && echo next"])
-    check(f"{shell}: a check that ends after its output", notes == ['"mypy" exited with 5, the pipe returned 0 (exit codes: 5 0)'], notes)
+    check(f"{shell}: a check that ends after its output", notes == ['"mypy" failed with exit code 5, and the pipe hid it'], notes)
     # A reader that has left gives the check 30 seconds, not one more.
     machine.tool("vitest", "trap 'echo stopped >&2; exit 1' PIPE\nwhile :; do echo x; sleep 0.05; done")
     started = time.monotonic()
@@ -419,10 +419,10 @@ def test_kept_limits(shell, machine):
             Path(blocked).mkdir()
             Path(blocked, machine.kept.name).symlink_to(machine.kept)
         done = machine.run([shell, "-c", "pytest | tail -1; pytest | head -1"], TMPDIR=blocked)
-        check(f"{shell}: no copy in {blocked}", done[:2] == (0, b"end\npytest: 1 failed\n") and b"Full output" not in done[2], done)
+        check(f"{shell}: no copy in {blocked}", done[:2] == (0, b"end\npytest: 1 failed\n") and b"full output" not in done[2], done)
     machine.tool("perl", "exit 9")
     done = machine.run([shell, "-c", "pytest | tail -1"], TMPDIR=str(machine.home))
-    check(f"{shell}: no copy with a broken perl", done[:2] == (0, b"end\n") and b"Full output" not in done[2], done)
+    check(f"{shell}: no copy with a broken perl", done[:2] == (0, b"end\n") and b"full output" not in done[2], done)
 
 
 def test_gate(shell, machine):
