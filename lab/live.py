@@ -129,13 +129,14 @@ def pass_on(self, host, port, body=None):
 
 def forward(self):
     """In the place of the fake model: the request goes to the real one, and what was said is printed."""
-    body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+    body = json.loads(self.rfile.read(int(self.headers["Content-Length"])) or "{}")
     protocol = next((name for end, name in self.routes if self.path.endswith(end)), None)
+    if protocol is None:  # Telemetry: the relay would refuse it, and the agent may stop for that.
+        return self.send(b"{}")
     status, said = pass_on(self, "relay", RELAY_PORT, body)
-    if protocol:
-        results = [text for text, _ in model.read_results(protocol, body)]
-        text, called = reply(protocol, said)
-        print(json.dumps({"results": results, "text": text, "called": called, "status": status}), file=self.server.out, flush=True)
+    results = [text for text, _ in model.read_results(protocol, body)]
+    text, called = reply(protocol, said)
+    print(json.dumps({"results": results, "text": text, "called": called, "status": status}), file=self.server.out, flush=True)
 
 
 def inside(seconds, suite, *command):
