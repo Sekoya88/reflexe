@@ -44,9 +44,9 @@ after the check.
 - Of the 1,291 lost codes whose recorded result is known, 1,266 came back as 0.
 - Of the 1,256 pipes: 91 % have one reader, `tail` comes first (761), then `grep` (311) and `head` (141). 22 % of the
   readers stop early. 82 pipes are followed by `&&`: the next command runs on a wrong result.
-- The awk judge of the layer recognizes 1,242 of these 1,256 pipes (98.9 %). By reading alone it would watch 954 (76 %): the
-  other readers can leave before the end, or are not on its list. With a copy of the output it watches 1,168 (93 %), and keeps
-  the whole output of 1,110 (88 %).
+- The awk judge of the layer recognizes 1,254 of these 1,256 pipes. By reading alone it would watch 963 (77 %): the other readers
+  can leave before the end, or are not on its list. With a copy of the output it watches 1,178 (94 %), and keeps the whole output
+  of 1,114 (89 %). With `gate`, 827 (66 %) return the code of the check: in the others, a healthy check could turn red.
 - A check behind a bracket or a loop, as in `(cd web && npm test) | tail`, is not in these counts. There is one in all calls.
 
 By agent, share of checks that lose their code. Cursor has 3 checks only.

@@ -8,13 +8,14 @@ column is written first, and it fails.
 
 | Part | Files | Lines | Held by |
 | --- | --- | --- | --- |
-| The layer | `shell/` | 462 | `tests/test_layer.py`, 1,776 checks on macOS and 1,778 on Debian |
+| The layer | `shell/` | 500 | `tests/test_layer.py`, 1,992 checks on macOS |
 | Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
-| The command and the plugin | `bin/reflexe`, `hooks/` | 148 | `tests/test_cli.py` |
-| Audit and proof | `past/` | 640 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
-| The real results | `past/relabel.py`, `verdict.py`, `reading.py` | 245 | `tests/test_relabel.py`: 23 commands with their exit code, 24 outputs as real tools write them |
+| The command and the plugin | `bin/reflexe`, `hooks/` | 150 | `tests/test_cli.py` |
+| Audit and proof | `past/` | 636 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
+| The real results | `past/relabel.py`, `verdict.py`, `reading.py` | 245 | `tests/test_relabel.py`: 25 commands with their exit code, 24 outputs as real tools write them |
 | The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
 | The lab | `lab/` | 341 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
+| The benchmark and the charts | `scripts/bench.py`, `charts.py` | 275 | `tests/test_bench.py`. `scripts/check` fails when a chart is older than its numbers |
 
 Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: another agent with a real model,
 and a review by a person or by a model of another family.
