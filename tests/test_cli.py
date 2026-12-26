@@ -67,6 +67,7 @@ def test_doctor_then_fix():
         env = machine(folder)
         code, text = reflexe(env, "doctor")
         assert code == 0 and text.count("works") == 2, text
+        assert reflexe(env, "report") == (0, "nothing caught yet\n"), "the canary of doctor is not a catch"
         assert "PRESENT, fixed by: reflexe fix python" in row(text, "python", "bash"), text
         assert "PRESENT, fixed by: reflexe fix zsh-glob" in row(text, "zsh-glob", "zsh"), text
         assert "claude plugin install reflexe@sekoya88" in text and "codex" not in text, text
@@ -275,12 +276,13 @@ def test_audit():
         code, text = reflexe(env, "audit", "--days", "2")
         assert code == 0, text
         for expected in ("6 commands in 2 Claude Code session files of the last 2 days, 5 checks", "2 checks (40 %)",
-                         "2 of them came back as a success, 2 with a failure", "the layer announced 1 of these 2 failures",
+                         "2 of the 2 commands that hold them came back as a success, 2 with a failure", "the layer announced 1 of these 2 failures",
                          "1 more went to head", "You need the layer"):
             assert expected in text, (expected, text)
         for path in project.iterdir():
-            path.write_text("\n".join(session([("pytest | tail -3", "2 failed", False)])))
-        assert "the layer announced 0 of these 1 failures" in reflexe(env, "audit")[1]
+            path.write_text("\n".join(session([("mypy . | tail -3; pytest | tail -3", "2 failed", False)])))
+        text = reflexe(env, "audit")[1]
+        assert "2 checks (100 %)" in text and "the layer announced 0 of these 1 failures" in text, ("one command, two checks", text)
 
 
 if __name__ == "__main__":
