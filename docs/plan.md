@@ -14,7 +14,7 @@ column is written first, and it fails.
 | Audit and proof | `past/` | 636 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
 | The real results | `past/relabel.py`, `verdict.py`, `reading.py` | 245 | `tests/test_relabel.py`: 25 commands with their exit code, 24 outputs as real tools write them |
 | The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
-| The lab | `lab/` | 341 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
+| The lab | `lab/` | 402 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
 | The benchmark and the charts | `scripts/bench.py`, `charts.py` | 275 | `tests/test_bench.py`. `scripts/check` fails when a chart is older than its numbers |
 
 Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: another agent with a real model,
@@ -28,7 +28,7 @@ The repository is public since 25 December 2026: `python3 scripts/guard.py trace
 | --- | --- | --- | --- |
 | 1. Checks on GitHub | `.github/` | a pull request that breaks one promise | done: [pull request 19](https://github.com/Sekoya88/reflexe/pull/19) is red on macOS and on Ubuntu, and cannot be merged |
 | 2. Four agents with a real model | `harnesses.tsv` | the canary, in a real session | the answer quotes the note, the row says `live` and the version |
-| 3. Agents change | `.github/`, `lab/Dockerfile` | the lab with the last versions, once a week | a red run names the agent whose launch line changed |
+| 3. Agents change | `.github/`, `lab/Dockerfile` | the lab with the last versions, once a week | done: a red run names the agent that lost the note, a warning shows a launch line that changed |
 | 4. A version that nobody has seen | `bin/reflexe`, `harnesses.tsv` | a fake agent that says 99.0 | done: `doctor` says which version was seen, and asks for the canary |
 | 5. Version 0.1.0 | `plugin.json`, `README.md` | an install from GitHub in an empty home | the tag, and `claude plugin validate .` |
 

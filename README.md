@@ -69,6 +69,7 @@ that you do not need Reflexe.
 </picture></p>
 
 Ten real agents in a container without network, in front of a fake model: [the lab](lab/run.py) reads what this model receives.
+Once a week, GitHub runs it with [the last version of each agent](.github/workflows/lab.yml).
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/rerun-dark.svg">
