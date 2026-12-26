@@ -22,7 +22,7 @@ PRIVATE = {
     "key": r"\b(?:sk-(?:ant-|proj-)?|gh[pousr]_|github_pat_|xox[abp]-|AKIA)[\w-]{16,}|BEGIN [A-Z ]*PRIVATE KEY",
 }
 # What GitHub gives to a person who hides their address, and what its own merge button writes.
-NOREPLY = re.compile(r".+@users\.noreply\.github\.com|noreply@github\.com")
+NOREPLY = re.compile(r"[^\s@]+@users\.noreply\.github\.com|noreply@github\.com")
 FAMILIES = {"anthropic": "claude|opus|sonnet|fable", "openai": "gpt|codex", "google": "gemini", "xai": "grok", "human": "human"}
 TITLE = re.compile(r"(feat|fix|docs|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: \S.*")
 SECTIONS = ("Problem", "Why now", "Approach", "Proof", "Not verified")

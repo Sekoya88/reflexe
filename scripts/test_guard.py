@@ -91,6 +91,7 @@ def test_history():
         (dict(mail="me@not" + "noreply.github.com"), 1),
         (dict(committer=work), 1),
         (dict(committer="x" + github), 1),
+        (dict(mail=f"{work} {ME}"), 1),
         (dict(committer=github), 0),
     ):
         with tempfile.TemporaryDirectory() as d:
