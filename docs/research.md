@@ -277,3 +277,57 @@ told. In 11 of the 13 the check never started, or died before its summary: `tsc:
 13 became one more rule, `DIED` in `past/reading.py`. On the kept codes of the other people it turns 3 silences into "failed", all
 right. On the 360 it finds 128 of the 136 failures (94 %) and adds no mistake, but their misses had been read before it was written.
 The model stays outside: Reflexe calls none.
+
+## 9. The same trap in the workflows of GitHub
+
+Without `shell: bash`, GitHub starts a `run:` step with
+[`bash -e`, without `pipefail`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsshell). So
+`npm test | tee test.log` is green when the tests fail. A command that reads the workflows was planned, `reflexe ci`, with a rule: under
+1 % of the repositories that run a check, nothing is built. Counted on 2026-12-26: **0.5 %. Nothing was built.**
+
+**The draw.** 12 languages, 4 bands of stars (10 to 49, 50 to 199, 200 to 999, 1,000 and more), about 75 repositories in each of the 48
+cells. In a cell, days of creation between 2012 and 2026 are drawn, and 10 repositories at most are taken at random around each. No
+fork, no archive, a push in 2026. No search looked for a pipe. The shares hold for this draw: each language and each band weighs the
+same, which is not true on GitHub. The workflows are those of the default branch, read with PyYAML, and `shell/check.awk` judged each step.
+
+| | Repositories | Steps |
+| --- | --- | --- |
+| Drawn | 3,770 | |
+| With a workflow, 10,056 files | 2,571 | |
+| With a `run:` step | 2,441 | 48,261 |
+| That run a check of `shell/checks.tsv` | 1,835 | 10,123 |
+| With a check that opens a pipe | 93 | 260 |
+| Without `pipefail`, `PIPESTATUS` or another shell: the alarms | 29 | 48 |
+| **A failure is really hidden, once each alarm is read** | **9** | **15** |
+
+- 9 of 1,835 is 0.49 %, with an interval of 0.26 to 0.93 %.
+- 91 % of the steps with a check name no shell, so the trap is open nearly everywhere. But only 2.6 % of them open a pipe, against a
+  third of the checks of the agents in section 1. In 209 of these 260 steps the author wrote `pipefail`, `PIPESTATUS` or `shell: bash`.
+- 6 of the 9 are Swift projects, out of 147 that run a check. In 4 of them `xcodebuild` goes to `xcpretty` or `xcbeautify`, whose own pages ask for
+  `pipefail`.
+- 15 right alarms out of 48 is 31 %. With only the readers that the layer trusts, 9 of 32. Such a command would be wrong two times out of three.
+
+| Why the other 33 alarms are wrong | Steps |
+| --- | --- |
+| A question, not a check: `xcodebuild -version`, `tox -l`, a list of the tests | 10 |
+| `continue-on-error` on the step or on the job | 7 |
+| A report: benchmarks, tests that are expected to fail | 7 |
+| The script reads the log after, and fails | 4 |
+| The step only prints details after a failure | 2 |
+| The reader returns the failure itself: `gotestfmt`, `reviewdog` | 2 |
+| `\|\| true` | 1 |
+
+**What the free tools say** of `npm test | tee test.log` in the default shell, tried on an invented workflow:
+
+| Tool | Answer |
+| --- | --- |
+| actionlint 1.7.12 with shellcheck 0.12.0 | nothing |
+| The same, with the optional rule `check-extra-masked-returns` of shellcheck | nothing. With `shell: sh` on the step, it speaks: SC2312. actionlint [gives shellcheck `set -eo pipefail`](https://github.com/rhysd/actionlint/blob/main/rule_shellcheck.go) for the default shell too, which GitHub does not |
+| zizmor 1.33.1, `--persona auditor` | nothing about the pipe |
+| ghalint | not run. None of its listed policies is about it |
+
+What helps today is one line at the top of a workflow: `defaults: { run: { shell: bash } }`.
+
+Not known: a check that lives in a script or in a composite action, a check that the list does not name (about 7 more
+repositories pipe a test program of their own, not read further), and whether one of the 15 steps ever hid a real failure: no run was
+read. One model read the alarms, once. No person read them again.
