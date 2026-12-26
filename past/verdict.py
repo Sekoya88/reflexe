@@ -16,7 +16,7 @@ BRANCH = re.compile(r"(?:then|do|else|elif|if|while|until|for|case|select|functi
 # With one of these words, the silence of the layer can have another cause than a success.
 HIDES = re.compile(r"\$\(|`|[<>]\(|\(\)|\bset -|\b(?:trap|source|function|PIPESTATUS|LINENO)\b")
 BACKGROUND = re.compile(r"\A(?:Command|Not started)\b[^\n]*\bbackground")
-PIPEFAIL = re.compile(r"(?:set -\w*o|setopt) pipefail\b")
+PIPEFAIL = re.compile(r"(?:\w+=\S* )*(?:set -\w*o|setopt) pipefail\b")
 NOTE = re.compile(r"^\[reflexe\] hidden failure: (\".*\") exited with \d+, the pipe", re.M)
 
 

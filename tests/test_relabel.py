@@ -31,7 +31,7 @@ def test_the_exit_code():
     for command, state in (
             ("npm test", PASSED), ("cd web && npm test", PASSED), ("(cd web && npm test)", PASSED), ("ls; npm test 2>&1", PASSED),
             ("npm test && echo ok", PASSED), ("npm test >out.log 2>&1", PASSED), ("npm test\n", PASSED), ("npm test # | tail", PASSED),
-            ("set -euo pipefail\nnpm test | tail -3", PASSED), ("echo 'set -o pipefail'; npm test | tail -3", UNKNOWN), ("cat >f <<'E'\nnpm test\nE\nnpm test", PASSED),
+            ("set -euo pipefail\nnpm test | tail -3", PASSED), ("FOO=bar set -o pipefail; npm test | tail -3", PASSED), ("FOO=bar echo set -o pipefail; npm test | tail -3", UNKNOWN), ("echo 'set -o pipefail'; npm test | tail -3", UNKNOWN), ("cat >f <<'E'\nnpm test\nE\nnpm test", PASSED),
             ("npm test | tail", UNKNOWN), ("npm test; echo done", UNKNOWN), ("npm test || true", UNKNOWN), ("true || npm test", UNKNOWN),
             ("npm test &", UNKNOWN), ("(npm test) | tail", UNKNOWN), ("(npm test) || true", UNKNOWN), ("{ npm test; } | tail", UNKNOWN),
             ("(npm test;) &", UNKNOWN), ("! npm test", UNKNOWN), ("if npm test; then echo; fi", UNKNOWN), ("npm test && a || b", UNKNOWN),
@@ -67,6 +67,8 @@ def test_the_text():
             ("tsc --noEmit | head", "", PASSED), ("npm run lint | tail", "\n> shop@1.0.0 lint\n> eslint .\n", PASSED), ("npm test | tail", "", UNKNOWN),
             ("tsc | grep -c 'error TS'", "52", FAILED), ("tsc | grep 'error TS' | wc -l", "0", PASSED), ("npm test | tail -1", "0", UNKNOWN),
             ("npm test | grep -v error | wc -l", "12", UNKNOWN), ("npm test | grep -vc error", "12", UNKNOWN), ("npm run build | tail -1", "ERROR in ./src/a.js", FAILED),
+            ("npm test | grep -c -i -v error", "12", UNKNOWN), ("npm test | grep -c --invert-match error", "12", UNKNOWN),
+            ("npm test | grep -i -c error", "12", FAILED), ("npm test | grep -ci error", "0", PASSED), ("npm test | grep -C 2 error", "at line 12", UNKNOWN),
             ("npm test | tail -1 || echo FAIL", "FAILED", FAILED), ("npm test | tail -1; echo done", "done.", UNKNOWN),
             # What the agent told echo to say proves nothing.
             ("npm run build | tail -1 && echo 'Build successful'", "> shop\nBuild successful", UNKNOWN),
