@@ -45,6 +45,8 @@ def test_sessions():
         old = {"type": "function_call", "name": "shell", "call_id": "c2", "arguments": json.dumps({"command": ["bash", "-lc", "npm test | tail -1"]})}
         write(home / ".codex/sessions/2026/12/24/rollout-1.jsonl", {"type": "session_meta", "payload": {"id": "cx", "cwd": "/c"}},
               {"type": "response_item", "timestamp": stamp(60), "payload": ask},
+              # A goal set by the person is recorded as an answer that no call asked for.
+              {"type": "response_item", "payload": {"type": "function_call_output", "id": "f1", "name": "goal_objective", "output": "Repair the greeting"}},
               {"type": "response_item", "payload": {"type": "function_call_output", "call_id": "c1", "output":
                                                     f"Chunk ID: 1\nWall time: 0.1 seconds\nProcess exited with code 2\nOutput:\n{FAILS}"}},
               {"type": "event_msg", "timestamp": stamp(60), "payload": {"type": "item_completed", "item": {
