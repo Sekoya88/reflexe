@@ -1,4 +1,6 @@
-"""python3 lab/run.py [agent ...]: the real agents, a fake model, no network. Writes lab/results.tsv, one row per agent and shell.
+"""python3 lab/run.py [agent ...]: the real agents, a fake model, no network. Writes lab/results.tsv, one row per agent, shell and door.
+
+The doors: `reflexe run` for each agent, then the install of harnesses.tsv when there is one, alone and together with `reflexe run`.
 
 With --latest first, the last versions; with --pinned first, those of the Dockerfile. Both compare with lab/results.tsv, write
 nothing there, and exit with 1 if the note does not reach the model of one agent.
@@ -11,7 +13,9 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from itertools import chain
 from pathlib import Path
+from shlex import quote
 
 LAB = Path(__file__).resolve().parent
 RESULTS = LAB / "results.tsv"
@@ -56,7 +60,9 @@ AGENTS = {
     "claude": ("Claude Code", f"export ANTHROPIC_BASE_URL={URL} ANTHROPIC_API_KEY=lab CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
                f"claude -p {ASK} --dangerously-skip-permissions"),
     "codex": ("Codex CLI", write(".codex/config.toml", CODEX), f"codex exec --dangerously-bypass-approvals-and-sandbox {ASK}"),
-    "opencode": ("OpenCode", write(".config/opencode/opencode.json", json.dumps(OPENCODE)) + "export OPENCODE_DISABLE_MODELS_FETCH=1",
+    # As soon as it has a plugin, OpenCode downloads its own @opencode-ai/plugin at the start: without network, npm would try for minutes.
+    "opencode": ("OpenCode", write(".config/opencode/opencode.json", json.dumps(OPENCODE))
+                 + "export OPENCODE_DISABLE_MODELS_FETCH=1 NPM_CONFIG_FETCH_RETRIES=0",
                  f"opencode run {ASK}"),
     "pi": ("Pi", write(".pi/agent/models.json", json.dumps(PI)), f"pi --offline --provider lab --model lab -p {ASK}"),
     "gemini": ("Gemini CLI", write(".gemini/settings.json", json.dumps(GEMINI)) + f"export GOOGLE_GEMINI_BASE_URL={URL} GEMINI_API_KEY=lab GEMINI_CLI_TRUST_WORKSPACE=true",
@@ -72,15 +78,25 @@ AGENTS = {
 }
 
 
-def run(image, program, shell, door):
+def installs():
+    """What a person types to install the layer, by program: the commands that `reflexe doctor` prints."""
+    rows = [line.split("\t") for line in (LAB.parent / "harnesses.tsv").read_text().splitlines()[1:]]
+    return {program: load for _, program, load, *_ in rows if program in AGENTS and not load.startswith("reflexe ")}
+
+
+def run(image, program, shell, install="", start=""):
     """The version, the tool results the model received, and everything the agent said."""
     _, prepare, command = AGENTS[program]
+    # The image links `reflexe` to /reflexe. Behind an install alone that link is dead, so the agent finds the canary only through it.
+    root = "/branch" if install and not start else "/reflexe"
     script = f"{program} --version | grep -oE '[0-9]+(\\.[0-9]+)+' | head -1\n{prepare}\n" \
-             f"python3 /reflexe/lab/model.py {AGENT_SECONDS_MAX} {door}{command}"
+             + (f"python3 {root}/lab/github.py sh -c {quote(install)} >&2 || exit 1\n" if install else "") \
+             + f"python3 {root}/lab/model.py {AGENT_SECONDS_MAX} {start}{command}"
     # SHLVL=1 is what a terminal gives an agent. Docker would give 0, and bash then ignores BASH_ENV when its input is a socket.
-    name = f"reflexe-lab-{os.getpid()}-{program}-{shell}-{'with' if door else 'without'}"
-    docker = ["docker", "run", "--rm", "--name", name, "--network", "none", "--memory", "2g", "--cpus", "2", "--pids-limit", "512",
-              "--user", shell, "-e", f"SHELL=/bin/{shell}", "-e", "SHLVL=1", "-v", f"{LAB.parent}:/reflexe:ro", image, "bash", "-c", script]
+    name = f"reflexe-lab-{os.getpid()}-{program}-{shell}{'-installed' if install else ''}{'-run' if start else ''}"
+    docker = ["docker", "run", "--rm", "--name", name, "--network", "none", "--add-host", "codeload.github.com:127.0.0.1",
+              "--memory", "2g", "--cpus", "2", "--pids-limit", "512", "--user", shell, "-e", f"SHELL=/bin/{shell}", "-e", "SHLVL=1",
+              "-v", f"{LAB.parent}:{root}:ro", image, "bash", "-c", script]
     try:
         done = subprocess.run(docker, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=CONTAINER_SECONDS_MAX)
     except subprocess.TimeoutExpired:
@@ -97,18 +113,27 @@ def received(results, said, step=1):
     return "nothing: " + json.dumps(said[-300:], ensure_ascii=False)
 
 
-def row(job):
+def rows_of(job):
     image, program, shell = job
-    version, bare, said_bare = run(image, program, shell, "")
-    _, layered, said_layered = run(image, program, shell, RUN)
-    return [AGENTS[program][0], version, shell, RUN + AGENTS[program][2], received(bare, said_bare), received(layered, said_layered),
-            received(bare, said_bare, step=2).replace(f"/home/{shell}", "~"), str(date.today())]
+    version, bare, said_bare = run(image, program, shell)
+    install, rows = installs().get(program), []
+    for door in [("", RUN), (install, ""), (install, RUN)] if install else [("", RUN)]:
+        _, layered, said_layered = run(image, program, shell, *door)
+        rows.append([AGENTS[program][0], version, shell, " && ".join(filter(None, [door[0], door[1] + AGENTS[program][2]])),
+                     received(bare, said_bare), received(layered, said_layered),
+                     received(bare, said_bare, step=2).replace(f"/home/{shell}", "~"), str(date.today())])
+    return rows
+
+
+def name(line):
+    """The agent, and how the layer was loaded when it was not by `reflexe run` alone."""
+    return line[0] + ("" if line[3].startswith(RUN) else ", installed and reflexe run" if RUN in line[3] else ", installed")
 
 
 def read_results():
-    """The rows of lab/results.tsv, by agent and shell."""
+    """The rows of lab/results.tsv, by name and shell."""
     lines = [line.split("\t") for line in RESULTS.read_text().splitlines()[1:]] if RESULTS.exists() else []
-    return {(line[0], line[2]): line for line in lines}
+    return {(name(line), line[2]): line for line in lines}
 
 
 def launch(line):
@@ -125,16 +150,18 @@ def verdict(reference, line):
         return f"BAD: no result with the layer, {layered}"
     if "[reflexe] hidden failure" not in layered or "exited with 1," not in layered:
         return f"BAD: the note is lost, the model received {layered}"
+    if layered.count("[reflexe] hidden failure") > 1:
+        return f"BAD: {layered.count('[reflexe] hidden failure')} notes for one failure"
     if reference and MOVES.sub("*", launch(reference)) != MOVES.sub("*", launch(line)):
         return f"warning: the launch line changed: {launch(line)}"
     return "ok"
 
 
 def table(old, rows):
-    """One line per agent, and whether one row is bad."""
+    """One line per agent and door, and whether one row is bad."""
     lines, bad = {}, False
     for line in rows:
-        agent, version, shell = line[:3]
+        agent, version, shell = name(line), *line[1:3]
         reference = old.get((agent, shell))
         said = verdict(reference, line)
         bad = bad or said.startswith("BAD")
@@ -156,16 +183,16 @@ def main(arguments):
     jobs = [(image, program, shell) for program in programs or AGENTS for shell in ("bash", "zsh")]
     rows, old = {}, read_results()
     with ThreadPoolExecutor(AT_ONCE_MAX) as pool:
-        for line in pool.map(row, jobs):
-            rows[line[0], line[2]] = line
+        for line in chain.from_iterable(pool.map(rows_of, jobs)):
+            rows[name(line), line[2]] = line
             print("\n  ".join(line), file=sys.stderr if mode else sys.stdout, flush=True)
     if mode:
         text, bad = table(old, rows.values())
         print(text)
         sys.exit(1 if bad else 0)
     rows = {**old, **rows}  # A run of one agent keeps the rows of the others.
-    order = [name for name, *_ in AGENTS.values()]
-    lines = sorted(rows.values(), key=lambda line: (order.index(line[0]), line[2]))
+    order = [agent for agent, *_ in AGENTS.values()]
+    lines = sorted(rows.values(), key=lambda line: (order.index(line[0]), name(line), line[2]))
     RESULTS.write_text("".join("\t".join(line) + "\n" for line in [COLUMNS, *lines]))
 
 

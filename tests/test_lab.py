@@ -8,7 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(ROOT / "lab"))
+sys.path[:0] = [str(ROOT / "lab"), str(ROOT / "scripts")]
+import charts  # noqa: E402
 import model  # noqa: E402
 import run  # noqa: E402
 
@@ -115,8 +116,8 @@ READ = "tr '\\0' ' ' </proc/$$/cmdline; true "
 SOURCED = "/bin/bash -c source ~/.agent/snapshot-bash-{}.sh && eval '" + READ + "' && pwd >| /tmp/agent-{}-cwd"
 
 
-def line(launch="/bin/bash -c " + READ, shell="bash", version="1.0.0", bare='"canary: done"', layered=NOTE):
-    return ["Codex CLI", version, shell, "door", bare, layered, json.dumps(launch), "2026-01-01"]
+def line(launch="/bin/bash -c " + READ, shell="bash", version="1.0.0", bare='"canary: done"', layered=NOTE, door=run.RUN + "codex"):
+    return ["Codex CLI", version, shell, door, bare, layered, json.dumps(launch), "2026-01-01"]
 
 
 def test_verdict():
@@ -125,6 +126,7 @@ def test_verdict():
     assert run.verdict(line(), line(version="2.0.0")) == "ok"
     assert run.verdict(None, line()) == "ok"
     for bad, says in ((line(layered=lost), "the note is lost"), (line(layered=not_found), "the note is lost"),
+                      (line(layered=NOTE + NOTE), "2 notes"),
                       (line(version="", bare=silent, layered=silent), "does not start"),
                       (line(bare=silent, layered=silent), "no result without the layer"), (line(layered=silent), "no result with the layer"),
                       # What an agent prints is not what the model received.
@@ -162,7 +164,21 @@ def test_table():
     text, bad = run.table({}, [line(shell="bash", version="", bare="nothing: \"\"", layered="nothing: \"\"")])
     assert "Codex CLI | none | none | bash: BAD: does not start" in text and bad, text
     reference = run.read_results()
-    assert len(reference) == 2 * len(run.AGENTS) and not run.table(reference, list(reference.values()))[1]
+    assert len(reference) == 2 * len(run.AGENTS) + 4 * len(run.installs()) and not run.table(reference, list(reference.values()))[1]
+
+
+def test_doors():
+    """An agent has one line per way to load the layer, and a picture that only counts agents."""
+    assert set(run.installs()) == {"claude", "opencode", "pi"}, run.installs()
+    rows = [line(), line(door="codex install x && codex"), line(door=f"codex install x && {run.RUN}codex")]
+    names = ["Codex CLI", "Codex CLI, installed", "Codex CLI, installed and reflexe run"]
+    assert [run.name(one) for one in rows] == names
+    old = {(run.name(one), "bash"): one for one in rows}
+    text, bad = run.table(old, [rows[0], [*rows[1][:5], '"canary: done"', *rows[1][6:]], rows[2]])
+    assert [one.split(" | ")[0] for one in text.splitlines()[1:]] == names and text.count("BAD") == 1 and bad, text
+    lost = line(layered='"canary: done"', door="codex install x && codex")
+    told = charts.told(["\t".join(one) for one in [run.COLUMNS, *rows, line(shell="zsh"), lost]])
+    assert "1 of 1 with it" in told and "installed" not in told, told
 
 
 if __name__ == "__main__":
@@ -170,6 +186,7 @@ if __name__ == "__main__":
     test_verdict()
     test_launch_line()
     test_table()
+    test_doors()
     test_shell_tool()
     test_other_requests()
     print("lab: ok")
