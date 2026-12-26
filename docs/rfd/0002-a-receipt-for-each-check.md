@@ -34,8 +34,8 @@ files, for the five agents that `past/sessions.py` understands, and compared wit
 - It names the files whose date is later than the start of the check, the followed files that are gone, and says if `HEAD` moved.
 - It ends with one sentence, and with the exit code 0 only if a test ran, every check passed and no file that Git lists changed since.
 - `--markdown` prints the same for the Proof section of a pull request, with the commit and the tree.
-- `--stop` is a `Stop` hook for Claude Code, off by default. It tells the agent once that files changed since its last test. The agent
-  chooses: run it again, or say that it was not checked.
+- `--stop` is a `Stop` hook for Claude Code, off by default. It tells the agent once that files changed since its last test, or since
+  its last check when no test ran. The agent chooses: run it again, or say that it was not checked.
 
 ## What it does not
 
@@ -57,8 +57,8 @@ files, for the five agents that `past/sessions.py` understands, and compared wit
 
 [donediff](https://github.com/0xelitesystem/donediff) marks each claim of an agent as verified or stale,
 [didit](https://github.com/mokasdev/didit) ties a receipt to a Git snapshot, and
-[agent-attest](https://github.com/zhengqiuyang/agent-attest) signs one. The idea is not new. What we add is the result itself: behind a
-pipe the recorded one is wrong 19 % of the time, and a receipt made from it would certify a failure.
+[agent-attest](https://github.com/zhengqiuyang/agent-attest) signs one. The idea is not new. What we add is the result itself: of the
+checks recorded as a success, 19 % are failures, and a receipt made from the record would certify them.
 
 ## What would stop it
 

@@ -1,7 +1,9 @@
 """python3 tests/test_relabel.py: the real result of a recorded check. Every session here is invented."""
 import json
+import sqlite3
 import sys
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,7 +31,7 @@ def test_the_exit_code():
     for command, state in (
             ("npm test", PASSED), ("cd web && npm test", PASSED), ("(cd web && npm test)", PASSED), ("ls; npm test 2>&1", PASSED),
             ("npm test && echo ok", PASSED), ("npm test >out.log 2>&1", PASSED), ("npm test\n", PASSED), ("npm test # | tail", PASSED),
-            ("set -euo pipefail\nnpm test | tail -3", PASSED), ("cat >f <<'E'\nnpm test\nE\nnpm test", PASSED),
+            ("set -euo pipefail\nnpm test | tail -3", PASSED), ("echo 'set -o pipefail'; npm test | tail -3", UNKNOWN), ("cat >f <<'E'\nnpm test\nE\nnpm test", PASSED),
             ("npm test | tail", UNKNOWN), ("npm test; echo done", UNKNOWN), ("npm test || true", UNKNOWN), ("true || npm test", UNKNOWN),
             ("npm test &", UNKNOWN), ("(npm test) | tail", UNKNOWN), ("(npm test) || true", UNKNOWN), ("{ npm test; } | tail", UNKNOWN),
             ("(npm test;) &", UNKNOWN), ("! npm test", UNKNOWN), ("if npm test; then echo; fi", UNKNOWN), ("npm test && a || b", UNKNOWN),
@@ -64,6 +66,8 @@ def test_the_text():
             ("go build ./... | tail", "main.go:21:2: undefined: run", FAILED), ("cargo build | tail -1", "error: could not find `x`", FAILED),
             ("tsc --noEmit | head", "", PASSED), ("npm run lint | tail", "\n> shop@1.0.0 lint\n> eslint .\n", PASSED), ("npm test | tail", "", UNKNOWN),
             ("tsc | grep -c 'error TS'", "52", FAILED), ("tsc | grep 'error TS' | wc -l", "0", PASSED), ("npm test | tail -1", "0", UNKNOWN),
+            ("npm test | grep -v error | wc -l", "12", UNKNOWN), ("npm test | grep -vc error", "12", UNKNOWN), ("npm run build | tail -1", "ERROR in ./src/a.js", FAILED),
+            ("npm test | tail -1 || echo FAIL", "FAILED", FAILED), ("npm test | tail -1; echo done", "done.", UNKNOWN),
             # What the agent told echo to say proves nothing.
             ("npm run build | tail -1 && echo 'Build successful'", "> shop\nBuild successful", UNKNOWN),
             ("npm test | tail -1", "\x1b[32m42 passed\x1b[0m", PASSED), ("make test | tail -1", "make: *** [test] Error 1", FAILED)):
@@ -95,6 +99,27 @@ def test_the_command():
         assert "0 calls ran a check" in reflexe(env, "relabel")[1], "without a path: the sessions of this machine"
 
 
+def test_the_other_files():
+    """One document of Gemini CLI, the database of OpenCode by a relative path, and a command of Codex CLI that is still running."""
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env, home = machine(folder), Path(folder, "traces")
+        call = {"id": "g1", "name": "run_shell_command", "args": {"command": "npm test | tail -1"}, "status": "success",
+                "result": [{"functionResponse": {"response": {"output": "Output: 2 failed\nExit Code: 0"}}}]}
+        write(home / "session-1.json", {"sessionId": "ge", "messages": [{"type": "gemini", "toolCalls": [call]}]})
+        write(home / "rollout-1.jsonl", {"type": "session_meta", "payload": {"id": "cx", "cwd": "/c"}},
+              {"type": "response_item", "payload": {"type": "function_call", "name": "exec_command", "call_id": "c1", "arguments": json.dumps({"cmd": "npm test"})}},
+              {"type": "response_item", "payload": {"type": "function_call_output", "call_id": "c1", "output": "Process running with session ID 7\nOutput:\n"}})
+        with closing(sqlite3.connect(home / "opencode.db")) as base:
+            base.execute("create table session (id text, directory text)"), base.execute("insert into session values ('oc', '/o')")
+            base.execute("create table part (session_id text, time_created integer, data text)")
+            state = {"status": "completed", "input": {"command": "npm test | tail -1"}, "output": "42 passed", "metadata": {"exit": 0}}
+            base.execute("insert into part values ('oc', 1, ?)", [json.dumps({"type": "tool", "tool": "bash", "callID": "o1", "state": state})]), base.commit()
+        text = reflexe(env, "relabel", "traces", cwd=folder)[1]
+        rows = [json.loads(line) for line in text.splitlines() if line.startswith("{")]
+        assert {row["id"]: (row["agent"], row["recorded"], row["result"]) for row in rows} == {
+            "g1": ("Gemini CLI", "success", "failure"), "o1": ("OpenCode", "success", "success"), "c1": ("Codex CLI", "unknown", "unknown")}, text
+
+
 if __name__ == "__main__":
-    test_the_exit_code(), test_the_text(), test_the_command()
-    print("relabel: 3 of 3 pass")
+    test_the_exit_code(), test_the_text(), test_the_command(), test_the_other_files()
+    print("relabel: 4 of 4 pass")

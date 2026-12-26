@@ -114,7 +114,7 @@ def codex(path):
 
 
 def opencode(path, tools=SHELL_TOOLS):
-    with closing(sqlite3.connect(f"{Path(path).as_uri()}?mode=ro", uri=True)) as base:
+    with closing(sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=ro", uri=True)) as base:
         tables = {name for name, in base.execute("select name from sqlite_master")}
         if not {"session", "part"} <= tables:
             print(f"{path}: written by a version of OpenCode that is not known here, not read", file=sys.stderr)
