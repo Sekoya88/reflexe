@@ -7,6 +7,7 @@ export PYTHONDONTWRITEBYTECODE=1
 py() { uv run --quiet --no-project --python 3.9 python "$@" </dev/null; }
 
 py scripts/guard.py traces
+py scripts/charts.py --check
 uvx --quiet ruff@0.14.0 check --target-version py39 --select F,B .
 
 started=

@@ -49,7 +49,15 @@ after the check.
   the whole output of 1,110 (88 %).
 - A check behind a bracket or a loop, as in `(cd web && npm test) | tail`, is not in these counts. There is one in all calls.
 
-By agent: Claude Code 63.6 % (1,100 checks, 126 people), Pi 37.7 %, OpenCode 22.0 %, Gemini CLI 2.4 %, Codex 0.3 %.
+By agent, share of checks that lose their code. Cursor has 3 checks only.
+
+| Agent | Lost | Checks | People |
+| --- | --- | --- | --- |
+| Claude Code | 63.6 % | 1,100 | 126 |
+| Pi | 37.7 % | 1,451 | 27 |
+| OpenCode | 22.0 % | 227 | 6 |
+| Gemini CLI | 2.4 % | 255 | 4 |
+| Codex | 0.3 % | 871 | 10 |
 
 By model, share of checks in a pipe, models with 100 checks or more:
 

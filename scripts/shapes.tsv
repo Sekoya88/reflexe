@@ -1,0 +1,56 @@
+# What stands after a check in a pipe, in the public sessions of docs/research.md, and how many checks have it. Counts only.
+# N is a number, WORDS a search that a healthy run can match, ERRORS one that it cannot, NEXT a command, CHECK another check.
+# What stands before the check is not kept: 33 of the 1,256 have another pipe there.
+692	| tail -N
+135	| head -N
+45	| grep -E WORDS
+29	| grep ERRORS | wc -l
+23	| grep ERRORS | head -N
+17	| grep -E WORDS | head -N
+15	| grep WORDS | head -N
+15	| tail -N && CHECK | tail -N
+14	| grep -Ei WORDS | grep -Eiv WORDS | head -N
+13	| grep ERRORS
+9	| grep -Ei WORDS | grep -Eiv WORDS | head -N ; NEXT
+9	| grep -Ei WORDS | grep -iv WORDS | head -N ; NEXT
+9	| grep -i ERRORS || NEXT
+8	| grep -A N WORDS
+8	| grep WORDS
+8	| tail -N && NEXT
+7	| tail -N && NEXT && CHECK | tail -N
+6	| grep -E ERRORS | head -N
+6	| grep -v WORDS | tail -N ; CHECK | grep -v WORDS | tail -N
+6	| tail -N && CHECK | grep -E WORDS | head -N
+5	| grep -E WORDS && NEXT
+4	| grep -A N ERRORS
+4	| grep -A N WORDS | head -N
+4	| grep -E WORDS | tail -N
+4	| grep -i WORDS | head -N
+4	| grep -v WORDS | tail -N
+4	| wc -l
+3	| grep -E ERRORS | head -N ; CHECK | grep -E WORDS | head -N
+3	| grep -E WORDS && NEXT && NEXT | tail -N
+3	| grep -Eiv WORDS | tail -N
+3	| grep -v ERRORS | head -N
+3	| head -N && CHECK | tail -N
+3	| head -N ; NEXT
+3	| tail -N && CHECK | grep -E WORDS && CHECK | tail -N
+3	| tail -N && CHECK | tail -N && NEXT | tail -N
+2	| grep -B N ERRORS
+2	| grep -E WORDS | grep -v ERRORS
+2	| grep -E WORDS | sort
+2	| grep -E WORDS || NEXT
+2	| grep -Ei WORDS | head -N
+2	| grep -c WORDS
+2	| grep -o ERRORS | sort | uniq -c | sort -rn
+2	| grep -v ERRORS
+2	| grep ERRORS | head -N ; CHECK | grep -E WORDS
+2	| tail -N && CHECK | grep -E WORDS
+2	| tail -N && CHECK | grep -E WORDS && NEXT
+2	| tail -N && NEXT && CHECK | tail -N && NEXT && CHECK | tail -N
+2	| tail -N && NEXT && CHECK | tail -N && NEXT && NEXT | tail -N
+2	| tail -N ; NEXT
+2	| wc -l && CHECK | tail -N
+52	left out: written only once
+31	left out: readers of PowerShell
+16	left out: awk, sed, tr or rg, with a script that is the text of a person
