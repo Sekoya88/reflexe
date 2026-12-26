@@ -129,8 +129,10 @@ def test_refused():
 
 
 def test_results():
+    """The rows are complete, and docs/research.md shows the table that they give."""
     names = {name for name, *_ in run.AGENTS.values()}
     live.RESULTS = ROOT / "lab" / "live.tsv"
+    assert live.table(live.read_rows()) in (ROOT / "docs/research.md").read_text(encoding="utf-8"), "paste what python3 lab/live.py --table prints"
     for row in live.read_rows():
         assert row[0] in names and row[3] in ("fails", "healthy") and row[4] in ("with", "without") and row[5] in ("yes", "no"), row
         assert row[6] in live.ANSWERS, row

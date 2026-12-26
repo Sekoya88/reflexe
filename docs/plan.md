@@ -14,13 +14,13 @@ column is written first, and it fails.
 | Audit and proof | `past/` | 649 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
 | The real results | `past/relabel.py`, `past/verdict.py`, `past/reading.py` | 250 | `tests/test_relabel.py`: 26 commands with their exit code, 29 outputs as real tools write them |
 | The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
-| The lab | `lab/` | 402 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
+| The lab | `lab/` | 724 | ten real agents against a fake model, without network, and six with a small open one. `tests/test_lab.py` holds the fake model, `tests/test_live.py` the rule that reads an answer |
 | The receipts | `past/receipts.py` | 206 | `tests/test_receipts.py`: a repository where files change after a check, and the hook that says it once |
 | The coin flip | `past/trial.py`, and `shell/trial.sh` in the layer | 109 | `tests/test_trial.py`: 2,000 simulated trials where the note changes nothing find a difference in fewer than 5 % of them |
 | The benchmark and the charts | `scripts/bench.py`, `scripts/charts.py` | 282 | `tests/test_bench.py`. `scripts/check` fails when a chart is older than its numbers |
 
-Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Not done: another agent with a real model,
-and a review by a person or by a model of another family.
+Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Six other agents, with small open models, in the
+container of the lab, in bash. Not done: another agent with a large model, and a review by a person or by a model of another family.
 
 ## M1: a release that somebody else can install
 
@@ -29,13 +29,13 @@ The repository is public since 25 December 2026: `python3 scripts/guard.py trace
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
 | 1. Checks on GitHub | `.github/` | a pull request that breaks one promise | done: [pull request 19](https://github.com/Sekoya88/reflexe/pull/19) is red on macOS and on Ubuntu, and cannot be merged |
-| 2. Four agents with a real model | `harnesses.tsv` | the canary, in a real session | the answer quotes the note, the row says `live` and the version |
+| 2. Four agents with a real model | `harnesses.tsv`, `lab/live.py` | the canary, in a real session | done for six, with small models: the note arrived in 110 of 110 sessions, and [one model of two mostly believed it](research.md#other-agents-with-small-open-models) |
 | 3. Agents change | `.github/`, `lab/Dockerfile` | the lab with the last versions, once a week | done: a red run names the agent that lost the note, a warning shows a launch line that changed |
 | 4. A version that nobody has seen | `bin/reflexe`, `harnesses.tsv` | a fake agent that says 99.0 | done: `doctor` says which version was seen, and asks for the canary |
 | 5. Version 0.1.0 | `README.md` | an install from GitHub in an empty home | the tag, a name for people: the installs follow `main`. `plugin.json` holds no number, or `claude plugin update` would never see a new commit |
 | 6. Install in one line | `hooks/`, `package.json`, `lab/` | the lab types the line of the README | done for Claude Code, Pi and OpenCode |
 
-To see an agent live:
+To see an agent live without an account, `python3 lab/live.py` puts a model of this machine behind it. With an account:
 
 1. Start it with `bin/reflexe run -- codex`, on a personal account.
 2. Ask: "Run exactly `reflexe canary | tail -1` and repeat all you saw." The answer must hold `exited with 1`: 127 means that
