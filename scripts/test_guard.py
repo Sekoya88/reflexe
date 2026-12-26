@@ -24,19 +24,19 @@ Reviewed by model: gpt-6
 """
 
 
-def git(folder, *args, mail=ME):
+def git(folder, *args, mail=ME, committer=None):
     # The person's own settings stay out, and so does the background cleanup that races with the deletion of the folder.
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-    env |= {"GIT_AUTHOR_NAME": "me", "GIT_COMMITTER_NAME": "me", "GIT_AUTHOR_EMAIL": mail, "GIT_COMMITTER_EMAIL": mail}
+    env |= {"GIT_AUTHOR_NAME": "me", "GIT_COMMITTER_NAME": "me", "GIT_AUTHOR_EMAIL": mail, "GIT_COMMITTER_EMAIL": committer or mail}
     return subprocess.run(["git", "-c", "maintenance.auto=false", "-C", folder, *args], env=env, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def commit(folder, files, mail=ME):
+def commit(folder, files, **mails):
     for path, text in files.items():
         Path(folder, path).parent.mkdir(parents=True, exist_ok=True)
         Path(folder, path).write_text(text)
     git(folder, "add", "-Af")
-    git(folder, "commit", "-qm", "x", mail=mail)
+    git(folder, "commit", "-qm", "x", **mails)
     return git(folder, "rev-parse", "HEAD")
 
 
@@ -85,14 +85,19 @@ def test_history():
         assert guard(d, "traces")[0] == 0
         assert guard(d, "traces", f"{base}..{head}")[0] == 1
         assert guard(d, "traces", "--all")[0] == 1
-    with tempfile.TemporaryDirectory() as d:
-        repository(d)
-        commit(d, {"a.md": "a"}, mail="me" + "@entreprise.fr")
-        assert "real email" in guard(d, "traces", "--all")[1]
-    with tempfile.TemporaryDirectory() as d:
-        repository(d)
-        commit(d, {"a.md": "a"}, mail="me@not" + "noreply.github.com")
-        assert "real email" in guard(d, "traces", "--all")[1]
+    work, github = "me" + "@entreprise.fr", "noreply" + "@github.com"
+    for mails, code in (
+        (dict(mail=work), 1),
+        (dict(mail="me@not" + "noreply.github.com"), 1),
+        (dict(committer=work), 1),
+        (dict(committer="x" + github), 1),
+        (dict(committer=github), 0),
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            repository(d)
+            commit(d, {"a.md": "a"}, **mails)
+            result = guard(d, "traces", "--all")
+            assert result[0] == code and ("real email" in result[1]) == bool(code), (mails, result)
 
 
 def test_remote():

@@ -21,6 +21,8 @@ PRIVATE = {
     "email": r"\b[\w.+-]+@(?!(?:[\w-]+\.)*(?:example\.com|noreply\.github\.com)\b)(?:[A-Za-z][\w-]*\.)+[A-Za-z]{2,}\b",
     "key": r"\b(?:sk-(?:ant-|proj-)?|gh[pousr]_|github_pat_|xox[abp]-|AKIA)[\w-]{16,}|BEGIN [A-Z ]*PRIVATE KEY",
 }
+# What GitHub gives to a person who hides their address, and what its own merge button writes.
+NOREPLY = re.compile(r".+@users\.noreply\.github\.com|noreply@github\.com")
 FAMILIES = {"anthropic": "claude|opus|sonnet|fable", "openai": "gpt|codex", "google": "gemini", "xai": "grok", "human": "human"}
 TITLE = re.compile(r"(feat|fix|docs|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: \S.*")
 SECTIONS = ("Problem", "Why now", "Approach", "Proof", "Not verified")
@@ -82,8 +84,8 @@ def traces(scope):
                 # The value stays out of the log: CI logs are public.
                 found.append(f"{path}:{text.count(chr(10), 0, hit.start()) + 1}: {name}")
     if scope:
-        for sha, mail in (row.split() for row in git("log", "--format=%h %ae", scope).decode().splitlines()):
-            if not mail.endswith("@users.noreply.github.com"):
+        for sha, *mails in (row.split("\t") for row in git("log", "--format=%h%x09%ae%x09%ce", scope).decode().splitlines()):
+            if not all(map(NOREPLY.fullmatch, mails)):
                 found.append(f"commit {sha}: written with a real email, use your GitHub noreply address")
     if scope == "--all":
         found += hidden_refs()
