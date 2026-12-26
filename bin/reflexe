@@ -2,6 +2,7 @@
 # reflexe run -- <agent> [arguments]  start an agent with the layer loaded in every command it runs
 # reflexe audit                       how many checks lost their result in your own past sessions
 # reflexe relabel [path ...]          the real result of each recorded check, one JSON line per command
+# reflexe receipts [folder]           which checks still speak for the code as it is now
 # reflexe doctor                      test the layer here, look for known traps and for agent versions that nobody has seen
 # reflexe canary                      a check that always fails: ask your agent to run `reflexe canary | tail -1`
 # reflexe fix <trap>                  turn on the patch of a trap that doctor found, or that the night wrote
@@ -192,6 +193,7 @@ case ${1-} in
   run | doctor | fix | report) command=$1; shift; "$command" "$@" ;;
   audit) shift; exec python3 "$root/past/audit.py" "$@" ;;
   relabel) shift; exec python3 "$root/past/relabel.py" "$@" ;;
+  receipts) shift; exec python3 "$root/past/receipts.py" "$@" ;;
   night) shift; exec python3 "$root/past/night.py" "$@" ;;
   prove) shift; exec python3 "$root/past/replay.py" "$@" ;;
   # The first line is the failure, the last one looks healthy: `| tail -1` only shows the second.

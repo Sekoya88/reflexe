@@ -1,6 +1,6 @@
 # Implementation plan
 
-How [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md) becomes code. What each part must do is in
+How [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md) and [RFD 2](rfd/0002-a-receipt-for-each-check.md) become code. What each part must do is in
 [spec.md](spec.md). Each numbered row is one pull request, 400 lines at most outside tests. The test of the third
 column is written first, and it fails.
 
@@ -10,11 +10,12 @@ column is written first, and it fails.
 | --- | --- | --- | --- |
 | The layer | `shell/` | 535 | `tests/test_layer.py`, 2,198 checks on macOS |
 | Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
-| The command and the plugin | `bin/reflexe`, `hooks/` | 214 | `tests/test_cli.py` |
-| Audit and proof | `past/` | 648 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
+| The command and the plugin | `bin/reflexe`, `hooks/` | 216 | `tests/test_cli.py` |
+| Audit and proof | `past/` | 649 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
 | The real results | `past/relabel.py`, `verdict.py`, `reading.py` | 245 | `tests/test_relabel.py`: 25 commands with their exit code, 24 outputs as real tools write them |
 | The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
 | The lab | `lab/` | 402 | ten real agents against a fake model, without network. `tests/test_lab.py` holds the fake model |
+| The receipts | `past/receipts.py` | 196 | `tests/test_receipts.py`: a repository where files change after a check, and the hook that says it once |
 | The coin flip | `past/trial.py`, and `shell/trial.sh` in the layer | 109 | `tests/test_trial.py`: 2,000 simulated trials where the note changes nothing find a difference in fewer than 5 % of them |
 | The benchmark and the charts | `scripts/bench.py`, `charts.py` | 275 | `tests/test_bench.py`. `scripts/check` fails when a chart is older than its numbers |
 
