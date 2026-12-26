@@ -153,6 +153,7 @@ GNU), `zsh-glob` (a glob without a match).
 
 | Command | Does | Exit code |
 | --- | --- | --- |
+| `reflexe demo` | Runs an invented suite that fails behind `tail`, without the layer, then with it. It has a home of its own: nothing enters the journal, and `off` does not silence it | 0, 1 if the layer says nothing |
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions, those in a pipe, their failures, and how many the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |

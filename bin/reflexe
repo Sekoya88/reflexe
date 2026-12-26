@@ -1,14 +1,4 @@
 #!/bin/sh
-# reflexe run -- <agent> [arguments]  start an agent with the layer loaded in every command it runs
-# reflexe audit                       how many checks lost their result in your own past sessions
-# reflexe relabel [path ...]          the real result of each recorded check, one JSON line per command
-# reflexe receipts [folder]           which checks still speak for the code as it is now
-# reflexe doctor                      test the layer here, look for known traps and for agent versions that nobody has seen
-# reflexe canary                      a check that always fails: ask your agent to run `reflexe canary | tail -1`
-# reflexe fix <trap>                  turn on the patch of a trap that doctor found, or that the night wrote
-# reflexe report                      the failures the layer caught
-# reflexe night [--dry-run]           find the traps of this machine in your past sessions, write a patch, prove it
-# reflexe prove <repo> <before> <after> --exit <n> --output <file>   replay an old command with a fix, in a sealed copy
 set -u
 
 self=$0
@@ -22,6 +12,7 @@ home=${REFLEXE_HOME:-$HOME/.reflexe}
 tab=$(printf '\t')
 
 die() { printf 'reflexe: %s\n' "$1" >&2; exit 1; }
+indent() { printf '%s\n' "$1" | sed 's/^/  /'; }
 header() { sed -n "s/^# $1: //p" | head -1; }
 shells_of() { case $1 in *.zsh) echo zsh ;; *.bash) echo bash ;; *) echo zsh bash ;; esac; }
 # Runs a probe in a bare shell, after the text of a patch when there is one. It is sourced, as the layer does, from a file without a name.
@@ -78,6 +69,53 @@ verdict() {
         else print text ": " (newer(here, last) ? "newer" : "older") " than what was seen, ask for the canary"
       }
     }'
+}
+
+help() {
+  cat <<'TEXT'
+Reflexe tells your coding agent when a pipe hid a check that failed.
+
+Start here
+  reflexe demo                     the same pipe without Reflexe, then with it
+  reflexe audit                    do you need it? Counts the checks that lost their result in your past sessions
+  reflexe doctor                   does it work here, and how to load it in each of your agents
+  reflexe run -- <agent>           start an agent with the layer loaded in every command it runs
+
+Once it is loaded
+  reflexe canary                   a check that always fails: ask your agent to run `reflexe canary | tail -1`
+  reflexe report                   what the layer caught
+  reflexe receipts [folder]        which checks still speak for the code as it is now
+  reflexe fix <trap>               turn on the patch of a trap that doctor found, or that the night wrote
+
+With your past sessions
+  reflexe relabel [path ...]       the real result of each recorded check, one JSON line per command
+  reflexe night [--dry-run]        find the traps of this machine, write a patch, prove it
+  reflexe prove <repo> <before> <after> --exit <n> --output <file>
+                                   replay an old command with a fix, in a sealed copy
+
+To stop everything: mkdir -p ~/.reflexe && touch ~/.reflexe/off
+TEXT
+}
+
+demo() {
+  scratch=$(mktemp -d) || exit 1
+  cat >"$scratch/npm" <<'TEXT'
+#!/bin/sh
+printf '%s\n' 'FAIL cart.test.js' '  expected 90, received 100' 'Tests: 1 failed, 41 passed' 'Time: 2.1 s' 'Ran all test suites.'
+exit 1
+TEXT
+  chmod +x "$scratch/npm"
+  # A home of its own: a demo is not a catch, and no switch of this machine silences it.
+  export PATH="$scratch:$PATH" REFLEXE_HOME="$scratch"
+  unset BASH_ENV
+  line='npm test | tail -2; echo "exit code: $?, which means success"'
+  bare=$(bash -c "$line" 2>&1) told=$("$0" run -- bash -c "$line" 2>&1)
+  rm -rf "$scratch"
+  echo 'An invented suite of 42 tests. One of them fails.'
+  printf '\n%s Reflexe:\n\n  $ npm test | tail -2\n%s\n' Without "$(indent "$bare")" With "$(indent "$told")"
+  case $told in *'[reflexe]'*) ;; *) echo; die "the layer says nothing here. Ask it why: $0 doctor" ;; esac
+  printf '\nSame command, same output, same exit code, and one more line:\n'
+  printf 'your agent knows that the tests failed, and where to read why.\n\nTo load it in your agent: %s doctor\n' "$0"
 }
 
 run() {
@@ -190,7 +228,7 @@ report() {
 }
 
 case ${1-} in
-  run | doctor | fix | report) command=$1; shift; "$command" "$@" ;;
+  demo | run | doctor | fix | report) command=$1; shift; "$command" "$@" ;;
   audit) shift; exec python3 "$root/past/audit.py" "$@" ;;
   relabel) shift; exec python3 "$root/past/relabel.py" "$@" ;;
   receipts) shift; exec python3 "$root/past/receipts.py" "$@" ;;
@@ -198,5 +236,6 @@ case ${1-} in
   prove) shift; exec python3 "$root/past/replay.py" "$@" ;;
   # The first line is the failure, the last one looks healthy: `| tail -1` only shows the second.
   canary) printf 'canary: 1 failed\ncanary: done\n'; exit 1 ;;
-  *) sed -n 's/^# reflexe/reflexe/p' "$self"; [ $# -eq 0 ] || exit 2 ;;
+  '' | help | --help | -h) help ;;
+  *) printf 'reflexe: no command named %s. This one lists them: reflexe help\n' "$1" >&2; exit 2 ;;
 esac
