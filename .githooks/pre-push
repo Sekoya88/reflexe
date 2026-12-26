@@ -1,2 +1,6 @@
 #!/bin/sh
-exec "$(git rev-parse --show-toplevel)/scripts/check"
+set -e
+cd "$(git rev-parse --show-toplevel)"
+# A commit that is pushed is public, even if the next one removes what it says.
+python3 scripts/guard.py traces origin/main..HEAD
+exec scripts/check
