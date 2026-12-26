@@ -139,8 +139,9 @@ Tested on macOS, Debian and Ubuntu, with zsh 5.9 and bash 3.2 to 5.3.
 
 ## Licence
 
-[MIT + NO CLAUDE](LICENSE), version 1.0. You may use, change, share and sell Reflexe, and run it inside Claude Code: section 2(c)
-says so. Anthropic gets no right on it, neither to copy it nor to train or evaluate a model with it. The source is public, but
+[MIT + NO CLAUDE](LICENSE), version 1.0. You may use, change, share and sell Reflexe, if you keep this licence with it and do not
+knowingly give it to Anthropic. You may run it inside Claude Code: section 2(c) says so. This licence gives Anthropic no right,
+neither to copy Reflexe nor to train or evaluate a model with it. The commits before it stay under MIT. The source is public, but
 this is not [open source](https://opensource.org/osd): the licence excludes somebody.
 
 [RFD 1](docs/rfd/0001-tell-the-agent-what-the-shell-hides.md) · [RFD 2](docs/rfd/0002-a-receipt-for-each-check.md) · [Specification](docs/spec.md) ·
