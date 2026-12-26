@@ -84,24 +84,24 @@ def installs():
     return {program: load for _, program, load, *_ in rows if program in AGENTS and not load.startswith("reflexe ")}
 
 
-def run(image, program, shell, install="", start=""):
-    """The version, the tool results the model received, and everything the agent said."""
+def run(image, program, shell, install="", start="", server=f"model.py {AGENT_SECONDS_MAX}", ask=ASK, network="none", seconds=CONTAINER_SECONDS_MAX):
+    """The version, the lines that the server in front of the agent printed, and everything the agent said."""
     _, prepare, command = AGENTS[program]
     # The image links `reflexe` to /reflexe. Behind an install alone that link is dead, so the agent finds the canary only through it.
     root = "/branch" if install and not start else "/reflexe"
     script = f"{program} --version | grep -oE '[0-9]+(\\.[0-9]+)+' | head -1\n{prepare}\n" \
              + (f"python3 {root}/lab/github.py sh -c {quote(install)} >&2 || exit 1\n" if install else "") \
-             + f"python3 {root}/lab/model.py {AGENT_SECONDS_MAX} {start}{command}"
+             + f"python3 {root}/lab/{server} {start}{command.replace(ASK, ask)}"
     # SHLVL=1 is what a terminal gives an agent. Docker would give 0, and bash then ignores BASH_ENV when its input is a socket.
     name = f"reflexe-lab-{os.getpid()}-{program}-{shell}{'-installed' if install else ''}{'-run' if start else ''}"
-    docker = ["docker", "run", "--rm", "--name", name, "--network", "none", "--add-host", "codeload.github.com:127.0.0.1",
+    docker = ["docker", "run", "--rm", "--name", name, "--network", network, "--add-host", "codeload.github.com:127.0.0.1",
               "--memory", "2g", "--cpus", "2", "--pids-limit", "512", "--user", shell, "-e", f"SHELL=/bin/{shell}", "-e", "SHLVL=1",
               "-v", f"{LAB.parent}:{root}:ro", image, "bash", "-c", script]
     try:
-        done = subprocess.run(docker, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=CONTAINER_SECONDS_MAX)
+        done = subprocess.run(docker, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=seconds)
     except subprocess.TimeoutExpired:
         subprocess.run(["docker", "rm", "--force", name], capture_output=True)
-        return "", [], f"stopped after {CONTAINER_SECONDS_MAX} seconds"
+        return "", [], f"stopped after {seconds} seconds"
     version, *lines = done.stdout.splitlines() or [""]
     return version, [json.loads(line) for line in lines], done.stderr.strip()
 
