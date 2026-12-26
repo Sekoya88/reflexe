@@ -50,7 +50,10 @@ def test_doors(agent, shell, machine):
     done = run(machine, agent, shell, FAILING)
     assert notes(done) == ONE_NOTE and b"Full output: " in done[2] and done[:2] == (0, b"end\n"), (where, done)
     assert run(machine, agent, shell, FAILING, CODE="0") == (0, b"end\n", b""), where
-    done = run(machine, agent, shell, "reflexe canary | tail -1")
+    # Nothing else of this machine, and a clone in a folder of PATH: a folder is not the command.
+    (machine.folder / "clones/reflexe").mkdir(parents=True, exist_ok=True)
+    path = f"{machine.folder}/clones:{Path(shutil.which('node')).parent}:/usr/bin:/bin"
+    done = run(machine, agent, shell, "reflexe canary | tail -1", PATH=path)
     assert notes(done)[0].startswith('"reflexe canary" exited with 1,'), (where, "the agent can run the canary", done)
     done = run(machine, agent, shell, FAILING, layer=True)
     assert notes(done) == ONE_NOTE and b"Full output: " in done[2], (where, "installed, and started with reflexe run", done)
@@ -72,6 +75,17 @@ def test_doors_stay_out(machine):
         assert through(machine, "opencode", "bash", command, tool="terminal") == [command, {}], "a terminal that a person opens"
     changed, _ = through(machine, "pi", "sh", "echo ok")
     assert machine.run(["sh", "-c", changed], layer=False) == (0, b"ok\n", b""), "without bash, Pi takes sh"
+    if sys.platform == "darwin":
+        assert notes(run(machine, "pi", "sh", FAILING)) == ONE_NOTE, "the sh of macOS is bash"
+    # PATH would read the two halves of this folder as two folders, and the second one would start where the agent works.
+    odd = machine.folder / "a:b/reflexe"
+    for part in ("hooks", "shell"):
+        shutil.copytree(machine.root / part, odd / part)
+    root, machine.root = machine.root, odd
+    assert "PATH" not in through(machine, "pi", "bash", "ls")[0] and "PATH" not in through(machine, "opencode", "bash", "ls")[1]
+    for agent in CALL:
+        assert notes(run(machine, agent, "bash", FAILING)) == ONE_NOTE, (agent, "a folder with a colon")
+    machine.root = root
     # A person who already had the line of the setting shellCommandPrefix.
     changed, _ = through(machine, "pi", "bash", FAILING)
     done = machine.run(["bash", "-c", f". \"{machine.root}/shell/load\"\n{changed}"], layer=False)

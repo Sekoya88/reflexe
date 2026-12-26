@@ -14,9 +14,8 @@ async function shellEnv({ callID }, output) {
     if (env[name] !== undefined) output.env[`REFLEXE_USER_${name}`] = env[name];
     output.env[name] = path;
   }
-  // For `reflexe canary`. A folder with a colon in its name cannot stand in PATH.
-  if (!env.PATH || root.includes(":")) return;
-  if (!env.PATH.split(":").some((folder) => existsSync(join(folder, "reflexe")))) output.env.PATH = `${env.PATH}:${join(root, "bin")}`;
+  // For `reflexe canary`, and last: the command of the person goes first. A folder with a colon in its name cannot stand in PATH.
+  if (env.PATH && !root.includes(":")) output.env.PATH = `${env.PATH}:${join(root, "bin")}`;
 }
 
 export default { server: async () => ({ "shell.env": shellEnv }) };

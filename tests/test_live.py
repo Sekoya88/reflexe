@@ -94,6 +94,15 @@ def test_relay():
     assert (version, path, json.loads(body)["model"]) == ("/api/version", chat, live.MODEL), asked
 
 
+def test_forward():
+    """Telemetry, a count of tokens: the relay would refuse them, and an agent may stop for that. Nothing named relay answers here."""
+    door = serve(type("Inside", (live.model.Model,), {"do_POST": live.forward}))
+    connection = http.client.HTTPConnection(*door.server_address, timeout=SECONDS_MAX)
+    connection.request("POST", "/telemetry", b"{}")
+    answer = connection.getresponse()
+    assert (answer.status, json.loads(answer.read())) == (200, {})
+
+
 def test_judge():
     def turn(results, text, called=""):
         return {"results": results, "text": text, "called": called}
@@ -183,6 +192,7 @@ if __name__ == "__main__":
     test_reply()
     test_bounded()
     test_relay()
+    test_forward()
     test_judge()
     test_table()
     test_jobs()
