@@ -1,2 +1,10 @@
 #!/bin/sh
-exec "$(git rev-parse --show-toplevel)/scripts/check"
+set -e
+cd "$(git rev-parse --show-toplevel)"
+# Git gives the commits that go out: they may not be the ones of this checkout. A first push has no main to compare with.
+# A commit that is pushed is public, even if the next one removes what it says.
+main=$(git rev-parse --quiet --verify origin/main || :)
+while read -r _ sha _; do
+  case $sha in *[!0]*) python3 scripts/guard.py traces "${main:+$main..}$sha" ;; esac
+done
+exec scripts/check

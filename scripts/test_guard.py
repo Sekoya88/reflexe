@@ -1,5 +1,6 @@
 """python3 scripts/test_guard.py: every rule refuses its bad case and lets the good one through."""
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,10 +25,10 @@ Reviewed by model: gpt-6
 """
 
 
-def git(folder, *args, mail=ME, committer=None):
+def git(folder, *args, mail=ME, committer=None, name="me", by="me"):
     # The person's own settings stay out, and so does the background cleanup that races with the deletion of the folder.
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-    env |= {"GIT_AUTHOR_NAME": "me", "GIT_COMMITTER_NAME": "me", "GIT_AUTHOR_EMAIL": mail, "GIT_COMMITTER_EMAIL": committer or mail}
+    env |= {"GIT_AUTHOR_NAME": name, "GIT_COMMITTER_NAME": by, "GIT_AUTHOR_EMAIL": mail, "GIT_COMMITTER_EMAIL": committer or mail}
     return subprocess.run(["git", "-c", "maintenance.auto=false", "-C", folder, *args], env=env, capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -102,6 +103,23 @@ def test_history():
             assert result[0] == code and ("real email" in result[1]) == bool(code), (mails, result)
 
 
+def test_messages():
+    """The description of a pull request becomes the message of a commit: what it holds stays public for good."""
+    private = ("see /Users/" + "camille/projet", "write to camille" + "@entreprise.fr", "sk-ant-" + "a" * 30, "The ACME rollout")
+    robots = "Co-Authored-By: Claude <noreply@anthropic.com>\nSigned-off-by: dependabot[bot] <support@github.com>\n"
+    with tempfile.TemporaryDirectory() as d:
+        base = repository(d)
+        judge = lambda message, **more: (git(d, "commit", "--allow-empty", "-qm", message, **more), guard(d, "traces", "HEAD~1..HEAD", words="acme"))[1]
+        ask = lambda **said: guard(d, "pr", base, "HEAD", words="acme", **{"TITLE": "fix(hook): keep it", "BODY": BODY, **said})
+        assert judge("fix: keep it\n\n" + robots) == (0, "traces: ok\n") and ask(BODY=BODY + robots) == (0, "pr: ok\n")
+        for text in private:
+            somebody = "acme" if "@" in text else text
+            for code, out in (judge("fix: keep it\n\n" + text), judge("fix: keep it", name=somebody), judge("fix: keep it", by=somebody),
+                              ask(TITLE="fix: " + text), ask(BODY=BODY + text), ask(BODY=BODY + f"<!-- {text} -->")):
+                assert code == 1 and "1 problem" in out, (text, out)
+                assert "camille" not in out and "aaaa" not in out, "a public log must not repeat the secret"
+
+
 def test_remote():
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as remote:
         repository(d)
@@ -112,6 +130,45 @@ def test_remote():
         git(d, "push", "-q", "origin", "main:refs/notes/tool")
         code, out = guard(d, "traces", "--all")
         assert code == 1 and "refs/notes/tool" in out, out
+
+
+def test_push():
+    """The hook reads what the commits say while they are still on this machine."""
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as remote:
+        repository(d)
+        for name in ("scripts/guard.py", ".githooks/pre-push"):
+            Path(d, name).parent.mkdir()
+            shutil.copy(GUARD.parent.parent / name, Path(d, name))
+        Path(d, "scripts/check").write_text("#!/bin/sh\n")
+        Path(d, "scripts/check").chmod(0o755)
+        git(remote, "init", "-q", "--bare")
+        git(d, "remote", "add", "origin", remote)
+        git(d, "config", "core.hooksPath", ".githooks")
+        say = lambda message: git(d, "commit", "--allow-empty", "--no-verify", "-qm", message)
+        private = "/Users/" + "camille/x"
+
+        def push(*refs):
+            try:
+                git(d, "push", "-q", "origin", *refs)
+            except subprocess.CalledProcessError as refused:
+                assert "home folder" in refused.stdout + refused.stderr and "camille" not in refused.stdout + refused.stderr, refused.stderr
+                return False
+            return True
+
+        say(private)
+        assert not push("main"), "the remote is still empty: the whole history goes out"
+        git(d, "reset", "-q", "--hard", "HEAD~1")
+        assert push("main")
+        git(d, "switch", "-qc", "other")
+        say(private)
+        git(d, "switch", "-q", "main")
+        say("fix: keep it")
+        assert not push("other"), "the branch that goes out is not the one of the checkout"
+        assert not push("main", "other") and push("main") and push(":main")
+        git(d, "switch", "-qc", "removed")
+        commit(d, {"notes.md": private})
+        commit(d, {"notes.md": "clean"})
+        assert not push("removed"), "the next commit removes it, the one before stays public"
 
 
 def test_pull_request():

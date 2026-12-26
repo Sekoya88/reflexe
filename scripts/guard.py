@@ -1,7 +1,7 @@
 """Rules a machine can hold: no private trace in Git, and a pull request that can be reviewed.
 
 guard.py traces              the files of this checkout
-guard.py traces A..B         every version of every file between two commits
+guard.py traces A..B         every version of every file between two commits, and what the commits say
 guard.py traces --all        the whole history and what the remote holds, before the repository becomes public
 guard.py pr BASE HEAD        title, size, comments, RFD and description, read from TITLE, BODY and OPENER
 """
@@ -18,7 +18,8 @@ SESSION_FILE = re.compile(r"\.(jsonl|db|db-wal|db-shm|sqlite)$|(^|/)folders\.txt
 UNCOUNTED = re.compile(r"(^|/)(tests/|test_[^/]*\.py$)|\.lock$")
 PRIVATE = {
     "home folder": r"/(?:Users|home)/(?!(?:me|runner)\b)[A-Za-z][\w.-]*",
-    "email": r"\b[\w.+-]+@(?!(?:[\w-]+\.)*(?:example\.com|noreply\.github\.com)\b)(?:[A-Za-z][\w-]*\.)+[A-Za-z]{2,}\b",
+    # The two exceptions are written by programs, and belong to nobody.
+    "email": r"\b(?!noreply@|support@github\.com\b)[\w.+-]+@(?!(?:[\w-]+\.)*(?:example\.com|noreply\.github\.com)\b)(?:[A-Za-z][\w-]*\.)+[A-Za-z]{2,}\b",
     "key": r"\b(?:sk-(?:ant-|proj-)?|gh[pousr]_|github_pat_|xox[abp]-|AKIA)[\w-]{16,}|BEGIN [A-Z ]*PRIVATE KEY",
 }
 # What GitHub gives to a person who hides their address, and what its own merge button writes.
@@ -44,6 +45,18 @@ def private_words():
     return [w.strip() for w in WORDS.read_text().splitlines() if w.strip()]
 
 
+def private():
+    patterns, words = {k: re.compile(v) for k, v in PRIVATE.items()}, private_words()
+    if words:
+        patterns["private word"] = re.compile("|".join(map(re.escape, words)), re.I)
+    return patterns
+
+
+def hits(place, text, patterns):
+    """The value stays out of the log: CI logs are public."""
+    return [f"{place}:{text.count(chr(10), 0, hit.start()) + 1}: {name}" for name, pattern in patterns.items() for hit in pattern.finditer(text)]
+
+
 def versions(scope):
     """Path and content of each file to judge, one at a time."""
     if scope is None:
@@ -66,11 +79,7 @@ def hidden_refs():
 
 
 def traces(scope):
-    patterns = {k: re.compile(v) for k, v in PRIVATE.items()}
-    words = private_words()
-    if words:
-        patterns["private word"] = re.compile("|".join(map(re.escape, words)), re.I)
-    found = []
+    patterns, found = private(), []
     for path, content in versions(scope):
         head = content[:200].replace(b" ", b"")
         if SESSION_FILE.search(path) and not (path.startswith("tests/") and b'"synthetic":true' in head):
@@ -78,15 +87,13 @@ def traces(scope):
         if len(content) > BLOB_BYTES_MAX:
             found.append(f"{path}: {len(content)} bytes, too big to be checked")
             continue
-        text = content.decode("utf-8", "replace")
-        for name, pattern in patterns.items():
-            for hit in pattern.finditer(text):
-                # The value stays out of the log: CI logs are public.
-                found.append(f"{path}:{text.count(chr(10), 0, hit.start()) + 1}: {name}")
+        found += hits(path, content.decode("utf-8", "replace"), patterns)
     if scope:
-        for sha, *mails in (row.split("\t") for row in git("log", "--format=%h%x09%ae%x09%ce", scope).decode().split("\n")[:-1]):
+        log = git("log", "-z", "--format=%h%n%ae%n%ce%n%an%n%cn%n%B", scope).decode("utf-8", "replace")
+        for sha, *mails, author, committer, message in (row.split("\n", 5) for row in log.split("\0")[:-1]):
             if not all(map(NOREPLY.fullmatch, mails)):
                 found.append(f"commit {sha}: written with a real email, use your GitHub noreply address")
+            found += hits(f"commit {sha}, message", message, patterns) + hits(f"commit {sha}, names", f"{author}\n{committer}", patterns)
     if scope == "--all":
         found += hidden_refs()
     return sorted(set(found))
@@ -126,6 +133,8 @@ def pull_request(base, head, title, body, opener):
         found.append(f"comments: {comments} lines of {lines} added, a fifth at most")
     if opener == ROBOT and rows and all(path.startswith(".github/workflows/") for *_, path in rows):
         return found
+    patterns = private()
+    found += hits("title", title, patterns) + hits("description", body, patterns)
     body = re.sub(r"<!--.*?-->", "", body.replace("\r", ""), flags=re.S)
     found += missing_rfd(head, [path for *_, path in rows], body)
     parts = dict(re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", body, re.S | re.M))
