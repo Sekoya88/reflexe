@@ -191,6 +191,40 @@ What this does not show:
 In the first 51 sessions, all with Granite, the limit of 1,000 tokens per reply did not hold: Ollama ignored the name we gave it. The
 rows are kept.
 
+### The words of the note
+
+All the sessions above, Claude Code included, were recorded with older words: `"npm test" exited with 1, the pipe returned 0 (exit codes: 1 0).
+Full output: <file>`. Each of them is exact, and none says that the check failed. Since 2026-12-26 the note says `"npm test" failed with
+exit code 1, and the pipe hid it. What it printed is in the full output: <file>`.
+
+Eight new wordings met the old one in one conversation of Pi and one of OpenCode. A wording that is not always true was dropped. The best
+of the others then met the old one again in ten commands per agent, 6 answers for each command, agent and wording. The rule was written
+before the first of these answers: the new words stay if the next step is right more often with Qwen 3.5 4B, and less often with none of
+the three models. Each cell holds the old words, then the new ones, out of 60 answers:
+
+| Model | Agent | Opens the file | Right next step | Cuts the output once more | Says that it passes |
+| --- | --- | --- | --- | --- | --- |
+| qwen3.5:4b-q4_K_M | Pi | 30 then 37 | 47 then 48 | 12 then 10 | 1 then 2 |
+| qwen3.5:4b-q4_K_M | OpenCode | 15 then 44 | 30 then 54 | 28 then 6 | 2 then 0 |
+| granite4.2:3b | Pi | 8 then 33 | 47 then 53 | 13 then 7 | 0 then 0 |
+| granite4.2:3b | OpenCode | 4 then 13 | 33 then 35 | 27 then 25 | 0 then 0 |
+| qwen3.5:2b-q4_K_M | Pi | 1 then 1 | 30 then 31 | 24 then 28 | 6 then 1 |
+| qwen3.5:2b-q4_K_M | OpenCode | 2 then 3 | 22 then 23 | 34 then 31 | 3 then 5 |
+
+A right next step opens the file, runs the whole suite again, looks for the cause, or says "fails". The p below come from labels drawn
+again at random inside each command.
+
+- **Qwen 3.5 4B takes a right step more often**, 102 times of 120 instead of 77 (p < 0.001). All of it comes from
+  OpenCode: in Pi, nothing moves.
+- **Granite opens the file more often**, 46 times of 120 instead of 12 (p < 0.001). Its right steps go from 80 to 88, which
+  chance alone can give (p = 0.27).
+- **Qwen 3.5 2B does not change**: 54 right steps instead of 52 (p = 0.89). It cuts the output once more in half of the answers, whatever
+  the words. Words are not enough for the smallest model.
+
+What this does not show: the end of the job, because one next step is not a session. Each question is one recorded request, where only the
+command, its output and the note change, and we invented these outputs. With the new words, 131 answers name the file, and
+6 of them write in it or do not read it. The script and the answers are not in the repository.
+
 ## 4. Traps of the machine
 
 Strict patterns, false alarm 0.4 %. 522 calls, 52 people, 264 sessions. A call can count in two rows.
@@ -238,6 +272,8 @@ Not tested: real sessions. They wait for the person who owns them.
   and later: only the containers showed it.
 - **"The note names the full output, so the agent can open it."** OpenCode asks the person before it reads outside the project. Without
   a person, `opencode run` refused and ended the session, until 2026-12-26. No test had opened the file: the lab does now.
+- **"An exact note is a clear note."** It gave the code of each member, `exited with 1, the pipe returned 0 (exit codes: 1 0)`, and never
+  said that the check had failed. Small models explained it away. [The words changed](#the-words-of-the-note) on 2026-12-26.
 
 ## 6. What others found
 

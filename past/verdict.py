@@ -17,7 +17,8 @@ BRANCH = re.compile(r"(?:then|do|else|elif|if|while|until|for|case|select|functi
 HIDES = re.compile(r"\$\(|`|[<>]\(|\(\)|\bset -|\b(?:trap|source|function|PIPESTATUS|LINENO)\b")
 BACKGROUND = re.compile(r"\A(?:Command|Not started)\b[^\n]*\bbackground")
 PIPEFAIL = re.compile(r"(?:[A-Za-z_]\w*=\S* )*(?:set -\w*o|setopt) pipefail\b")
-NOTE = re.compile(r"^\[reflexe\] hidden failure: (\".*\") exited with \d+, the pipe", re.M)
+# The second wording is an older one: a recorded session keeps it.
+NOTE = re.compile(r"^\[reflexe\] hidden failure: (\".*\") (?:failed with exit code \d+, and|exited with \d+,) the pipe", re.M)
 
 
 class Step(NamedTuple):

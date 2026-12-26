@@ -104,11 +104,12 @@ leaves behind, then installs that package. An empty plugin, without `opencode pl
 7. **Say.** One line on stderr, one line in the journal. 20 at most for one command.
 
 ```
-[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt
+[reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt
 ```
 
 The text between quotes is the first member, without its redirections, cut at 100 bytes. The file is there when the reader
-hid something.
+hid something. The codes of the other members are in the journal: in the note, [small models took them for a detail of the
+shell](research.md#the-words-of-the-note).
 
 Two rows of `shell/checks.tsv` decide on readers. `reader` lists the programs known to read everything (`tail`, `grep`,
 `sort`, `wc`, `tee`...): any other name keeps the layer silent. `early` lists the options that make these leave (`grep -q`,
@@ -227,14 +228,14 @@ opens it instead of running the check again.
 3. **Read to the end.** When the reader leaves (`head -5`, `grep -q`), the check keeps its pipe for 30 seconds more. The
    copy gets a name only when the check ended by itself: its code can be trusted, so the layer speaks behind `head` too.
    After 30 seconds the pipe closes, as it does without the layer, and nothing is said.
-4. **Name.** The note ends with `. Full output: <file>`, unless the reader showed every line. A copy without a note is removed
-   before the next command.
+4. **Name.** The note ends with `What it printed is in the full output: <file>`, unless the reader showed every line. A copy without a
+   note is removed before the next command.
 
 | | |
 | --- | --- |
 | Where | `$TMPDIR/reflexe-<uid>/`, because sandboxes allow it. Under OpenCode, `$TMPDIR/opencode/reflexe-<uid>/`: it opens no other folder outside the project without a question. Folder 700, files 600 |
 | How much | 5 MB per file, and the file says when it stops there. 20 files, one day |
-| What | Whatever the check printed. It never enters the journal and never leaves the machine |
+| What | Whatever the check sent into the pipe. Without `2>&1`, what it writes on stderr goes straight to the agent and is not in the file. It never enters the journal and never leaves the machine |
 
 An agent that brings its own `grep`, as Claude Code does, keeps it: the copy is made before it. Outside its sandbox, Claude
 Code asks the person before it reads that folder, unless `Read(//**/reflexe-<uid>/**)` is allowed. Gemini CLI refuses to open the file,

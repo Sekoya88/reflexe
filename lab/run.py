@@ -152,7 +152,7 @@ def verdict(reference, line):
         return f"BAD: {'no result without the layer' if version else 'does not start'}, {bare}"
     if layered.startswith("nothing: "):
         return f"BAD: no result with the layer, {layered}"
-    if "[reflexe] hidden failure" not in layered or "exited with 1," not in layered:
+    if "[reflexe] hidden failure" not in layered or "failed with exit code 1," not in layered:
         return f"BAD: the note is lost, the model received {layered}"
     if layered.count("[reflexe] hidden failure") > 1:
         return f"BAD: {layered.count('[reflexe] hidden failure')} notes for one failure"

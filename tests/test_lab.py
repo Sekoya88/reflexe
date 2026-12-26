@@ -95,7 +95,7 @@ def test_protocols():
 
 def test_steps():
     """A note that names a file adds one command: the model opens it. Cline sends JSON inside the text."""
-    note = SENT_BACK + ': "reflexe canary" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1001/47-1.txt'
+    note = SENT_BACK + ': "reflexe canary" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1001/47-1.txt'
     for text in (note, note + "\n", json.dumps(note + "\n"), note + "\nProcess Group PGID: 71"):
         assert model.steps([(text, None), ("launch line", None)]) == model.STEPS + ["cat /tmp/reflexe-1001/47-1.txt"], text
     assert model.steps([]) == model.steps([(SENT_BACK, None)]) == model.STEPS
@@ -119,7 +119,7 @@ def test_other_requests():
     server.shutdown(), server.server_close()
 
 
-NOTE = json.dumps('canary: done\n[reflexe] hidden failure: "reflexe canary" exited with 1, the pipe returned 0 (exit codes: 1 0)')
+NOTE = json.dumps('canary: done\n[reflexe] hidden failure: "reflexe canary" failed with exit code 1, and the pipe hid it')
 READ = "tr '\\0' ' ' </proc/$$/cmdline; true "
 OPENED = json.dumps("canary: 1 failed\ncanary: done\n")
 SOURCED = "/bin/bash -c source ~/.agent/snapshot-bash-{}.sh && eval '" + READ + "' && pwd >| /tmp/agent-{}-cwd"
@@ -131,7 +131,7 @@ def line(launch="/bin/bash -c " + READ, shell="bash", version="1.0.0", bare='"ca
 
 def test_verdict():
     lost, silent = '"canary: done"', 'nothing: "agent: 1"'
-    not_found = NOTE.replace("exited with 1,", "exited with 127,")
+    not_found = NOTE.replace("exit code 1,", "exit code 127,")
     assert run.verdict(line(), line(version="2.0.0")) == "ok"
     assert run.verdict(None, line()) == "ok"
     for bad, says in ((line(layered=lost), "the note is lost"), (line(layered=not_found), "the note is lost"),

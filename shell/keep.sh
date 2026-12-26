@@ -73,7 +73,7 @@ __reflexe_reads() {
 __reflexe_named() {
   local turn=1
   while [ -e "$__reflexe_kept-$turn.txt" ]; do turn=$((turn + 1)); done
-  if [ -s "$__reflexe_kept" ] && command mv "$__reflexe_kept" "$__reflexe_kept-$turn.txt"; then printf '%s' ". Full output: $__reflexe_kept-$turn.txt"; fi
+  if [ -s "$__reflexe_kept" ] && command mv "$__reflexe_kept" "$__reflexe_kept-$turn.txt"; then printf '%s' ". What it printed is in the full output: $__reflexe_kept-$turn.txt"; fi
 }
 
 # perl makes the folder: a perl that does not work here copies nothing.

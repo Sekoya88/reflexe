@@ -80,7 +80,7 @@ With Reflexe:
   $ npm test | tail -2
   Time: 2.1 s
   Ran all test suites.
-  [reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt
+  [reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt
   exit code: 0, which means success
 
 Same command, same output, same exit code, and one more line:
@@ -234,7 +234,8 @@ output that the line names. Gemini CLI [refuses](docs/spec.md#9-the-output-that-
 **Does the model believe it?** Not always. We put a small open model behind six of these agents, and a second one behind five of them,
 with a suite that fails behind `| tail -30`. The line arrived in 110 sessions out of 110. Without it, the first model says that the suite
 fails in 4 of 60 sessions; with it, in 45 of 60. The second one goes from 0 to 6 of 50: it often reads the line, then explains it away.
-[The runs](docs/research.md#other-agents-with-small-open-models).
+[The runs](docs/research.md#other-agents-with-small-open-models). The line had more technical words then, and
+[we changed them](docs/research.md#the-words-of-the-note).
 
 ### Claude Code stops running the suite twice
 
