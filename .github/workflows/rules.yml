@@ -19,6 +19,7 @@ jobs:
       HEAD: ${{ github.event.pull_request.head.sha }}
       TITLE: ${{ github.event.pull_request.title }}
       BODY: ${{ github.event.pull_request.body }}
+      OPENER: ${{ github.event.pull_request.user.login }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:

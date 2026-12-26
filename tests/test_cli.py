@@ -33,8 +33,8 @@ def machine(folder):
     return {"HOME": str(home), "PATH": str(tools), "TERM": "dumb", "LC_ALL": "C"}
 
 
-def reflexe(env, *words):
-    done = subprocess.run([REFLEXE, *words], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=SECONDS_MAX)
+def reflexe(env, *words, cwd=None):
+    done = subprocess.run([REFLEXE, *words], env=env, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=SECONDS_MAX)
     return done.returncode, done.stdout + done.stderr
 
 
@@ -166,8 +166,8 @@ def test_a_version_that_nobody_has_seen():
         try:
             os.kill(int(Path(folder, "pid").read_text()), 0)
             raise AssertionError("what a mute agent started is still running")
-        except ProcessLookupError:
-            pass
+        except (ProcessLookupError, FileNotFoundError):
+            pass  # Killed, or stopped by the limit of doctor before it started anything, on a machine under load.
         assert not Path(env["HOME"], "written").exists(), "an agent writes in an empty home, never in the one of the person"
 
 

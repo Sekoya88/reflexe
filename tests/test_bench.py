@@ -1,5 +1,6 @@
 """python3 tests/test_bench.py: the benchmark judges known cases right, and its shapes add up to what research.md counts."""
 import re
+import shutil
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -18,17 +19,17 @@ CASES = [
 ]
 
 
-def test_known_cases(machine):
+def test_known_cases(machine, shell):
     for shape, code, length, expected in CASES:
         for way, verdict in expected.items():
-            got = bench.replay(machine, "bash", way, shape, code, length)
-            assert got == verdict, f"{shape}, exit {code}, {length}, {way}: {got} instead of {verdict}"
+            got = bench.replay(machine, shell, way, shape, code, length)
+            assert got == verdict, f"{shell}, {shape}, exit {code}, {length}, {way}: {got} instead of {verdict}"
 
 
-def test_side_by_side(machine):
+def test_side_by_side(machine, shell):
     with ThreadPoolExecutor(8) as pool:
-        got = list(pool.map(lambda _: bench.replay(machine, "bash", "reflexe", "| tail -N", 1, "usual"), range(60)))
-    assert got == [(True, True)] * 60, f"{got.count((True, True))} whole outputs of 60"
+        got = list(pool.map(lambda _: bench.replay(machine, shell, "reflexe", "| tail -N", 1, "usual"), range(60)))
+    assert got == [(True, True)] * 60, f"{shell}: {got.count((True, True))} whole outputs of 60"
 
 
 def test_shapes():
@@ -46,6 +47,7 @@ if __name__ == "__main__":
     test_shapes()
     with tempfile.TemporaryDirectory(prefix="reflexe-bench-") as folder:
         machine = bench.prepare(folder)
-        test_known_cases(machine)
-        test_side_by_side(machine)
+        for shell in filter(shutil.which, ("zsh", "bash")):
+            test_known_cases(machine, shell)
+            test_side_by_side(machine, shell)
     print("bench: ok")

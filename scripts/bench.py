@@ -96,7 +96,7 @@ def measure(machine, shell, shapes):
 
 def added(machine, shell, runs):
     """Median milliseconds that each way adds to the most common pipe, all three in turns."""
-    machine.tool("pytest", "exec cat usual-1")
+    machine.tool("pytest", "exec cat usual-0")
     took = {way: [] for way in WAYS}
     for turn in range(runs):
         for way in (*WAYS, *WAYS)[turn % 3:turn % 3 + 3]:

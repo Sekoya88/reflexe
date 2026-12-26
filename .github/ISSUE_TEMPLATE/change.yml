@@ -1,5 +1,5 @@
 name: Change
-description: One problem, one way to know it is solved.
+description: One problem, one way to know it is solved. For a question, name the page that should answer it.
 body:
   - type: textarea
     id: problem
