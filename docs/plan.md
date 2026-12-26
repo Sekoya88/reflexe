@@ -90,5 +90,5 @@ Nothing is built. The coin flip is read, and what shows no effect is removed. On
 | --- | --- |
 | An agent reports the codes of a pipe by itself | It leaves the list, and `doctor` says that the layer is useless there |
 | An agent stops reading startup variables | Its own prefix or its session file. Otherwise, out of reach |
-| Workflows on GitHub start to pipe their checks | Count again. `reflexe ci` was not built: [0.5 % of the repositories hide a failure](research.md#9-the-same-trap-in-the-workflows-of-github) |
+| Workflows on GitHub start to pipe their checks | Count again. `reflexe ci` was not built: [0.5 % of the repositories that run a check would hide a failure](research.md#9-the-same-trap-in-the-workflows-of-github) |
 | People on Windows ask | One RFD for PowerShell first: `$LASTEXITCODE` and `Select-Object -First` play the same trick |
