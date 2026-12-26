@@ -31,7 +31,7 @@ def test_the_exit_code():
     for command, state in (
             ("npm test", PASSED), ("cd web && npm test", PASSED), ("(cd web && npm test)", PASSED), ("ls; npm test 2>&1", PASSED),
             ("npm test && echo ok", PASSED), ("npm test >out.log 2>&1", PASSED), ("npm test\n", PASSED), ("npm test # | tail", PASSED),
-            ("set -euo pipefail\nnpm test | tail -3", PASSED), ("FOO=bar set -o pipefail; npm test | tail -3", PASSED), ("FOO=bar echo set -o pipefail; npm test | tail -3", UNKNOWN), ("echo 'set -o pipefail'; npm test | tail -3", UNKNOWN), ("cat >f <<'E'\nnpm test\nE\nnpm test", PASSED),
+            ("set -euo pipefail\nnpm test | tail -3", PASSED), ("FOO=bar set -o pipefail; npm test | tail -3", PASSED), ("FOO=bar echo set -o pipefail; npm test | tail -3", UNKNOWN), ("1=bar set -o pipefail; npm test | tail -3", UNKNOWN), ("echo 'set -o pipefail'; npm test | tail -3", UNKNOWN), ("cat >f <<'E'\nnpm test\nE\nnpm test", PASSED),
             ("npm test | tail", UNKNOWN), ("npm test; echo done", UNKNOWN), ("npm test || true", UNKNOWN), ("true || npm test", UNKNOWN),
             ("npm test &", UNKNOWN), ("(npm test) | tail", UNKNOWN), ("(npm test) || true", UNKNOWN), ("{ npm test; } | tail", UNKNOWN),
             ("(npm test;) &", UNKNOWN), ("! npm test", UNKNOWN), ("if npm test; then echo; fi", UNKNOWN), ("npm test && a || b", UNKNOWN),
