@@ -25,10 +25,10 @@ Reviewed by model: gpt-6
 """
 
 
-def git(folder, *args, mail=ME, committer=None, name="me"):
+def git(folder, *args, mail=ME, committer=None, name="me", by="me"):
     # The person's own settings stay out, and so does the background cleanup that races with the deletion of the folder.
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-    env |= {"GIT_AUTHOR_NAME": name, "GIT_COMMITTER_NAME": "me", "GIT_AUTHOR_EMAIL": mail, "GIT_COMMITTER_EMAIL": committer or mail}
+    env |= {"GIT_AUTHOR_NAME": name, "GIT_COMMITTER_NAME": by, "GIT_AUTHOR_EMAIL": mail, "GIT_COMMITTER_EMAIL": committer or mail}
     return subprocess.run(["git", "-c", "maintenance.auto=false", "-C", folder, *args], env=env, capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -113,7 +113,8 @@ def test_messages():
         ask = lambda **said: guard(d, "pr", base, "HEAD", words="acme", **{"TITLE": "fix(hook): keep it", "BODY": BODY, **said})
         assert judge("fix: keep it\n\n" + robots) == (0, "traces: ok\n") and ask(BODY=BODY + robots) == (0, "pr: ok\n")
         for text in private:
-            for code, out in (judge("fix: keep it\n\n" + text), judge("fix: keep it", name=text.replace("@", " at ") if "@" not in text else "acme"),
+            somebody = "acme" if "@" in text else text
+            for code, out in (judge("fix: keep it\n\n" + text), judge("fix: keep it", name=somebody), judge("fix: keep it", by=somebody),
                               ask(TITLE="fix: " + text), ask(BODY=BODY + text), ask(BODY=BODY + f"<!-- {text} -->")):
                 assert code == 1 and "1 problem" in out, (text, out)
                 assert "camille" not in out and "aaaa" not in out, "a public log must not repeat the secret"
@@ -142,15 +143,32 @@ def test_push():
         Path(d, "scripts/check").chmod(0o755)
         git(remote, "init", "-q", "--bare")
         git(d, "remote", "add", "origin", remote)
-        git(d, "push", "-q", "origin", "main")
         git(d, "config", "core.hooksPath", ".githooks")
-        for message, pushed in (("fix: see /Users/" + "camille/x", False), ("fix: keep it", True)):
-            git(d, "commit", "--allow-empty", "--amend" if pushed else "--no-verify", "-qm", message)
+        say = lambda message: git(d, "commit", "--allow-empty", "--no-verify", "-qm", message)
+        private = "/Users/" + "camille/x"
+
+        def push(*refs):
             try:
-                git(d, "push", "-q", "origin", "main")
-                assert pushed, "a private path went out"
+                git(d, "push", "-q", "origin", *refs)
             except subprocess.CalledProcessError as refused:
-                assert not pushed and "message:1: home folder" in refused.stdout + refused.stderr, refused.stdout + refused.stderr
+                assert "home folder" in refused.stdout + refused.stderr and "camille" not in refused.stdout + refused.stderr, refused.stderr
+                return False
+            return True
+
+        say(private)
+        assert not push("main"), "the remote is still empty: the whole history goes out"
+        git(d, "reset", "-q", "--hard", "HEAD~1")
+        assert push("main")
+        git(d, "switch", "-qc", "other")
+        say(private)
+        git(d, "switch", "-q", "main")
+        say("fix: keep it")
+        assert not push("other"), "the branch that goes out is not the one of the checkout"
+        assert not push("main", "other") and push("main") and push(":main")
+        git(d, "switch", "-qc", "removed")
+        commit(d, {"notes.md": private})
+        commit(d, {"notes.md": "clean"})
+        assert not push("removed"), "the next commit removes it, the one before stays public"
 
 
 def test_pull_request():
