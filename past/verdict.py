@@ -1,4 +1,4 @@
-"""What a recorded command really says of the checks it ran: the exit code when it is theirs, the note of the layer, then the text."""
+"""What a recorded command really says of the checks it ran: the note of the layer, the exit code when it is theirs, then the text."""
 import functools
 import os
 import re
@@ -16,6 +16,7 @@ BRANCH = re.compile(r"(?:then|do|else|elif|if|while|until|for|case|select|functi
 # With one of these words, the silence of the layer can have another cause than a success.
 HIDES = re.compile(r"\$\(|`|[<>]\(|\(\)|\bset -|\b(?:trap|source|function|PIPESTATUS|LINENO)\b")
 BACKGROUND = re.compile(r"\A(?:Command|Not started)\b[^\n]*\bbackground")
+PIPEFAIL = re.compile(r"(?:set -\w*o|setopt) pipefail\b")
 NOTE = re.compile(r"^\[reflexe\] hidden failure: (\".*\") exited with \d+, the pipe", re.M)
 
 
@@ -117,7 +118,7 @@ def result(call, parts, index, place, loaded):
     if part.piped and names and (f'"{part.text[:TEXT_MAX]}"' in names or not any(text in names for text in texts)):
         return "failed", "the layer announced it"
     passed, sound = call.exit == 0 and not call.failed, certain(parts, index)
-    kept = sound and (not part.piped or passed and re.search(r"\b(?:set -\w*o|setopt) pipefail", call.command))
+    kept = sound and (not part.piped or passed and any(PIPEFAIL.match(one.text) for one in parts[:index]))
     if kept and call.exit:
         return "failed", f"exit code {call.exit}"
     if not (kept and passed) and reading.of(call.command, output) == "failed":

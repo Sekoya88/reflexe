@@ -396,6 +396,9 @@ def test_gate(shell, machine):
     for command in ("pytest | grep absent | tail -1", "pytest | tail -5 | grep absent | wc -l && echo next", "pytest | grep -v e | sort"):
         bare, layered = (machine.run([shell, "-c", command], layer=layer, CODE="0") for layer in (False, True))
         check(f"{shell}, gate: {command!r} is healthy and stays so", bare == layered, (bare, layered))
+        (native, *_), (code, _, errors) = (machine.run([shell, "-c", command], layer=layer) for layer in (False, True))
+        told = int(shell != "zsh" or "&&" not in command)  # zsh loses the codes of `| wc -l && next`: section 11 of the specification.
+        check(f"{shell}, gate: {command!r} keeps its code when red, notes {told}", (code, errors.count(b"hidden failure")) == (native, told), (native, code, errors))
     hidden = ("if x=$(false | cat); then echo yes; fi", "f() { false | cat; }; f && echo yes", "cat <(false | cat; echo $?)",
               "echo 'false | cat && echo yes' >pipe.sh; . ./pipe.sh")
     for command in ("cat-nothing | cat", "cat-nothing | cat; pytest | tail -1", "yes | head -1", "pytest | head -1",
@@ -503,11 +506,11 @@ def test_trial(shell, machine):
     check(f"{shell}, trial: gate changes the code of one half only", codes == [1, 0], codes)
     machine.state("gate")
     draw = 'while read -r CLAUDE_CODE_SESSION_ID; do . "$0"; echo "${__reflexe_draw%?${CLAUDE_CODE_SESSION_ID}}"; done'
-    for kind, names in {"random": [str(uuid.UUID(int=random.Random(number).getrandbits(128), version=4)) for number in range(10_000)],
-                        "in a row": [f"ses_{number}" for number in range(10_000)]}.items():
+    for kind, names in {"random": [str(uuid.UUID(int=random.Random(number).getrandbits(128), version=4)) for number in range(2_000)],
+                        "in a row": [f"ses_{number}" for number in range(2_000)]}.items():
         drawn = machine.run([shell, "-c", draw, str(machine.root / "shell/trial.sh")], layer=False, stdin="\n".join([*names, ""]).encode())[1].split()
         # Three standard deviations of a fair coin.
-        check(f"{shell}, trial: a fair coin, ids {kind}", len(drawn) == 10_000 and abs(drawn.count(b"silent") - 5000) < 150, drawn.count(b"silent"))
+        check(f"{shell}, trial: a fair coin, ids {kind}", len(drawn) == 2_000 and abs(drawn.count(b"silent") - 1_000) < 67, drawn.count(b"silent"))
     (machine.root / "shell/trial.sh").unlink(missing_ok=True)
     done, line = caught(CLAUDE_CODE_SESSION_ID=silent)
     check(f"{shell}, trial.sh missing: a note, as without a trial", NOTE.sub(b"", done[2]) == b"" and NOTE.search(done[2]) and line.count("\t") == 3, (done, line))

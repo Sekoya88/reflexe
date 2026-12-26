@@ -32,7 +32,7 @@ def label(call, found=None):
 
 
 def recorded(call):
-    return "unknown" if call.output is None else "failure" if call.failed or call.exit else "success"
+    return "failure" if call.failed or call.exit else "unknown" if call.exit is None else "success"
 
 
 def main():

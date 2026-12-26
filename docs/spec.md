@@ -65,10 +65,10 @@ its input is a socket, as Node makes it. It adds `bin/` at the end of `PATH` whe
 
 The way each agent starts a command, where it was read and what was tested: [harnesses.tsv](../harnesses.tsv).
 
-Agents change. `python3 lab/run.py --latest` installs the last version of ten of them, gives each a fake model, and compares with
-[lab/results.tsv](../lab/results.tsv). It fails if the note does not reach the model, if an agent does not start, or if no result comes
-back. It warns if the launch line has another shape. `--pinned` does the same with the versions of `lab/Dockerfile`. GitHub runs the
-first once a week, the second on a pull request that touches the lab, the layer or `bin/reflexe`.
+Agents change. `python3 lab/run.py --latest` installs the last version of ten of them, gives each a fake model, and reads what this
+model receives. It fails if the note does not reach the model, if an agent does not start, or if no result comes back. It warns if the
+launch line has another shape than in [lab/results.tsv](../lab/results.tsv). `--pinned` does the same with the versions of `lab/Dockerfile`. GitHub runs the
+first once a week, the second on a pull request that touches the lab, its workflow, the layer or `bin/reflexe`.
 
 ## 4. From a command to a note
 
@@ -117,11 +117,11 @@ Everything is in `~/.reflexe`, or `$REFLEXE_HOME`. Nothing is written in the set
 | File | Effect |
 | --- | --- |
 | `off` | The layer does nothing |
-| `gate` | The pipe returns the code of the check (`pipefail`), and the note says `the pipe now returns it`. Only when every pipe of the command opens with a check and is read to the end, when no `grep` stands in the middle (it returns 1 when it finds nothing), and when nothing can hide another pipe: no `$( )`, no function, no sourced file |
+| `gate` | The pipe returns the code of the check (`pipefail`), and the note says `the pipe now returns it`. Only when every pipe of the command opens with a check and is read to the end, when no `grep` or `rg` stands in the middle (they return 1 when they find nothing), and when nothing can hide another pipe: no `$( )`, no function, no sourced file |
 | `checks.tsv` | More checks, same format as `shell/checks.tsv`: a kind, a tab, an extended regular expression |
 | `active/` | Patches that a person turned on. `.zsh`, `.bash`, or `.sh` for both |
 | `trial` | Half of the sessions get no note (section 10). Remove the file to stop |
-| `journal.tsv` | Time (UTC), shell, kind, exit codes, separated by tabs. In a trial, two more: `note` or `silent`, and the id of the session |
+| `journal.tsv` | Time (UTC), shell, kind, exit codes, separated by tabs. In a trial, two more when the agent gives an id: `note` or `silent`, and the id of the session |
 | `folders.txt` | The folders whose sessions the night may read, one full path per line |
 | `private-words.txt` | Words that the night masks everywhere, one per line |
 | `candidates/` | Patches that wait for a person, each with its `.proof`. Nothing loads this folder |
@@ -166,11 +166,12 @@ GNU), `zsh-glob` (a glob without a match).
 
 An agent that was updated may start its shell in another way, and the layer is then silent. So `doctor` asks each agent it
 finds for `--version`, all at once, and compares the number, part by part, with the column `evidence` of
-[harnesses.tsv](../harnesses.tsv). It says `seen`, `newer than what was seen` or `older than what was seen`, and asks for the
-canary for the last two. A version that is not listed and sits between two listed ones counts as older.
+[harnesses.tsv](../harnesses.tsv). It says `seen`, `newer than what was seen`, `older than what was seen`, `never seen
+running`, or that the version is `unknown`, and asks for the canary each time it is not `seen`. A version that is not listed and sits
+between two listed ones counts as older.
 
-Each program runs with an empty temporary home, only `PATH` and `HOME`, no input and no terminal. It has 5 seconds, 4096
-bytes of its standard output are read, and its process group is killed. If it fails, prints no dotted number or does not
+Each program runs with an empty temporary home, only `PATH` and `HOME`, no input and no terminal. It has 5 seconds
+to end or to print 4096 bytes, the rest is not read, and its process group is killed. If it fails, prints no dotted number or does not
 answer, the version is `unknown`, and `doctor` goes on. Whether an agent reaches the network to answer is not checked.
 
 Needs: `sh`, `awk`, and zsh or bash. The full output and the versions need `perl`, which macOS, Debian and Ubuntu have. `audit`,
@@ -261,7 +262,7 @@ file, `shell/trial.sh` is never read.
 | Draw | Computed each time from the id that the agent gives to its commands (`CLAUDE_CODE_SESSION_ID`, `OPENCODE_SESSION_ID`, `PI_SESSION_ID`). A resumed or compacted session keeps its id, so its half. `/clear` and a fork start a new session, with a new draw |
 | Silent half | The layer works and writes the journal. No note, no file, and `gate` does not change the code |
 | The one number | After a failure that a pipe hid: the next command with a check, in the same conversation, holds the same check, and nothing was edited in between. The same check means the same text up to the pipe. No next check counts as "not run again" |
-| An edit | An edit tool of the agent that did not fail, `sed -i`, `perl -i`, `cat >`, `apply_patch`, or a `git` command that changes files. A script that writes files is not seen |
+| An edit | An edit tool of the agent that did not fail, `sed -i`, `perl -i`, `cat >`, `apply_patch`, or `git` with `apply`, `checkout`, `restore`, `reset`, `stash`, `merge` or `pull`. Another way to write a file is not seen |
 | Size | 430 sessions per half with a hidden failure. Enough to find a fall from 11.4 % to 6 % in 80 % or more of simulated trials: `python3 tests/test_trial.py` prints the share |
 | Test | The sessions are shuffled 2,000 times between the halves, with a fixed seed. `p` is the share of the shuffles with a gap as large |
 
@@ -335,7 +336,8 @@ failure if one of them failed.
 `reflexe receipts` reads the sessions of the last 7 days and the files on disk. It runs no check, stores nothing and sends nothing.
 
 1. **Which checks.** Those that ran in this checkout: the folder of the session, then the `cd` of the command. A worktree, or a
-   repository inside this one, answers for itself. Other worktrees are only named.
+   repository inside this one, answers for itself. Other worktrees are only named. Behind a `cd` with a variable, the folder is
+   unknown, and no check counts as passed.
 2. **Which run.** The last one of the same kind, text and folder. The text stops at the pipe or the redirection.
 3. **Which result.** The first line that fits:
 
@@ -364,7 +366,8 @@ failure if one of them failed.
 ```
 
 When files changed since the last test started (the last check, if no test ran), the agent reads one sentence: what ran, when, its result,
-which files changed. It runs the check again, or says that the changes were not checked. The hook is silent when Claude Code says that a hook already made
+which files changed. It runs the check again, or says that the changes were not checked. The sentence goes out as Claude Code wants it: a JSON that
+blocks the stop once, with the exit code 0. The hook is silent when Claude Code says that a hook already made
 it go on (`stop_hook_active`), when it said the same before, and when no check was seen here. When it breaks, it ends with 1, which Claude Code shows to
 the person and which does not hold the agent.
 
