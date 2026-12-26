@@ -145,6 +145,7 @@ def test_robot():
         assert ask(pins, "dependabot[bot]") == (0, "pr: ok\n")
         assert "no issue" in ask(pins, "somebody")[1]
         assert "title" in ask(pins, "dependabot[bot]", title="Bump it")[1]
+        assert "no issue" in ask(base, "dependabot[bot]")[1], "a pull request that changes nothing moves no pinned action"
         more = commit(d, {"shell/bash": "x\n"})
         assert "rfd: shell/bash" in ask(more, "dependabot[bot]")[1]
 

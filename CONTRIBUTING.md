@@ -61,8 +61,8 @@ merged.
 | The other person says yes, squash, no push to `main`, no version moved | GitHub: [ruleset.json](.github/ruleset.json), [ruleset-versions.json](.github/ruleset-versions.json) | the merge button stays grey |
 
 Two robots help. Dependabot moves the pinned actions [once a month](.github/dependabot.yml): `rules` asks it for no issue and no
-model, and a person still approves. CodeQL reads the code and the workflows, except in a pull request from a fork, and only the
-owner sees the list of its alerts.
+model, and a person still merges. CodeQL reads the code and the workflows, except in a pull request from a fork. Only those who can
+write here see the list of its alerts.
 
 `rules` and `tests` cannot see three things, so the reviewer looks for them: a failing test that came first, a proof that
 somebody really ran, and an agent that answered a person.

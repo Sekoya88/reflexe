@@ -124,7 +124,7 @@ def pull_request(base, head, title, body, opener):
     comments, lines = comments_added(base, head)
     if comments > COMMENTS_FREE and comments * 5 > lines:
         found.append(f"comments: {comments} lines of {lines} added, a fifth at most")
-    if opener == ROBOT and all(path.startswith(".github/workflows/") for *_, path in rows):
+    if opener == ROBOT and rows and all(path.startswith(".github/workflows/") for *_, path in rows):
         return found
     body = re.sub(r"<!--.*?-->", "", body.replace("\r", ""), flags=re.S)
     found += missing_rfd(head, [path for *_, path in rows], body)
