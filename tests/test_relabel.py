@@ -74,6 +74,8 @@ def test_the_text():
             # The check never started, or died before its summary.
             ("npm run build | tail -3", "sh: 1: tsc: not found", FAILED), ("cd web && npm test | tail", "bash: line 1: cd: web: No such file or directory", FAILED),
             ("cd web && npm test | tail", "(eval):cd:1: no such file or directory: web", FAILED), ("npm test | tail", "(eval):source:8: no such file or directory: env.sh", UNKNOWN),
+            ("cd web && npm test | tail", "zsh:cd:1: no such file or directory: web", FAILED), ("npm test | tail", "zsh:source:8: no such file or directory: env.sh", UNKNOWN),
+            ("cd web && npm test | tail", "sh: 1: cd: can't cd to web", FAILED),
             ("cd web; npm test | tail", "bash: line 1: cd: web: No such file or directory\n42 passed", PASSED), ("npm test | tail", "a.sh: b not found", UNKNOWN),
             ("npx tsc | head", "   This is not the tsc command you are looking for", FAILED), ("eslint . | head", "\nOops! Something went wrong! :(\n", FAILED),
             ("pytest | tail -1", "pytest: error: unrecognized arguments: --cov", FAILED), ("pytest a.py | tail -1", "ERROR: file or directory not found: a.py", FAILED),

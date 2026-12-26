@@ -17,7 +17,7 @@ PASSED = re.compile(
     r"|BUILD SUCC|Finished [`'\w].* target|successfully (?:built|compiled|ran)|✓ (?:built|compiled)|Tasks: +(\d+) successful, \1 total", re.M | re.I)
 # The check never started, or died before its summary. Read last: `cd web; npm test` goes on without the folder.
 DIED = re.compile(
-    r"^(?:/\S*/)?(?:ba|z|da)?sh: .*(?:not found|[Nn]o such file)|^\(eval\):(?!source).*(?:not found|no such file)|^\w[\w.-]*: (?:error|bad option): "
+    r"^(?:(?:/\S*/)?(?:ba|z|da)?sh|\(eval\)):(?!source).*(?:not found|[Nn]o such file|can't cd to)|^\w[\w.-]*: (?:error|bad option): "
     r"|^\d+:error\[|^ERROR: (?:not found|usage|file or dir)|^go: (?:cannot|go\.mod|updates to) |This is not the tsc command|^Oops! Something went wrong"
     r"|[Hh]ave you run .{1,40}install\W{0,2}\?|^None of the selected packages has a |^level=error msg=\"Running error|: FAIL code \d|^Extension modules: ", re.M)
 # Colours, the header of npm, an empty answer, and errors that are already repaired.
