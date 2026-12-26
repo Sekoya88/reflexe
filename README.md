@@ -234,7 +234,8 @@ output that the line names. Gemini CLI [refuses](docs/spec.md#9-the-output-that-
 **Does the model believe it?** Not always. We put a small open model behind six of these agents, and a second one behind five of them,
 with a suite that fails behind `| tail -30`. The line arrived in 110 sessions out of 110. Without it, the first model says that the suite
 fails in 4 of 60 sessions; with it, in 45 of 60. The second one goes from 0 to 6 of 50: it often reads the line, then explains it away.
-[The runs](docs/research.md#other-agents-with-small-open-models).
+[The runs](docs/research.md#other-agents-with-small-open-models). The line had more technical words then, and
+[we changed them](docs/research.md#the-words-of-the-note).
 
 ### Claude Code stops running the suite twice
 
