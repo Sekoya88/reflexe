@@ -80,7 +80,7 @@ def test_relay():
 
     def ask(method, path, body=b"{}"):
         connection = http.client.HTTPConnection(*door.server_address, timeout=SECONDS_MAX)
-        connection.request(method, path, body, {"Host": "localhost"})
+        connection.request(method, path, body if method == "POST" else None, {"Host": "localhost"})  # A body that nobody reads resets the answer.
         answer = connection.getresponse()
         return answer.status, answer.read()
     chat = "/v1/chat/completions"
