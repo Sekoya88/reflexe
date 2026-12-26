@@ -15,6 +15,6 @@ RUN from=download/v1.64.0; [ -z "$LATEST" ] || from=latest/download; \
 # owns a folder that OpenCode makes for the person.
 RUN useradd -m -s /bin/bash bash && useradd -m -s /bin/zsh zsh && git init -q /work && chmod -R a+rwX /work \
  && git config --system safe.directory /work && ln -s /reflexe/bin/reflexe /usr/local/bin/reflexe \
- && rm -r /tmp/opencode
+ && rm -rf /tmp/opencode
 USER bash
 WORKDIR /work
