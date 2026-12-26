@@ -55,7 +55,7 @@ throws its exit code away. A check is a test, a type check, a lint or a build.
   <img src="assets/lost-light.svg" width="600" alt="Checks that lose their exit code: Claude Code 63.6 %, Pi 37.7 %, OpenCode 22.0 %, Gemini CLI 2.4 %, Codex 0.3 %.">
 </picture></p>
 
-So the records are wrong too. **Of the checks that these sessions call a success, 19 % are failures** (16 to 21 %). Whoever trains,
+So the records are wrong too. **Of the checks that these sessions call a success, 20 % are failures** (17 to 22 %). Whoever trains,
 grades or compares agents on recorded sessions learns from these labels. `reflexe relabel` writes the real result of each check, or
 says that nobody can tell: [how it was scored](docs/research.md#the-labels-of-recorded-sessions).
 

@@ -34,7 +34,7 @@ limits: [research.md](../research.md).
 | Question | Answer |
 | --- | --- |
 | How many checks throw their exit code away? | 33.5 %, of which 32.1 points in a pipe |
-| What does the agent's program record then? | A success, 1,266 times out of 1,291 |
+| What does the agent's program record then? | A success, 1,259 times out of 1,284 |
 | How many of these checks had failed? | 41 % of those that can still be judged (two blind readings of 360) |
 | Does the agent notice? | Yes, 126 times out of 136 failures. It believed a false success once |
 | What comes with it? | The same check run again with nothing edited: 11.4 % after a pipe, 2.9 % after a kept code. A correlation, not a proof |
