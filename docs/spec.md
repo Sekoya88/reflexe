@@ -343,7 +343,7 @@ failure if one of them failed.
 | --- | --- |
 | unknown | The session holds no answer, or the check went on in the background |
 | failed | The layer announced it |
-| passed, failed | The exit code of the command is the one of the check: only `&&` follows it, no `\|\|` stands before it, no `if`, no loop, no `&`, and no pipe without `pipefail` |
+| passed, failed | The exit code of the command is the one of the check: only `&&` follows it, no `\|\|` stands before it, no `if`, no loop, no `&`, and no pipe without `pipefail`. A code other than 0 counts only when the rest of the `&&` chain hardly ever fails, as `cd` or `echo`: after `npm test && git push`, the session does not say which one failed |
 | failed | The text shows a failure, as for the audit |
 | passed | The check went through the only pipe of the command, to a reader that reads to the end, in a session where the layer spoke before. It is loaded there, and it said nothing |
 | unknown | Everything else. The reason follows |
@@ -353,7 +353,7 @@ failure if one of them failed.
    later date, and the followed ones that are gone.
    A commit moves `HEAD` and changes no file: it is shown, and the check still counts.
 
-`--markdown` prints a table to paste in a pull request. It hides keys and long quoted texts, as the night does. Read it before you paste it.
+`--markdown` prints a table to paste in a pull request. It hides keys, long quoted texts and your private words, as the night does. Read it before you paste it.
 
 **The door for loops** is off by default, and the plugin does not turn it on. In the settings of Claude Code:
 

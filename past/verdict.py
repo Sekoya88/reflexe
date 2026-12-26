@@ -94,12 +94,16 @@ def kind_of(text):
     return kind if kind in audit.KINDS else None
 
 
+def start(parts, index):
+    """Where its chain of `&&` and `||` starts."""
+    while index and parts[index - 1].then in ("&&", "||"):
+        index -= 1
+    return index
+
+
 def certain(parts, index):
     """Does the exit code 0 of the command say that this check ran and passed?"""
-    chain = index
-    while chain and parts[chain - 1].then in ("&&", "||"):
-        chain -= 1
-    follows = [part.then for part in parts]
+    chain, follows = start(parts, index), [part.then for part in parts]
     return (not any(part.branch for part in parts) and "||" not in follows[chain:index] and set(follows[index:-1]) <= {"&&"}
             and follows[-1] not in ("&", "|"))
 

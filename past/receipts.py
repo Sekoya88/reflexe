@@ -4,6 +4,7 @@ import functools
 import hashlib
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -19,6 +20,8 @@ from night import HOME, mask
 from verdict import kind_of
 
 DAYS, ROWS_MAX, NAMES_MAX = 7, 20, 3
+# In a chain of `&&`, a code other than 0 hardly ever comes from one of these.
+HARMLESS = re.compile(r"(?:cd|echo|printf|export|true|:)(?:\s|$)")
 
 
 class Run(NamedTuple):
@@ -48,7 +51,11 @@ def runs_in(call, loaded):
         written = one.index > 0 and any(part.text != "cd" and not part.text.startswith("cd ") for part in parts[:one.index])
         safe = one.state != "passed" or all(kind_of(part.text) for part in parts[one.index + 1:])
         when = call.ended if call.ended and written and safe else call.time
-        runs.append(Run(one.kind, one.step.text, one.step.folder, when, one.state, "" if one.why == "exit code 0" else one.why))
+        state, why = one.state, "" if one.why == "exit code 0" else one.why
+        if state == "failed" and why.startswith("exit code") and any(
+                index != one.index and not HARMLESS.match(parts[index].text) for index in range(verdict.start(parts, one.index), len(parts))):
+            state, why = "unknown", "another command can have failed"
+        runs.append(Run(one.kind, one.step.text, one.step.folder, when, state, why))
     return runs
 
 
@@ -91,7 +98,10 @@ def changes(root):
                 # A folder has the date of the last file that left it.
                 path, gone = os.path.dirname(path), " (deleted)"
 
-    files = {date(name) for name in git(root, "ls-files", "-co", "--exclude-standard", "-z").split("\0")[:-1]}
+    listed = git(root, "ls-files", "-co", "--exclude-standard", "-z")
+    # A deletion that is staged leaves the list before any commit.
+    staged = git(root, "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D", "-z")
+    files = {date(name) for name in (listed + staged).split("\0")[:-1]}
     log = Path(git(root, "rev-parse", "--absolute-git-dir").rstrip("\n"), "logs/HEAD")
     head_date = log.stat().st_mtime if log.exists() else 0
 
@@ -119,7 +129,7 @@ def row_of(run, root, names=(), moved=False, hide=shown):
     inside = os.path.relpath(os.path.realpath(run.folder), root)
     return [hide(run.text)[:verdict.TEXT_MAX] + ("" if inside == "." else f" (in {inside})"), run.state + (f": {run.why}" if run.why else ""),
             time.strftime("%Y-%m-%d %H:%M %z", time.localtime(run.time)) if run.time else "unknown",
-            (few([name for _, name in names]) or "nothing") + (", HEAD moved" if moved else "")]
+            (few([hide(name) for _, name in names]) or "nothing") + (", HEAD moved" if moved else "")]
 
 
 def receipts(root, days, markdown):

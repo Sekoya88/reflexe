@@ -122,6 +122,19 @@ def test_failure_then_green(shop):
 
 
 @shop
+def test_the_code_of_another_command(shop):
+    """Between `&&`, only one command failed, and the session does not say which."""
+    shop.ran("npm test && git push", code=1, output="12 passed\nerror: failed to push some refs")
+    text = shop.expect(1, "unknown: another command can have failed", "1 unknown")
+    assert "failed: " not in text, text
+    for command in ("git pull && npm test", "npm run lint && npm test"):
+        shop.ran(command, code=1, output="error: no", ago=HOUR / 2)
+        assert "failed: " not in shop.expect(1, "unknown: another command can have failed"), command
+    shop.ran("cd web && npm test && echo ok", code=1, ago=HOUR / 3)
+    shop.expect(1, "npm test (in web)", "failed: exit code 1")
+
+
+@shop
 def test_no_test_and_no_session(shop):
     shop.expect(2, "no session")
     assert reflexe(shop.env, "receipts", shop.env["HOME"])[0] == 2, "not a repository"
@@ -142,7 +155,9 @@ def test_deleted_and_moved(shop):
     shop.expect(0, "nothing, HEAD moved")
     (shop.root / "web/d.ts").unlink()
     shop.expect(1, "web/d.ts (deleted)")
-    shop.git("checkout", "-q", "--", "web/d.ts"), shop.age(shop.root)
+    shop.git("add", "-A")
+    shop.expect(1, "web/d.ts (deleted)")
+    shop.git("reset", "-q", "--hard"), shop.age(shop.root)
     shop.expect(0, "Every check")
     # A branch without one file: Git no longer lists it, only the two commits tell.
     shop.git("switch", "-q", "-c", "other"), shop.git("rm", "-q", "e.py"), shop.commit(ago=50)
@@ -190,9 +205,11 @@ def test_markdown(shop):
     shop.ran(f"API_TOKEN=abc123 pytest -k 'a|b' {Path.home()}/x")
     text = shop.expect(0, "| Check | Result | When | Changed since |", "| `API_TOKEN=<secret> pytest -k 'a\\|b' ~/x` | passed |", "The working tree is clean: commit `", "tree `", words=["--markdown"])
     assert "abc123" not in text and shop.env["HOME"] not in text, text
-    shop.edit("a.py", ago=0)
-    text = shop.expect(1, "The working tree is not clean", words=["--markdown"])
-    assert "tree `" not in text, text
+    words = Path(shop.env["HOME"], ".reflexe/private-words.txt")
+    words.parent.mkdir(exist_ok=True), words.write_text("acme\n")
+    shop.edit("acme.py", ago=0)
+    text = shop.expect(1, "The working tree is not clean", "<private>.py", words=["--markdown"])
+    assert "tree `" not in text and "acme" not in text, text
 
 
 @shop
