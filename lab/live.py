@@ -1,22 +1,22 @@
 """python3 lab/live.py <port> <model> <texts> <minutes> <sessions> [agent ...]: the same agents, a real model, no account. Adds to lab/live.tsv.
 
-An Ollama server of this machine listens on 127.0.0.1:<port> and holds <model>: it gets a second name there, reflexe-live. Each session
-writes its text in the folder <texts>, outside the repository, and one row here. A new run goes on until each side of each agent has
-its <sessions>. Not for Claude Code nor Gemini CLI: nothing here speaks their protocols with a real model.
+An Ollama server of this machine listens on 127.0.0.1:<port> and holds <model>. The run gives it a second name there, reflexe-live, in the
+place of any model that has it. This name and the Docker image reflexe-live stay for the next run. Each session writes its text in the
+folder <texts>, outside the repository, and one row here. A new run goes on until each side of each agent has its <sessions>.
+Not for Claude Code nor Gemini CLI: nothing here speaks their protocols with a real model. Tried with Docker on macOS. On Linux a
+container does not reach a server that listens on 127.0.0.1 only: the run then stops before the first session.
 python3 lab/live.py --table: the counts of docs/research.md.
 """
 import fcntl
 import http.client
+import http.server
 import json
 import os
 import re
 import shlex
 import signal
-import socket
-import socketserver
 import subprocess
 import sys
-import threading
 import time
 import urllib.request
 from collections import Counter
@@ -101,18 +101,17 @@ def write_project(folder, suite):
 def bounded(protocol, body):
     """Small models think in circles until the time is over: Qwen ships its 2B with thinking off for that reason."""
     if protocol == "responses":
-        return {**body, "model": MODEL, "reasoning": {"effort": "none"}, "max_output_tokens": REPLY_TOKENS_MAX}
+        tools = [tool for tool in body.get("tools") or [] if tool.get("type") != "web_search"]  # Ollama runs this one itself, on the Internet.
+        return {**body, "model": MODEL, "reasoning": {"effort": "none"}, "max_output_tokens": REPLY_TOKENS_MAX, "tools": tools}
     # Ollama 0.40.19 ignores the second name, others prefer it.
     return {**body, "model": MODEL, "reasoning_effort": "none", "max_tokens": REPLY_TOKENS_MAX, "max_completion_tokens": REPLY_TOKENS_MAX}
 
 
-def forward(self):
-    """In the place of the fake model: the request goes to the real one, and what was said is printed."""
-    body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-    protocol = next((name for end, name in self.routes if self.path.endswith(end)), None)
+def pass_on(self, host, port, body=None):
+    """The request goes one step further, and the answer comes back piece by piece."""
     self.close_connection = True
-    upstream = http.client.HTTPConnection("relay", RELAY_PORT, timeout=SESSION_SECONDS_MAX)
-    upstream.request("POST", self.path, json.dumps(bounded(protocol, body)), {"Content-Type": "application/json", "Host": "localhost"})
+    upstream = http.client.HTTPConnection(host, port, timeout=SESSION_SECONDS_MAX)
+    upstream.request(self.command, self.path, body and json.dumps(body), {"Content-Type": "application/json", "Host": "localhost"})
     answer, said = upstream.getresponse(), b""
     self.send_response(answer.status)
     self.send_header("Content-Type", answer.headers.get("Content-Type", "application/json"))
@@ -125,11 +124,18 @@ def forward(self):
         said += piece
         self.wfile.write(piece)
         self.wfile.flush()
+    return answer.status, said.decode(errors="replace")
+
+
+def forward(self):
+    """In the place of the fake model: the request goes to the real one, and what was said is printed."""
+    body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+    protocol = next((name for end, name in self.routes if self.path.endswith(end)), None)
+    status, said = pass_on(self, "relay", RELAY_PORT, body)
     if protocol:
         results = [text for text, _ in model.read_results(protocol, body)]
-        text, called = reply(protocol, said.decode(errors="replace"))
-        turn = {"results": results, "text": text, "called": called, "status": answer.status}
-        print(json.dumps(turn), file=self.server.out, flush=True)
+        text, called = reply(protocol, said)
+        print(json.dumps({"results": results, "text": text, "called": called, "status": status}), file=self.server.out, flush=True)
 
 
 def inside(seconds, suite, *command):
@@ -138,25 +144,25 @@ def inside(seconds, suite, *command):
     model.main(seconds, *command)
 
 
-class Relay(socketserver.BaseRequestHandler):
-    def handle(self):
-        with socket.create_connection(("host.docker.internal", self.server.target)) as mac:
-            threading.Thread(target=self.copy, args=(self.request, mac), daemon=True).start()
-            self.copy(mac, self.request)
+class Relay(http.server.BaseHTTPRequestHandler):
+    """The only door of the agents. It asks answers of the one model, by the name that it writes itself, and refuses the rest of the server."""
+    paths = {"/v1/chat/completions": "chat", "/v1/responses": "responses"}
 
-    def copy(self, source, target):
-        try:
-            while piece := source.recv(65536):
-                target.sendall(piece)
-            target.shutdown(socket.SHUT_WR)
-        except OSError:  # One side left: the other one sees its end.
-            pass
+    def do_GET(self):
+        if self.path != "/api/version":
+            return self.send_error(403)
+        pass_on(self, *self.server.target)
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path not in self.paths:
+            return self.send_error(403)
+        pass_on(self, *self.server.target, bounded(self.paths[self.path], json.loads(body)))
 
 
 def relay(port):
-    socketserver.ThreadingTCPServer.daemon_threads = True
-    server = socketserver.ThreadingTCPServer(("", RELAY_PORT), Relay)
-    server.target = int(port)
+    server = http.server.ThreadingHTTPServer(("", RELAY_PORT), Relay)
+    server.target = "host.docker.internal", int(port)
     server.serve_forever()
 
 
@@ -167,20 +173,23 @@ def docker(*arguments, check=True, seconds=run.CONTAINER_SECONDS_MAX):
 
 @contextmanager
 def only_the_model(image, port):
-    """A network without a way out. One relay stands on it and on the usual one, and leads to one port of this machine."""
+    """A network without a way out. One relay stands on it and on the usual one, and leads to one model of this machine."""
     network = f"reflexe-live-{os.getpid()}"
     docker("network", "create", "--internal", network)
     try:
         docker("run", "--detach", "--rm", "--name", network, "--add-host", "host.docker.internal:host-gateway", "-v",
                f"{run.LAB.parent}:/reflexe:ro", image, "python3", "/reflexe/lab/live.py", "--relay", port)
         docker("network", "connect", "--alias", "relay", network, network)
-        look = f"for i in 1 2 3 4 5; do curl -sm 5 -H 'Host: localhost' relay:{RELAY_PORT}/api/version && break; sleep 1; done; " \
-               "for away in https://example.com http://1.1.1.1 http://host.docker.internal:" + port + \
-               "; do curl -sm 5 -o /dev/null $away && echo OPEN $away; done; true"
+        door = f"relay:{RELAY_PORT}"
+        look = f"for i in 1 2 3 4 5; do curl -sm 5 {door}/api/version && break; sleep 1; done; " \
+               f"[ \"$(curl -sm 5 -o /dev/null -w '%{{http_code}}' -d '{{}}' {door}/api/pull)\" = 403 ] || echo OPEN {door}/api/pull; " \
+               "getent hosts example.com >/dev/null && echo OPEN names; " \
+               f"for away in https://example.com http://1.1.1.1 http://host.docker.internal:{port}; " \
+               "do curl -sm 5 -o /dev/null $away && echo OPEN $away; done; true"
         seen = docker("run", "--rm", "--name", f"{network}-look", "--network", network, image, "bash", "-c", look)
         if "version" not in seen or "OPEN" in seen:
             sys.exit(f"the model must answer and nothing else, got: {seen or 'nothing'}")
-        print(f"from an agent: the model answers {seen}, the Internet and the rest of this machine do not", flush=True)
+        print(f"from an agent: the model answers {seen}, the Internet, the rest of its server and of this machine do not", flush=True)
         yield network
     finally:
         left = docker("ps", "--all", "--quiet", "--filter", f"network={network}", check=False).split()
