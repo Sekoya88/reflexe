@@ -99,7 +99,7 @@ def codex(path):
             words = json.loads(part["arguments"]) if part.get("arguments") else part.get("action") or {}
             there = os.path.join(folder or "", words["workdir"]) if words.get("workdir") else folder
             yield part["call_id"], ask(session, there, row.get("timestamp"), words.get("cmd") or words.get("command"))
-        elif part.get("type") == "function_call_output":
+        elif part.get("type") == "function_call_output" and part.get("call_id"):
             text, code = text_of(part.get("output")), None
             if text.startswith('{"output"'):
                 old = json.loads(text)
