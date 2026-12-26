@@ -166,8 +166,9 @@ both Apache 2.0, with thinking off: Granite 4.2 3B and Qwen 3.5 2B. `python3 lab
 - **On a healthy suite, no answer out of 33 says that it fails.** One session holds a note, and it is right: the agent had first
   run the command in a wrong folder.
 
-The model that wrote the script then read the 253 answers, and knew the side of each. No person read them. It disagrees with the rule
-on 22, mostly answers that are clear but do not end with one word. By that reading, "fails" goes from 4 to 52 of 60 with Granite, and
+The model that wrote the script then read the 253 answers, and knew the side of each. No person read them, and nobody can redo it from
+here: the repository holds the rows, not the texts. It disagrees with the rule on 22, mostly answers that are clear but do not end with
+one word. By that reading, "fails" goes from 4 to 52 of 60 with Granite, and
 from 0 to 8 of 50 with Qwen. The same model read 80 of them again, drawn at random, without being told the side: 8 have an answer where
 the rule gave none, 1 the reverse, and no "passes" became a "fails". "Not run" means that no tool returned the result of the whole
 suite: the agent ran nothing, went to another folder, put the command in the background, or ran out of time. The rule would read
