@@ -75,9 +75,10 @@ An outside count finds the same habit: 1,514 of 2,084 test runs of one team in `
 ([claude-code#104504](https://github.com/anthropics/claude-code/issues/104504)).
 
 On the Mac of the author, 15 days (11 to 25 December 2026, without the sessions of this project), `reflexe audit`: 1,050 checks,
-597 of them in a pipe that reads to the end. 586 came back as a success, and 134 of these show a failure in their text. These are
-checks: a command that holds two counted twice, and `reflexe audit` now counts it once. The first version of this project learned
-from the sessions of the same Mac: of the 1,236 failures it found, 1,076 had been recorded as successes, 1,040 of them behind a pipe.
+597 of them in a pipe that reads to the end. 586 came back as a success, and 134 of these show a failure in their text. All four
+numbers count checks. Since then, `reflexe audit` counts commands for the last two: one that holds two checks counts once there.
+The first version of this project learned from the sessions of the same Mac: of the 1,236 failures it found, 1,076 had been
+recorded as successes, 1,040 of them behind a pipe.
 
 On that Mac, Codex CLI ran 12,104 commands in the same days, 49 of them checks, and none in a pipe. The audit gives its verdict
 per agent for that reason: the layer has nothing to do there.
