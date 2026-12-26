@@ -136,8 +136,10 @@ run() {
 
 doctor() {
   scratch=$(mktemp -d) || scratch=/dev/null/none
-  # A home of its own, with the patches of this one: these canaries are not a catch, and no coin flip silences them.
-  ln -s "$home/active" "$scratch/active"
+  # The home of the person without its journal and its coin flip: these canaries are not a catch, and none draws silent.
+  for path in "$home"/*; do
+    case $path in */journal.tsv | */trial | */\*) ;; *) ln -s "$path" "$scratch" ;; esac
+  done
   echo 'layer'
   for shell in zsh bash; do
     command -v "$shell" >/dev/null || { printf '  %-10s not installed\n' "$shell"; continue; }

@@ -25,7 +25,7 @@ def machine(folder):
     home, tools = Path(folder, "home"), Path(folder, "tools")
     home.mkdir(), tools.mkdir()
     for name in ("sh", "bash", "zsh", "env", "awk", "sed", "head", "tail", "cat", "date", "dirname", "readlink", "mkdir", "cp", "perl",
-                 "python3", "sleep", "true", "echo", "grep", "id", "rm", "mktemp", "chmod", "mv"):
+                 "python3", "sleep", "true", "echo", "grep", "id", "rm", "mktemp", "chmod", "mv", "ln"):
         path = shutil.which(name)
         if path:
             (tools / name).symlink_to(os.path.realpath(path) if name == "python3" else path)
@@ -68,6 +68,12 @@ def test_doctor_then_fix():
         code, text = reflexe(env, "doctor")
         assert code == 0 and text.count("works") == 2, text
         assert reflexe(env, "report") == (0, "nothing caught yet\n"), "the canary of doctor is not a catch"
+        own = Path(env["HOME"], ".reflexe/checks.tsv")
+        own.parent.mkdir()
+        own.write_text("test\t(\n")
+        text = reflexe(env, "doctor")[1]
+        assert text.count("DOES NOT WORK: no note") == 2, ("a file of the person that breaks the layer shows", text)
+        own.unlink()
         assert "PRESENT, fixed by: reflexe fix python" in row(text, "python", "bash"), text
         assert "PRESENT, fixed by: reflexe fix zsh-glob" in row(text, "zsh-glob", "zsh"), text
         assert "claude plugin install reflexe@sekoya88" in text and "codex" not in text, text
