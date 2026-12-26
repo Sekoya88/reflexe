@@ -107,10 +107,11 @@ exit 1
 TEXT
   chmod +x "$scratch/npm"
   # A home of its own: a demo is not a catch, and no switch of this machine silences it.
-  export PATH="$scratch:$PATH" REFLEXE_HOME="$scratch"
+  export PATH="$scratch:$PATH" REFLEXE_HOME="$scratch" ZDOTDIR="$scratch"
   unset BASH_ENV
+  shell=bash; command -v bash >/dev/null || shell=zsh
   line='npm test | tail -2; echo "exit code: $?, which means success"'
-  bare=$(bash -c "$line" 2>&1) told=$("$0" run -- bash -c "$line" 2>&1)
+  bare=$("$shell" -c "$line" 2>&1) told=$("$0" run -- "$shell" -c "$line" 2>&1)
   echo 'An invented suite of 42 tests. One of them fails.'
   printf '\n%s Reflexe:\n\n  $ npm test | tail -2\n%s\n' Without "$(indent "$bare")" With "$(indent "$told")"
   case $told in *'[reflexe]'*) ;; *) echo; die "the layer says nothing here. Ask it why: $0 doctor" ;; esac

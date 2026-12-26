@@ -212,6 +212,10 @@ def test_demo():
         assert reflexe(env, "report") == (0, "nothing caught yet\n"), "a demo is not a catch"
         shown = text.replace(str(kept), "/tmp/reflexe-1000/4711-1.txt").replace(REFLEXE, "bin/reflexe")
         assert shown in (ROOT / "README.md").read_text(), shown
+        Path(folder, "tools/bash").unlink()
+        code, alone = reflexe(env, "demo")
+        file = re.compile(r"(?<=Full output: )\S+")
+        assert code == 0 and file.sub("", alone) == file.sub("", text), f"zsh alone shows something else: {alone}"
         Path(folder, "tools/awk").unlink()
         code, text = reflexe(env, "demo")
         assert code == 1 and "the layer says nothing here" in text, text
