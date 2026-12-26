@@ -174,7 +174,7 @@ suite: the agent ran nothing, went to another folder, put the command in the bac
 "does not pass" as "passes": no answer here says it that way. The lab stopped one session after its answer, and it counts.
 
 By hand, apart from the rows: Pi and OpenCode, installed by the line of the README instead of `reflexe run`, with Granite. The note
-arrived and the answer was "fails", 3 sessions of 3 for each.
+arrived in 20 sessions of 20. The answer was "fails" in 9 of 10 with Pi, and in 8 of 10 with OpenCode.
 
 What this does not show:
 
