@@ -93,6 +93,14 @@ def test_protocols():
             server.shutdown(), server.server_close()
 
 
+def test_steps():
+    """A note that names a file adds one command: the model opens it. Cline sends JSON inside the text."""
+    note = SENT_BACK + ': "reflexe canary" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1001/47-1.txt'
+    for text in (note, note + "\n", json.dumps(note + "\n"), note + "\nProcess Group PGID: 71"):
+        assert model.steps([(text, None), ("launch line", None)]) == model.STEPS + ["cat /tmp/reflexe-1001/47-1.txt"], text
+    assert model.steps([]) == model.steps([(SENT_BACK, None)]) == model.STEPS
+
+
 def test_shell_tool():
     def call(name, **properties):
         return model.shell_call([("read_file", {"properties": {"path": {}}}), (name, {"properties": properties})], "ls")
@@ -113,11 +121,12 @@ def test_other_requests():
 
 NOTE = json.dumps('canary: done\n[reflexe] hidden failure: "reflexe canary" exited with 1, the pipe returned 0 (exit codes: 1 0)')
 READ = "tr '\\0' ' ' </proc/$$/cmdline; true "
+OPENED = json.dumps("canary: 1 failed\ncanary: done\n")
 SOURCED = "/bin/bash -c source ~/.agent/snapshot-bash-{}.sh && eval '" + READ + "' && pwd >| /tmp/agent-{}-cwd"
 
 
-def line(launch="/bin/bash -c " + READ, shell="bash", version="1.0.0", bare='"canary: done"', layered=NOTE, door=run.RUN + "codex"):
-    return ["Codex CLI", version, shell, door, bare, layered, json.dumps(launch), "2026-01-01"]
+def line(launch="/bin/bash -c " + READ, shell="bash", version="1.0.0", bare='"canary: done"', layered=NOTE, door=run.RUN + "codex", opened=OPENED):
+    return ["Codex CLI", version, shell, door, bare, layered, json.dumps(launch), opened, "2026-01-01"]
 
 
 def test_verdict():
@@ -133,6 +142,9 @@ def test_verdict():
                       (line(layered="nothing: " + NOTE), "no result with the layer")):
         for reference in (line(), None, bad):
             assert run.verdict(reference, bad).startswith("BAD: " + says), (says, run.verdict(reference, bad))
+    refused = line(opened='"denied by policy" (error flag)')
+    assert run.verdict(line(), refused).startswith("BAD: the agent does not open the full output any more"), run.verdict(line(), refused)
+    assert run.verdict(refused, refused) == run.verdict(refused, line()) == run.verdict(None, refused) == "ok"
 
 
 def test_launch_line():
@@ -187,6 +199,7 @@ if __name__ == "__main__":
     test_launch_line()
     test_table()
     test_doors()
+    test_steps()
     test_shell_tool()
     test_other_requests()
     print("lab: ok")

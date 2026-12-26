@@ -134,7 +134,7 @@ pi install git:github.com/Sekoya88/reflexe
 opencode plugin reflexe@Sekoya88/reflexe --global
 ```
 
-The next start of OpenCode is slower, once: with a first plugin, whichever it is, OpenCode downloads a package of its own.
+The next start of OpenCode takes up to two minutes, once: with a first plugin, whichever it is, OpenCode installs a package of its own.
 
 **Codex, Cursor CLI, Gemini CLI, Qwen Code, Kimi Code, Goose or Cline**: keep the clone, and start your agent through it, each
 time. For example, `bin/reflexe run -- goose` instead of `goose`. An alias in your `~/.zshrc` or `~/.bashrc` saves the typing:
@@ -223,7 +223,8 @@ change on macOS and on Ubuntu, we try the other versions of bash by hand, and we
 ### The line reaches the model, in ten agents out of ten
 
 These are the real agents, in a container without network, in front of a fake model. [The lab](lab/run.py) reads what this model
-receives. Once a week, GitHub runs it with [the last version of each agent](.github/workflows/lab.yml).
+receives. Once a week, GitHub runs it with [the last version of each agent](.github/workflows/lab.yml). Nine of the ten then open the full
+output that the line names. Gemini CLI [refuses](docs/spec.md#9-the-output-that-the-pipe-cut): the file is outside the project.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/told-dark.svg">

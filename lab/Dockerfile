@@ -11,8 +11,10 @@ RUN set -- \
 RUN from=download/v1.64.0; [ -z "$LATEST" ] || from=latest/download; \
   curl -fsSL "https://github.com/aaif-goose/goose/releases/$from/goose-$(uname -m)-unknown-linux-gnu.tar.bz2" \
   | tar -xj -C /usr/local/bin
-# Codex takes the shell from the account, not from $SHELL: one account per shell.
+# Codex takes the shell from the account, not from $SHELL: one account per shell. The install ran OpenCode as root, which then
+# owns a folder that OpenCode makes for the person.
 RUN useradd -m -s /bin/bash bash && useradd -m -s /bin/zsh zsh && git init -q /work && chmod -R a+rwX /work \
- && git config --system safe.directory /work && ln -s /reflexe/bin/reflexe /usr/local/bin/reflexe
+ && git config --system safe.directory /work && ln -s /reflexe/bin/reflexe /usr/local/bin/reflexe \
+ && rm -rf /tmp/opencode
 USER bash
 WORKDIR /work

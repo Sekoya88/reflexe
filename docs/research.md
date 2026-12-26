@@ -133,7 +133,8 @@ Seen live with the layer of this repository, after a failing `make test 2>&1 | t
   `set -e` goes on, the journal is not written.
 
 What the model receives, for ten real agents against a fake model: [lab/results.tsv](../lab/results.tsv). Without the layer, none
-says that the check failed. Codex, Qwen Code and Copilot CLI add an exit code: 0.
+says that the check failed. Codex, Qwen Code and Copilot CLI add an exit code: 0. With the layer, the fake model then opens the file that
+the note names: nine agents do it, Gemini CLI answers `Tool execution denied by policy.`
 
 Not tested: an imposed pipe on a healthy suite with Claude, and another agent with a large model. With small ones:
 
@@ -235,6 +236,8 @@ Not tested: real sessions. They wait for the person who owns them.
   the share of false successes was one point too low.
 - **"It works in bash."** It worked in bash 3.2, the one of our Mac. The same two failures in a row gave one note in bash 4.2
   and later: only the containers showed it.
+- **"The note names the full output, so the agent can open it."** OpenCode asks the person before it reads outside the project. Without
+  a person, `opencode run` refused and ended the session, until 2026-12-26. No test had opened the file: the lab does now.
 
 ## 6. What others found
 

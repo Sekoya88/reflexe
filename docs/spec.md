@@ -74,14 +74,16 @@ The way each agent starts a command, where it was read and what was tested: [har
 model, and `lab` a fake one.
 
 Agents change. `python3 lab/run.py --latest` installs the last version of ten of them, gives each a fake model, and reads what this
-model receives. It fails if the note does not reach the model, if an agent does not start, or if no result comes back. It warns if the
-launch line has another shape than in [lab/results.tsv](../lab/results.tsv). `--pinned` does the same with the versions of `lab/Dockerfile`. GitHub runs the
-first once a week, the second on a pull request that touches the lab, its workflow, the layer, a door or `bin/reflexe`.
+model receives. The fake model then opens the file that the note names. The run fails if the note does not reach the model, if an agent
+does not open the full output any more, if it does not start, or if no result comes back. It warns if the launch line has another shape
+than in [lab/results.tsv](../lab/results.tsv). `--pinned` does the same with the versions of `lab/Dockerfile`. GitHub runs the first once
+a week, the second on a pull request that touches the lab, its workflow, the layer, a door or `bin/reflexe`.
 
 For Claude Code, Pi and OpenCode, it also types the install of `harnesses.tsv` in an empty home, starts the agent by its own name,
 then with `reflexe run`, and fails on two notes. There GitHub is a copy of this checkout (`lab/github.py`): the network, GitHub itself and
 the first download of `@opencode-ai/plugin` by OpenCode are not tested there. By hand, on 26 December 2026: both installs from the real
-GitHub, and this download.
+GitHub, and this download. The first session of OpenCode 1.19.6 then took 107 to 146 seconds: it waits 60 for a lock that `opencode plugin`
+leaves behind, then installs that package. An empty plugin, without `opencode plugin`: 45 to 49.
 
 ## 4. From a command to a note
 
@@ -230,12 +232,13 @@ opens it instead of running the check again.
 
 | | |
 | --- | --- |
-| Where | `$TMPDIR/reflexe-<uid>/`, because sandboxes allow it. Folder 700, files 600 |
+| Where | `$TMPDIR/reflexe-<uid>/`, because sandboxes allow it. Under OpenCode, `$TMPDIR/opencode/reflexe-<uid>/`: it opens no other folder outside the project without a question. Folder 700, files 600 |
 | How much | 5 MB per file, and the file says when it stops there. 20 files, one day |
 | What | Whatever the check printed. It never enters the journal and never leaves the machine |
 
 An agent that brings its own `grep`, as Claude Code does, keeps it: the copy is made before it. Outside its sandbox, Claude
-Code asks the person before it reads that folder, unless `Read(//**/reflexe-<uid>/**)` is allowed.
+Code asks the person before it reads that folder, unless `Read(//**/reflexe-<uid>/**)` is allowed. Gemini CLI refuses to open the file,
+also with `--yolo`, and goes on without it. `--include-directories <folder>` allows it, if the folder exists when Gemini CLI starts.
 
 ## 10. The night
 

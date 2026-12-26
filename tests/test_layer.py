@@ -353,6 +353,22 @@ def test_kept(shell, machine):
     check(f"{shell}: the folder is closed to others", machine.kept.is_dir() and machine.kept.stat().st_mode & 0o777 == 0o700)
 
 
+def test_kept_for_opencode(shell, machine):
+    """OpenCode opens one folder outside the project, and makes it when it starts. On a shared machine, another person can make it first."""
+    folder, elsewhere = machine.kept.parent / "opencode", machine.kept.parent / "elsewhere"
+    elsewhere.mkdir()
+    for state, wanted in (("missing", machine.kept), ("a link", machine.kept), ("ready", folder / machine.kept.name)):
+        if state == "a link":
+            folder.symlink_to(elsewhere)
+        elif state == "ready":
+            folder.unlink()
+            folder.mkdir()
+        errors = machine.run([shell, "-c", "pytest | tail -1"], OPENCODE="1")[2]
+        files = [Path(file.decode()) for _, file in NOTE.findall(errors) if file]
+        check(f"{shell}: the copy for OpenCode, its folder is {state}",
+              [(file.parent, file.read_text()) for file in files] == [(wanted, "pytest: 1 failed\nend\n")], errors)
+
+
 def test_kept_too_early(shell, machine):
     """A busy machine: the check and its copy are over before the shell starts the last member of the pipe."""
     machine.state("active/slow.bash", "__reflexe_watch+='\n[[ $BASH_COMMAND != tail* || -n $LATE ]] || { LATE=1; until [[ -e $__reflexe_kept || $SECONDS -gt 9 ]]; do :; done; }'")
