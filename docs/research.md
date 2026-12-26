@@ -330,4 +330,5 @@ What helps today is one line at the top of a workflow: `defaults: { run: { shell
 
 Not known: a check that lives in a script or in a composite action, a check that the list does not name (about 7 more
 repositories pipe a test program of their own, not read further), and whether one of the 15 steps ever hid a real failure: no run was
-read. One model read the alarms, once. No person read them again.
+read. One repository looks for a single word in its log, in 3 of the 4 steps above: if that word can be missing, the share is
+0.54 %. One model read the alarms, in two sessions, and the second knew the count of the first. No person read them.
