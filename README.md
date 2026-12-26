@@ -163,8 +163,8 @@ first: `rm -r ~/.cache/opencode/packages/reflexe@Sekoya88`, then start it again.
 
 **You want it off?**<br>
 `mkdir -p ~/.reflexe && touch ~/.reflexe/off` stops everything. Remove this file, and it is back. To take it out:
-`claude plugin uninstall reflexe@sekoya88`, `pi remove git:github.com/Sekoya88/reflexe`, or, for OpenCode, the line that names
-`reflexe` in `~/.config/opencode/opencode.jsonc`.
+`claude plugin uninstall reflexe@sekoya88`, or `pi remove git:github.com/Sekoya88/reflexe`. OpenCode has no command for it: take
+`reflexe@Sekoya88/reflexe` out of `plugin` in `~/.config/opencode/opencode.jsonc` (or `.json`), then type the `rm -r` above.
 
 ## Questions people ask
 
