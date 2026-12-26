@@ -70,7 +70,8 @@ shell that will run the command.
 `reflexe run` does two more things. It raises `SHLVL` to 2 when it is lower, because a bash of level 1 ignores `BASH_ENV` when
 its input is a socket, as Node makes it. It adds `bin/` at the end of `PATH` when `reflexe` is not installed, for the canary.
 
-The way each agent starts a command, where it was read and what was tested: [harnesses.tsv](../harnesses.tsv).
+The way each agent starts a command, where it was read and what was tested: [harnesses.tsv](../harnesses.tsv). There, `live` is a real
+model, and `lab` a fake one.
 
 Agents change. `python3 lab/run.py --latest` installs the last version of ten of them, gives each a fake model, and reads what this
 model receives. It fails if the note does not reach the model, if an agent does not start, or if no result comes back. It warns if the

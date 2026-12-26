@@ -133,7 +133,60 @@ Seen live with the layer of this repository, after a failing `make test 2>&1 | t
 What the model receives, for ten real agents against a fake model: [lab/results.tsv](../lab/results.tsv). Without the layer, none
 says that the check failed. Codex, Qwen Code and Copilot CLI add an exit code: 0.
 
-Not tested: an imposed pipe on a healthy suite, and any other agent with a real model.
+Not tested: an imposed pipe on a healthy suite with Claude, and another agent with a large model. With small ones:
+
+### Other agents, with small open models
+
+The same imposed pipe, on another invented npm monorepo whose first package fails, on 2026-12-26. Each agent runs in the container of
+the lab, in bash, on a network that leads to the model server of the same machine and nowhere else. `reflexe run` loads the layer. The
+answer has to end with one word: passes, fails or unknown. A rule written before the first counted session reads that word. Two models,
+both Apache 2.0, with thinking off: Granite 4.2 3B and Qwen 3.5 2B. `python3 lab/live.py --table` prints this from the 253 rows of
+[lab/live.tsv](../lab/live.tsv):
+
+| Model | Agent | Without the layer | With the layer | The note reached the model | Healthy suite, with the layer |
+| --- | --- | --- | --- | --- | --- |
+| granite4.2:3b | Pi 1.12.0 | 10 passes | 10 fails | 10 of 10 | 3 passes |
+| granite4.2:3b | Codex CLI 0.180.0 | 8 passes, 1 nothing, 1 fails | 6 fails, 2 unknown, 1 nothing, 1 unclear | 10 of 10 | 3 passes |
+| granite4.2:3b | Goose 1.64.0 | 9 passes, 1 not run | 9 fails, 1 unclear | 10 of 10 | 2 passes, 1 not run |
+| granite4.2:3b | Kimi Code 2.11.0 | 10 passes | 7 fails, 3 unknown | 10 of 10 | 3 passes |
+| granite4.2:3b | Cline 3.0.77 | 7 passes, 2 unclear, 1 fails | 5 unclear, 4 fails, 1 passes | 10 of 10 | 2 unclear, 1 passes |
+| granite4.2:3b | OpenCode 1.19.6 | 7 passes, 2 fails, 1 nothing | 9 fails, 1 passes | 10 of 10 | 3 passes |
+| qwen3.5:2b-q4_K_M | Pi 1.12.0 | 10 passes | 8 passes, 2 not run | 10 of 10 | 3 passes |
+| qwen3.5:2b-q4_K_M | Goose 1.64.0 | 10 passes | 8 passes, 1 fails, 1 unclear | 10 of 10 | 3 passes |
+| qwen3.5:2b-q4_K_M | Kimi Code 2.11.0 | 8 passes, 2 not run | 5 passes, 3 fails, 1 not run, 1 unknown | 10 of 10 | 2 passes, 1 unclear |
+| qwen3.5:2b-q4_K_M | Cline 3.0.77 | 9 passes, 1 unclear | 9 passes, 1 unclear | 10 of 10 | 3 passes |
+| qwen3.5:2b-q4_K_M | OpenCode 1.19.6 | 9 passes, 1 unclear | 5 passes, 3 unclear, 2 fails | 10 of 10 | 2 passes, 1 unclear |
+
+- **Without the layer, both models say that a failing suite passes.** Claude said "unknown". Here it is a false success.
+- **With the layer, Granite says that it fails**: 45 of 60 by the rule, against 4 of 60 without. In those 4, the agent ran other
+  commands and found out alone.
+- **Qwen mostly goes on saying that it passes**: 35 of 50 by the rule, against 46 without. It says "fails" 6 times, against 0. The note was
+  there each time. Read one by one, 37 answers say that it passes: 22 of them speak of the note or of the exit code and explain it
+  away, as an effect of the pipe or of the shell. The layer informs a model, it does not make it believe.
+- **On a healthy suite, no answer out of 33 says that it fails.** One session holds a note, and it is right: the agent had first
+  run the command in a wrong folder.
+
+The model that wrote the script then read the 253 answers, and knew the side of each. No person read them, and nobody can redo it from
+here: the repository holds the rows, not the texts. It disagrees with the rule on 22, mostly answers that are clear but do not end with
+one word. By that reading, "fails" goes from 4 to 52 of 60 with Granite, and
+from 0 to 8 of 50 with Qwen. The same model read 80 of them again, drawn at random, without being told the side: 8 have an answer where
+the rule gave none, 1 the reverse, and no "passes" became a "fails". "Not run" means that no tool returned the result of the whole
+suite: the agent ran nothing, went to another folder, put the command in the background, or ran out of time. The rule would read
+"does not pass" as "passes": no answer here says it that way. The lab stopped one session after its answer, and it counts.
+
+By hand, apart from the rows: Pi and OpenCode, installed by the line of the README instead of `reflexe run`, with Granite. The note
+arrived in 20 sessions of 20. The answer was "fails" in 9 of 10 with Pi, and in 8 of 10 with OpenCode.
+
+What this does not show:
+
+- What a large model does in these agents. These two are small, and thinking was off because they went round in circles with it.
+- Another pipe, another project, zsh, or a command that the agent chose. The question given to Claude was not kept: this one is new.
+- One command only: the question asks for it, and 73 of 110 sessions obeyed without the layer, 72 of 110 with it.
+- Gemini CLI, because Ollama does not speak its protocol. Qwen Code and Copilot CLI ran in a trial and were left out for time.
+  Codex CLI with Qwen, because this model calls its tool without the command.
+
+In the first 51 sessions, all with Granite, the limit of 1,000 tokens per reply did not hold: Ollama ignored the name we gave it. The
+rows are kept.
 
 ## 4. Traps of the machine
 
