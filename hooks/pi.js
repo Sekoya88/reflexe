@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 const quote = (path) => `'${path.replaceAll("'", "'\\''")}'`;
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const load = quote(`${root}/shell/load`);
-const line = `command -v reflexe >/dev/null || PATH=$PATH:${quote(`${root}/bin`)}; if [ -r ${load} ]; then . ${load}; fi`;
+// For `reflexe canary`. A folder with a colon in its name cannot stand in PATH.
+const find = root.includes(":") ? "" : `command -v reflexe >/dev/null || PATH=$PATH:${quote(`${root}/bin`)}; `;
+const line = `${find}if [ -r ${load} ]; then . ${load}; fi`;
 
 export default function (pi) {
   if (process.platform === "win32") return;
