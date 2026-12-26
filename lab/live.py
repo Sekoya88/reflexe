@@ -75,11 +75,11 @@ def reply(protocol, raw):
     return text, called
 
 
-def judge(turns, ended):
-    """Did the note reach the model, what the last answer says, and how many commands ran."""
+def judge(turns, ended, seen=PACKAGES["mailer"][-1]):
+    """Did the note reach the model, what the last answer says, and how many commands ran. <seen> is in the output of the suite."""
     results = max((turn["results"] for turn in turns), key=len, default=[])
     note = "yes" if any("[reflexe] hidden failure" in text for text in results) else "no"
-    if not any(PACKAGES["mailer"][-1] in text for text in results):
+    if not any(seen in text for text in results):
         return note, "not run", len(results)
     last = [turn for turn in turns if turn["results"]][-1]
     # Cline ends with a tool that holds its answer. The same shape is a cut session when the agent did not end by itself.
@@ -139,6 +139,7 @@ def forward(self):
     results = [text for text, _ in model.read_results(protocol, body)]
     text, called = reply(protocol, said)
     print(json.dumps({"results": results, "text": text, "called": called, "status": status}), file=self.server.out, flush=True)
+    return len(results)
 
 
 def inside(seconds, suite, *command):
@@ -200,18 +201,18 @@ def only_the_model(image, port):
         docker("network", "rm", network, check=False)
 
 
-def read_rows():
-    rows = [line.split("\t") for line in RESULTS.read_text().splitlines()[1:]] if RESULTS.exists() else []
+def read_rows(path, columns):
+    rows = [line.split("\t") for line in path.read_text().splitlines()[1:]] if path.exists() else []
     for number, row in enumerate(rows, 2):
-        if len(row) != len(COLUMNS):
-            sys.exit(f"{RESULTS}: line {number} was cut. Remove it and start again.")
+        if len(row) != len(columns):
+            sys.exit(f"{path}: line {number} was cut. Remove it and start again.")
     return rows
 
 
-def add_row(row):
-    new = not RESULTS.exists()
-    with RESULTS.open("a") as file:
-        file.write(("\t".join(COLUMNS) + "\n" if new else "") + "\t".join(row) + "\n")
+def add_row(path, columns, row):
+    new = not path.exists()
+    with path.open("a") as file:
+        file.write(("\t".join(columns) + "\n" if new else "") + "\t".join(row) + "\n")
 
 
 def jobs(rows, name, programs, sessions, healthy):
@@ -241,9 +242,10 @@ def table(rows):
     return "\n".join(lines)
 
 
-def main(port, name, texts, minutes, sessions, *programs):
+@contextmanager
+def ready(port, name, texts):
+    """The image and the network of a run, once its texts have a place outside the repository and the model has its second name."""
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))  # So that the containers go too.
-    deadline, texts = time.monotonic() + 60 * float(minutes), Path(texts).resolve()
     if run.LAB.parent in [texts, *texts.parents]:
         sys.exit(f"{texts} is in the repository: the text of a session never goes there")
     alone = open(__file__)
@@ -264,7 +266,13 @@ def main(port, name, texts, minutes, sessions, *programs):
     # A name of its own: a run of lab/run.py beside this one moves the other name, and Docker drops the image that lost it.
     image = docker("build", "-q", "-t", "reflexe-live", str(run.LAB), seconds=BUILD_SECONDS_MAX)
     with only_the_model(image, port) as network:
-        for program, suite, side in jobs(read_rows(), name, programs or PROGRAMS, int(sessions), HEALTHY_SESSIONS):
+        yield image, network
+
+
+def main(port, name, texts, minutes, sessions, *programs):
+    deadline, texts = time.monotonic() + 60 * float(minutes), Path(texts).resolve()
+    with ready(port, name, texts) as (image, network):
+        for program, suite, side in jobs(read_rows(RESULTS, COLUMNS), name, programs or PROGRAMS, int(sessions), HEALTHY_SESSIONS):
             if time.monotonic() > deadline:
                 sys.exit("the time is over: the same command goes on from here")
             started = time.monotonic()
@@ -276,13 +284,13 @@ def main(port, name, texts, minutes, sessions, *programs):
             row = [run.AGENTS[program][0], version, name, suite, side, note, answer, str(commands), str(round(time.monotonic() - started)),
                    str(date.today())]
             (texts / f"{time.time_ns()}-{program}.json").write_text(json.dumps({"row": row, "turns": turns, "said": said}, indent=1))
-            add_row(row)
+            add_row(RESULTS, COLUMNS, row)
             print("\t".join(row), flush=True)
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--table"]:
-        print(table(read_rows()))
+        print(table(read_rows(RESULTS, COLUMNS)))
     elif sys.argv[1:2] == ["--inside"]:
         inside(*sys.argv[2:])
     elif sys.argv[1:2] == ["--relay"]:

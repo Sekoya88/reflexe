@@ -145,15 +145,15 @@ def test_jobs():
 
 
 def test_rows():
-    live.RESULTS = Path(tempfile.mkdtemp()) / "live.tsv"
-    assert live.read_rows() == []
+    path, columns = Path(tempfile.mkdtemp()) / "live.tsv", live.COLUMNS
+    assert live.read_rows(path, columns) == []
     for row in (line(), line(agent="Goose")):
-        live.add_row(row)
-    assert live.read_rows() == [line(), line(agent="Goose")]
-    with live.RESULTS.open("a") as file:
+        live.add_row(path, columns, row)
+    assert live.read_rows(path, columns) == [line(), line(agent="Goose")]
+    with path.open("a") as file:
         file.write("Pi\t1.0\tsma")  # A full disk, or a run that was killed.
     try:
-        live.read_rows()
+        live.read_rows(path, columns)
     except SystemExit as error:
         assert "line 4" in str(error)
     else:
@@ -181,9 +181,9 @@ def test_refused():
 def test_results():
     """The rows are complete, and docs/research.md shows the table that they give."""
     names = {name for name, *_ in run.AGENTS.values()}
-    live.RESULTS = ROOT / "lab" / "live.tsv"
-    assert live.table(live.read_rows()) in (ROOT / "docs/research.md").read_text(encoding="utf-8"), "paste what python3 lab/live.py --table prints"
-    for row in live.read_rows():
+    rows = live.read_rows(live.RESULTS, live.COLUMNS)
+    assert live.table(rows) in (ROOT / "docs/research.md").read_text(encoding="utf-8"), "paste what python3 lab/live.py --table prints"
+    for row in rows:
         assert row[0] in names and row[3] in ("fails", "healthy") and row[4] in ("with", "without") and row[5] in ("yes", "no"), row
         assert row[6] in live.ANSWERS, row
 
