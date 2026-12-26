@@ -8,7 +8,7 @@
 <!-- What changes, what you rejected, what could break. -->
 
 ## Proof
-<!-- What you ran and what it printed. A fix shows the failure first. A change of the hook shows the canary in a real agent. -->
+<!-- What you ran here and what it printed, without a path of your machine. A fix shows the failure first. A change of the hook shows the canary line of a real agent, and nothing else of its session. -->
 
 ## Not verified
 <!-- What nobody has checked yet. Write "Nothing" only if it is true. -->

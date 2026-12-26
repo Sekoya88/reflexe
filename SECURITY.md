@@ -7,7 +7,8 @@ Reflexe runs before every command of your agent, with your rights. A way to abus
 
 - A file, a name, a command or an output that makes the layer run something it should not.
 - A patch turned on by Reflexe, or one written at night that runs outside the sandbox, before a person typed `reflexe fix`.
-- A replay, by `reflexe prove` or `reflexe night`, that reaches the network, or one of your files outside its copy.
+- A replay, by `reflexe prove` or `reflexe night`, that reaches the network, or one of your files outside its copy and outside
+  the folders that you list in `REPLAY_READ`.
 - A command, a path or a key that leaves the machine, or that another account of the machine can read. `reflexe night` sends
   masked examples: a mask that misses something counts too.
 - A pull request that makes a workflow do more than read, or that hides a private line from `scripts/guard.py`.
