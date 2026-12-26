@@ -39,11 +39,12 @@ after the check.
 | Lost because another command follows | 41 | 1.0 % |
 | Lost by `\|\|` | 11 | 0.3 % |
 
-- 33.5 % throw it away. Counting a copied call once, whatever the session, gives 33.7 to 33.8 %.
-- 106 of the 168 people who ran a check are hit. The mean of the shares per person is 42 %.
+- 1,308 of these 3,907 checks, 33.5 %, throw it away. Counting a copied call once, whatever the session, gives 33.7 to 33.8 %.
+- 106 of the 168 people who ran a check are hit. The mean of the shares per person is 42 %. The counts of each person, without a
+  command or a name, are in [film/checks.js](film/checks.js).
 - Of the 1,291 lost codes whose recorded result is known, 1,266 came back as 0.
-- Of the 1,256 pipes: 91 % have one reader, `tail` comes first (761), then `grep` (311) and `head` (141). 22 % of the
-  readers stop early. 82 pipes are followed by `&&`: the next command runs on a wrong result.
+- Of the 1,256 pipes: 91 % have one reader, `tail` comes first (761), then `grep` (311), `head` (141) and others (43). 22 % of
+  the readers stop early. 82 pipes are followed by `&&`: the next command runs on a wrong result.
 - The awk judge of the layer recognizes 1,254 of these 1,256 pipes. By reading alone it would watch 963 (77 %): the other readers
   can leave before the end, or are not on its list. With a copy of the output it watches 1,178 (94 %), and keeps the whole output
   of 1,114 (89 %). With `gate`, 827 (66 %) return the code of the check: in the others, a healthy check could turn red.
