@@ -70,7 +70,20 @@ def test_the_text():
             ("npm test | tail -1 || echo FAIL", "FAILED", FAILED), ("npm test | tail -1; echo done", "done.", UNKNOWN),
             # What the agent told echo to say proves nothing.
             ("npm run build | tail -1 && echo 'Build successful'", "> shop\nBuild successful", UNKNOWN),
-            ("npm test | tail -1", "\x1b[32m42 passed\x1b[0m", PASSED), ("make test | tail -1", "make: *** [test] Error 1", FAILED)):
+            ("npm test | tail -1", "\x1b[32m42 passed\x1b[0m", PASSED), ("make test | tail -1", "make: *** [test] Error 1", FAILED),
+            # The check never started, or died before its summary.
+            ("npm run build | tail -3", "sh: 1: tsc: not found", FAILED), ("cd web && npm test | tail", "bash: line 1: cd: web: No such file or directory", FAILED),
+            ("cd web && npm test | tail", "(eval):cd:1: no such file or directory: web", FAILED), ("npm test | tail", "(eval):source:8: no such file or directory: env.sh", UNKNOWN),
+            ("cd web && npm test | tail", "zsh:cd:1: no such file or directory: web", FAILED), ("npm test | tail", "zsh:source:8: no such file or directory: env.sh", UNKNOWN),
+            ("cd web && npm test | tail", "sh: 1: cd: can't cd to web", FAILED),
+            ("cd web; npm test | tail", "bash: line 1: cd: web: No such file or directory\n42 passed", PASSED), ("npm test | tail", "a.sh: b not found", UNKNOWN),
+            ("npx tsc | head", "   This is not the tsc command you are looking for", FAILED), ("eslint . | head", "\nOops! Something went wrong! :(\n", FAILED),
+            ("pytest | tail -1", "pytest: error: unrecognized arguments: --cov", FAILED), ("pytest a.py | tail -1", "ERROR: file or directory not found: a.py", FAILED),
+            ("go test ./... | tail", "go: cannot find main module, but found .git/config in /shop", FAILED), ("go test ./... | tail", "go: downloading shop v1.0.0", UNKNOWN),
+            ("node --test | tail", "node: bad option: --watched", FAILED), ("nx test shop | tail", "Have you run npm/yarn install?", FAILED),
+            ("pnpm -r test | tail", 'None of the selected packages has a "test" script', FAILED), ("tox | tail -1", "  lint: FAIL code 1 (2.01 seconds)", FAILED),
+            ("golangci-lint run | tail", 'level=error msg="Running error: no go files to analyze"', FAILED), ("pytest | tail -1", "Extension modules: numpy (total: 1)", FAILED),
+            ("ty check | grep -n Shop", "12:error[invalid-argument]: Expected `Shop`", FAILED)):
         assert relabel.label(ask(command, output=output))[0] == state, (command, output, relabel.label(ask(command, output=output)))
 
 

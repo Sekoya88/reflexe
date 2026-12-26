@@ -270,3 +270,10 @@ checks print "error", "failed" or "1 issue found". `relabel` never meets that ca
 pattern was corrected after a first score of this row, so the row flatters the rules a little.
 
 The reader was a model that did not see the exit codes. No person read them again.
+
+**A judge showed what the rules missed.** On 2026-12-26 a small local model (`alibiserikbay/JevK5-2B`) read 160 checks where the rules
+said nothing, all from people whose sessions had served to write them. It called 18 of them failures: 13 are, 2 are not, 3 cannot be
+told. In 11 of the 13 the check never started, or died before its summary: `tsc: not found`, a missing file, a missing Go module. The
+13 became one more rule, `DIED` in `past/reading.py`. On the kept codes of the other people it turns 3 silences into "failed", all
+right. On the 360 it finds 128 of the 136 failures (94 %) and adds no mistake, but their misses had been read before it was written.
+The model stays outside: Reflexe calls none.

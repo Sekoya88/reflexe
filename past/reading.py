@@ -15,6 +15,11 @@ PASSED = re.compile(
     r"|^ok\s+\S+\s+[\d.(]|\bOK \(\d|^OK$|\b(?:0|no) (?:errors?|failures?|failed|issues?|problems?|violations?|warnings?)\b|No fixes applied"
     r"|already formatted|left unchanged|built in \d|^Done in \d|compiled (?:successfully|with warnings)|build (?:succeeded|successful|completed?|success)\b"
     r"|BUILD SUCC|Finished [`'\w].* target|successfully (?:built|compiled|ran)|✓ (?:built|compiled)|Tasks: +(\d+) successful, \1 total", re.M | re.I)
+# The check never started, or died before its summary. Read last: `cd web; npm test` goes on without the folder.
+DIED = re.compile(
+    r"^(?:(?:/\S*/)?(?:ba|z|da)?sh|\(eval\)):(?!source).*(?:not found|[Nn]o such file|can't cd to)|^\w[\w.-]*: (?:error|bad option): "
+    r"|^\d+:error\[|^ERROR: (?:not found|usage|file or dir)|^go: (?:cannot|go\.mod|updates to) |This is not the tsc command|^Oops! Something went wrong"
+    r"|[Hh]ave you run .{1,40}install\W{0,2}\?|^None of the selected packages has a |^level=error msg=\"Running error|: FAIL code \d|^Extension modules: ", re.M)
 # Colours, the header of npm, an empty answer, and errors that are already repaired.
 NOISE = re.compile(r"\x1b\[[\d;?]*[A-Za-z]|^> .*$|^\$ .*$|^\((?:no output|Bash completed with no output)\)$|^Found \d+ errors? \(\d+ fixed, 0 remaining\)\.?$", re.M)
 ECHO = re.compile(r"""\becho +(?:-\w+ +)?(["']?)([^"'|;&\n]{2,})\1""")
@@ -35,4 +40,6 @@ def of(command, output, kinds=()):
         return "failed" if int(words[-1]) else "passed"
     # A type check and a lint say nothing when all is well. A test that says nothing may never have run.
     silent = not words and kinds and set(kinds) <= {"types", "lint"}
-    return "passed" if silent or PASSED.search(text) else "unknown"
+    if silent or PASSED.search(text):
+        return "passed"
+    return "failed" if DIED.search(text) else "unknown"
