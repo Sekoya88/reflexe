@@ -4,7 +4,8 @@ An agent starts with [AGENTS.md](AGENTS.md). This page is for the people.
 
 New here? Take a [good first issue](https://github.com/Sekoya88/reflexe/contribute), or
 [say what went wrong](https://github.com/Sekoya88/reflexe/issues/new/choose). What you send is under the
-[licence](LICENSE) of the project. The [code of conduct](CODE_OF_CONDUCT.md) holds for you and for your agent.
+[licence](LICENSE) of the project, and it is yours to send: not written for an employer, nor with the account of one. The
+[code of conduct](CODE_OF_CONDUCT.md) holds for you and for your agent.
 
 ## The first hour
 
