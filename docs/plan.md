@@ -32,7 +32,8 @@ The repository is public since 25 December 2026: `python3 scripts/guard.py trace
 | 2. Four agents with a real model | `harnesses.tsv` | the canary, in a real session | the answer quotes the note, the row says `live` and the version |
 | 3. Agents change | `.github/`, `lab/Dockerfile` | the lab with the last versions, once a week | done: a red run names the agent that lost the note, a warning shows a launch line that changed |
 | 4. A version that nobody has seen | `bin/reflexe`, `harnesses.tsv` | a fake agent that says 99.0 | done: `doctor` says which version was seen, and asks for the canary |
-| 5. Version 0.1.0 | `plugin.json`, `README.md` | an install from GitHub in an empty home | the tag, and `claude plugin validate .` |
+| 5. Version 0.1.0 | `README.md` | an install from GitHub in an empty home | the tag. `plugin.json` holds no number: with a fixed one, `claude plugin update` never sees a new commit |
+| 6. Install in one line | `hooks/`, `package.json`, `lab/` | the lab types the line of the README | done for Claude Code, Pi and OpenCode |
 
 To see an agent live:
 

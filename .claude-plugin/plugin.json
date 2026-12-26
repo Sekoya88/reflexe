@@ -1,6 +1,5 @@
 {
   "name": "reflexe",
-  "version": "0.1.0",
   "description": "Tells your coding agent when a pipe hid the failure of a test, a type check, a lint or a build.",
   "author": { "name": "Sekoya88" },
   "license": "LicenseRef-MITNC-1.0",

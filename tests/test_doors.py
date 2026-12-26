@@ -84,7 +84,9 @@ def test_doors_stay_out(machine):
 
 def test_manifests():
     package, plugin = (json.loads((ROOT / path).read_text()) for path in ("package.json", ".claude-plugin/plugin.json"))
-    assert package["version"] == plugin["version"] and package["name"] == plugin["name"]
+    assert package["name"] == plugin["name"]
+    for manifest in (package, plugin):
+        assert "version" not in manifest, "with a fixed number, `claude plugin update` never sees a new commit"
     assert package["private"] and "dependencies" not in package and package["license"] == "SEE LICENSE IN LICENSE"
     for path in (*package["pi"]["extensions"], package["exports"]["./server"]):
         assert (ROOT / path).is_file(), path

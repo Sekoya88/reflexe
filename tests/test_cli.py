@@ -72,7 +72,7 @@ def test_doctor_then_fix():
         assert "codex" not in text, text
         for install in ("claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@sekoya88\n",
                         "opencode plugin reflexe@Sekoya88/reflexe --global\n", "pi install git:github.com/Sekoya88/reflexe\n"):
-            assert f" {install}" in text, text
+            assert f" {install}" in text and install in (ROOT / "README.md").read_text(), text
         assert f"{ROOT}/bin/reflexe run -- goose" in text, "reflexe is not in this PATH: the advice must work as it is printed"
 
         code, text = reflexe(env, "fix", "python")
