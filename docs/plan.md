@@ -14,7 +14,7 @@ column is written first, and it fails.
 | Audit and proof | `past/` | 649 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
 | The real results | `past/relabel.py`, `past/verdict.py`, `past/reading.py` | 250 | `tests/test_relabel.py`: 26 commands with their exit code, 29 outputs as real tools write them |
 | The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
-| The lab | `lab/` | 724 | ten real agents against a fake model, without network, and six with a small open one. `tests/test_lab.py` holds the fake model, `tests/test_live.py` the rule that reads an answer |
+| The lab | `lab/` | 751, and two tables of results | ten real agents against a fake model, without network, and six with a small open one. `tests/test_lab.py` holds the fake model, `tests/test_live.py` the rule that reads an answer |
 | The receipts | `past/receipts.py` | 206 | `tests/test_receipts.py`: a repository where files change after a check, and the hook that says it once |
 | The coin flip | `past/trial.py`, and `shell/trial.sh` in the layer | 109 | `tests/test_trial.py`: 2,000 simulated trials where the note changes nothing find a difference in fewer than 5 % of them |
 | The benchmark and the charts | `scripts/bench.py`, `scripts/charts.py` | 282 | `tests/test_bench.py`. `scripts/check` fails when a chart is older than its numbers |
