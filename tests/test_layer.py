@@ -323,6 +323,7 @@ KEPT = {  # What the agent wrote, and what the copy holds. None: the note names 
     "pytest | grep -A 1 -e fail | tail -1": "pytest: 1 failed\nend\n",
     "pytest | tail -1 && echo next": "pytest: 1 failed\nend\n",
     "pytest | tail -1; tail -1 notes.txt": None,
+    "CODE=0 pytest | tail -1; pytest -x | cat; : | : | pytest": None,  # That copy is the one of another run.
     "pytest | tail -20": None,  # The reader shows it all.
     "pytest | tail -n 2": None,
     "pytest | tail": None,
@@ -350,6 +351,16 @@ def test_kept(shell, machine):
             machine.run(line(command), CODE="0")
             check(f"{name}, a healthy check leaves no file", not list(machine.kept.glob("*")), list(machine.kept.glob("*")))
     check(f"{shell}: the folder is closed to others", machine.kept.is_dir() and machine.kept.stat().st_mode & 0o777 == 0o700)
+
+
+def test_kept_too_early(shell, machine):
+    """A busy machine: the check and its copy are over before the shell starts the last member of the pipe."""
+    machine.state("active/slow.bash", "__reflexe_watch+='\n[[ $BASH_COMMAND != tail* || -n $LATE ]] || { LATE=1; until [[ -e $__reflexe_kept || $SECONDS -gt 9 ]]; do :; done; }'")
+    for harness, line in launch_lines(shell, machine).items():
+        for command in ("pytest | grep 'fail\\|end' | tail -1", "pytest \\\n  | grep fail \\\n  | tail -1", "pytest | \\\n  grep fail | \\\n  tail -1"):
+            done = machine.run(line(command))
+            notes = [bool(file) and Path(file.decode()).read_text() for _, file in NOTE.findall(done[2])]
+            check(f"{shell}, {harness}: {command!r}, a copy that is there too early", notes == ["pytest: 1 failed\nend\n"], done)
 
 
 def test_kept_limits(shell, machine):
@@ -382,6 +393,10 @@ def test_kept_limits(shell, machine):
     done = machine.run([shell, "-c", "vitest | head -1"], REFLEXE_TEST_SECONDS="1")
     check(f"{shell}: a check without an end is stopped", done[1] == b"x\n" and time.monotonic() - started < 10, done)
     check(f"{shell}: and it leaves no copy", not NOTE.search(done[2]) and not list(machine.kept.glob("*.txt.*")), done)
+    # The longest text that is watched: bash 3.2 would take 30 seconds to rewrite it.
+    started = time.monotonic()
+    machine.run([shell, "-c", "pytest | tail -1; : " + "a b " * 4900], CODE="0")
+    check(f"{shell}: a long command is not slower", time.monotonic() - started < 10, time.monotonic() - started)
     # Where the copy cannot be written, the reader works as if nobody was there.
     for blocked in ("/dev/null", str(machine.folder / "a link")):
         if blocked != "/dev/null":

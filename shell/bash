@@ -14,7 +14,7 @@ __reflexe_shy='PIPESTATUS|FUNCNAME|BASH_SOURCE|LINENO|xtrace|set( +-[a-zA-Z]+)* 
 __reflexe_shy+=$'|(^|[\n\'";&|({]|then|do|else)[ \t]*(declare|typeset|local|return|caller)([ \t\n\'";&|)}]|$)'
 
 # What stands before and after the last member of a pipe.
-__reflexe_opens='[|]&?[[:space:]]*' __reflexe_ends=$'[ \t]*($|[;&)}#\n]|[|][|])'
+__reflexe_opens='[[:space:]\\]*[|]&?[[:space:]\\]*' __reflexe_ends=$'[ \t]*($|[;&)}#\n]|[|][|])'
 
 # Kind and text of the checks that open a pipe: $1 is any, all, or a number of exit codes, $2 the readers that keep.sh replaces. See check.awk.
 __reflexe_check() {

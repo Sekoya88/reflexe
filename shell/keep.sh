@@ -90,7 +90,11 @@ if [ -O "${__reflexe_kept%/*}" ] && [ ! -L "${__reflexe_kept%/*}" ]; then
 else
   __reflexe_kept=
 fi
-# bash: a copy without a name goes away before the next command. In a function, the pipe may not be over.
-if [ -n "${BASH_VERSION-}" ]; then __reflexe_watch="$__reflexe_watch"'
-[[ ! -e $__reflexe_kept || ${FUNCNAME[0]-eval} != eval ]] || { __reflexe_last=${_-}; command rm -f "$__reflexe_kept"; : "$__reflexe_last"; }'; fi
+# bash: a copy without a name goes away before the next command. In a function, or before a command that reads the last one, the pipe is not over.
+if [ -n "${BASH_VERSION-}" ]; then __reflexe_earlier= __reflexe_watch="$__reflexe_watch"'
+__reflexe_last=${_-}
+[[ ! -e $__reflexe_kept || ${FUNCNAME[0]-eval} != eval || $__reflexe_text =~ "$__reflexe_earlier"$__reflexe_opens"$BASH_COMMAND" ]] ||
+  command rm -f "$__reflexe_kept" || :
+__reflexe_earlier=$BASH_COMMAND
+: "$__reflexe_last"'; fi
 unset __reflexe_word __reflexe_real __reflexe_run
