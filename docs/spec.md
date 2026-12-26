@@ -147,15 +147,24 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions, those in a pipe, their failures, and how many the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
-| `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found | 0 |
+| `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
 | `reflexe night [--dry-run]` | Finds a trap in past sessions, has a patch written, proves it (section 10) | 1 if it cannot start |
 | `reflexe report` | Counts the journal | 0 |
 | `reflexe prove ...` | Replays an old command with and without a fix (section 8) | 0 if proven, 1 if not |
 
-Needs: `sh`, `awk`, and zsh or bash. The full output needs `perl`, which macOS, Debian and Ubuntu have. `audit`, `relabel`,
-`prove` and `night` need Python 3.9 and nothing else. `prove` and `night` also need `sandbox-exec` (macOS) or `bubblewrap` (Linux), and refuse
+An agent that was updated may start its shell in another way, and the layer is then silent. So `doctor` asks each agent it
+finds for `--version`, all at once, and compares the number, part by part, with the column `evidence` of
+[harnesses.tsv](../harnesses.tsv). It says `seen`, `newer than what was seen` or `older than what was seen`, and asks for the
+canary for the last two. A version that is not listed and sits between two listed ones counts as older.
+
+Each program runs with an empty temporary home, only `PATH` and `HOME`, no input and no terminal. It has 5 seconds, 4096
+bytes of its standard output are read, and its process group is killed. If it fails, prints no dotted number or does not
+answer, the version is `unknown`, and `doctor` goes on. Whether an agent reaches the network to answer is not checked.
+
+Needs: `sh`, `awk`, and zsh or bash. The full output and the versions need `perl`, which macOS, Debian and Ubuntu have. `audit`,
+`relabel`, `prove` and `night` need Python 3.9 and nothing else. `prove` and `night` also need `sandbox-exec` (macOS) or `bubblewrap` (Linux), and refuse
 to run as root. `night` needs `claude`.
 
 ## 8. Proof by replay
