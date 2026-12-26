@@ -58,9 +58,9 @@ def test_bounded():
     most = live.REPLY_TOKENS_MAX
     assert live.bounded("chat", {"model": "lab", "reasoning_effort": "high", "max_completion_tokens": 9999}) == {
         "model": live.MODEL, "reasoning_effort": "none", "max_tokens": most, "max_completion_tokens": most}
-    bash = {"type": "function", "name": "bash"}
-    assert live.bounded("responses", {"model": "lab", "reasoning": {"effort": "high"}, "tools": [bash, {"type": "web_search"}]}) == {
-        "model": live.MODEL, "reasoning": {"effort": "none"}, "max_output_tokens": most, "tools": [bash]}
+    own, others = [{"type": "function", "name": "bash"}, {"type": "namespace", "name": "goals"}], [{"type": "web_search"}, {"type": "web_search_preview"}]
+    assert live.bounded("responses", {"model": "lab", "reasoning": {"effort": "high"}, "tools": own + others}) == {
+        "model": live.MODEL, "reasoning": {"effort": "none"}, "max_output_tokens": most, "tools": own}
 
 
 def test_relay():

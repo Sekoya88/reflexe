@@ -101,7 +101,8 @@ def write_project(folder, suite):
 def bounded(protocol, body):
     """Small models think in circles until the time is over: Qwen ships its 2B with thinking off for that reason."""
     if protocol == "responses":
-        tools = [tool for tool in body.get("tools") or [] if tool.get("type") != "web_search"]  # Ollama runs this one itself, on the Internet.
+        # The tools that the agent runs. Ollama runs the others itself, such as a search on the Internet.
+        tools = [tool for tool in body.get("tools") or [] if tool.get("type") in ("function", "namespace")]
         return {**body, "model": MODEL, "reasoning": {"effort": "none"}, "max_output_tokens": REPLY_TOKENS_MAX, "tools": tools}
     # Ollama 0.40.19 ignores the second name, others prefer it.
     return {**body, "model": MODEL, "reasoning_effort": "none", "max_tokens": REPLY_TOKENS_MAX, "max_completion_tokens": REPLY_TOKENS_MAX}
