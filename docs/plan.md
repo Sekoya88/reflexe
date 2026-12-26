@@ -32,7 +32,8 @@ The repository is public since 25 December 2026: `python3 scripts/guard.py trace
 | 2. Four agents with a real model | `harnesses.tsv` | the canary, in a real session | the answer quotes the note, the row says `live` and the version |
 | 3. Agents change | `.github/`, `lab/Dockerfile` | the lab with the last versions, once a week | done: a red run names the agent that lost the note, a warning shows a launch line that changed |
 | 4. A version that nobody has seen | `bin/reflexe`, `harnesses.tsv` | a fake agent that says 99.0 | done: `doctor` says which version was seen, and asks for the canary |
-| 5. Version 0.1.0 | `plugin.json`, `README.md` | an install from GitHub in an empty home | the tag, and `claude plugin validate .` |
+| 5. Version 0.1.0 | `README.md` | an install from GitHub in an empty home | the tag, a name for people: the installs follow `main`. `.claude-plugin/plugin.json` holds no number, or `claude plugin update` would never see a new commit |
+| 6. Install in one line | `hooks/`, `package.json`, `lab/` | the lab types the line of the README | done for Claude Code, Pi and OpenCode |
 
 To see an agent live:
 
@@ -50,8 +51,8 @@ announced. Under 90 %, the missing ones are read one by one before anything else
 
 ## M2: keep what the pipe cut
 
-The agent opens a file instead of running its tests again. Rows 6 to 8 are built, in one pull request: see
-[section 9 of the specification](spec.md#9-the-output-that-the-pipe-cut). Row 9 too: see [the coin flip](spec.md#the-coin-flip).
+The agent opens a file instead of running its tests again. It is built, in one pull request: see
+[section 9 of the specification](spec.md#9-the-output-that-the-pipe-cut). So is the comparison: see [the coin flip](spec.md#the-coin-flip).
 
 The first idea was one line, `tee >(cat >file) | tail`. It was dropped: the pipe ended before the file was complete, and
 nothing told a check that had ended from a check that had been stopped. Twenty lines of perl do both.
@@ -69,7 +70,7 @@ requests: see [section 10 of the specification](spec.md#10-the-night). One row i
 
 | Pull request | Files | First test | Done when |
 | --- | --- | --- | --- |
-| 10. Shadow | `past/night.py` | a patch that breaks a command of today is named, and stays on until a person decides | the proof says how many times the patch fired without harm |
+| 7. Shadow | `past/night.py` | a patch that breaks a command of today is named, and stays on until a person decides | the proof says how many times the patch fired without harm |
 
 **Stop rule.** Ten causes from three machines, and no candidate passes the proof: the night is dropped, and traps are
 written by hand in `traps/`.

@@ -1,0 +1,10 @@
+{
+  "name": "reflexe",
+  "private": true,
+  "description": "Tells your coding agent when a pipe hid the failure of a test, a type check, a lint or a build.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": "github:Sekoya88/reflexe",
+  "type": "module",
+  "exports": { "./server": "./hooks/opencode.js" },
+  "pi": { "extensions": ["./hooks/pi.js"] }
+}

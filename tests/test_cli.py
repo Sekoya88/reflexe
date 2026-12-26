@@ -29,7 +29,7 @@ def machine(folder):
         path = shutil.which(name)
         if path:
             (tools / name).symlink_to(os.path.realpath(path) if name == "python3" else path)
-    for agent in ("claude", "pi"):
+    for agent in ("claude", "opencode", "pi", "goose"):
         script(tools / agent, "#!/bin/sh\n")
     return {"HOME": str(home), "PATH": str(tools), "TERM": "dumb", "LC_ALL": "C"}
 
@@ -69,8 +69,11 @@ def test_doctor_then_fix():
         assert code == 0 and text.count("works") == 2, text
         assert "PRESENT, fixed by: reflexe fix python" in row(text, "python", "bash"), text
         assert "PRESENT, fixed by: reflexe fix zsh-glob" in row(text, "zsh-glob", "zsh"), text
-        assert "claude plugin install reflexe@sekoya88" in text and "codex" not in text, text
-        assert f"{ROOT}/bin/reflexe run -- pi" in text, "reflexe is not in this PATH: the advice must work as it is printed"
+        assert "codex" not in text, text
+        for install in ("claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@sekoya88\n",
+                        "opencode plugin reflexe@Sekoya88/reflexe --global\n", "pi install git:github.com/Sekoya88/reflexe\n"):
+            assert f" {install}" in text and install in (ROOT / "README.md").read_text(), text
+        assert f"{ROOT}/bin/reflexe run -- goose" in text, "reflexe is not in this PATH: the advice must work as it is printed"
 
         code, text = reflexe(env, "fix", "python")
         assert code == 1 and "in a terminal" in text, "an agent has no terminal: it must not turn on a patch"

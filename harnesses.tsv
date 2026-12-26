@@ -1,9 +1,9 @@
 agent	program	how to load the layer	evidence	launch line	source	read on
-Claude Code	claude	claude plugin install reflexe@sekoya88	live, 2.1.354. lab, 2.1.358	<shell> -c "source <snapshot> && … && eval '<command>' < /dev/null && pwd -P >| <file>"	https://code.claude.com/docs/en/hooks.md	2026-12-25
+Claude Code	claude	claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@sekoya88	live, 2.1.354. lab, 2.1.358	<shell> -c "source <snapshot> && … && eval '<command>' < /dev/null && pwd -P >| <file>"	https://code.claude.com/docs/en/hooks.md	2026-12-25
 Codex CLI	codex	reflexe run -- codex	lab, 0.180.0	<shell> -c ". '<snapshot>'; exec '<shell>' -c '<command>'", or <shell> -lc '<command>' without a snapshot	https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/tools/runtimes/mod.rs	2026-12-25
 Cursor CLI	cursor-agent	reflexe run -- cursor-agent	replayed, 2026.12.10	<shell> -c '<restore state>; eval "$1"; <dump state>' -- '<command>'	read in the installed program	2026-12-25
-OpenCode	opencode	reflexe run -- opencode	lab, 1.19.6	<shell> -c '<command>'	https://github.com/anomalyco/opencode/blob/dev/packages/core/src/shell/select.ts	2026-12-25
-Pi	pi	reflexe run -- pi, or the setting shellCommandPrefix = ". <reflexe>/shell/load"	lab, 1.12.0	/bin/bash -c '<prefix><newline><command>'	https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/tools/bash.ts	2026-12-25
+OpenCode	opencode	opencode plugin reflexe@Sekoya88/reflexe --global	lab, 1.19.6	<shell> -c '<command>'	https://github.com/anomalyco/opencode/blob/dev/packages/core/src/shell/select.ts	2026-12-25
+Pi	pi	pi install git:github.com/Sekoya88/reflexe	lab, 1.12.0	/bin/bash -c '<prefix><newline><command>'	https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/tools/bash.ts	2026-12-25
 Gemini CLI	gemini	reflexe run -- gemini, unless it redacts variables: it then drops BASH_ENV	lab, 0.74.1	bash -c 'shopt -u …; _bgpids_file=<file><newline>(<newline>trap … EXIT<newline><command><newline>)<newline>__code=$?<newline>exit $__code'	https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/tools/shell.ts	2026-12-25
 Qwen Code	qwen	reflexe run -- qwen	lab, 0.31.1	bash -c '<command>'	https://github.com/QwenLM/qwen-code/blob/main/packages/core/src/utils/shell-utils.ts	2026-12-25
 Kimi Code	kimi	reflexe run -- kimi	lab, 2.11.0	<shell> -c "cd '<folder>' && <command>"	https://github.com/MoonshotAI/kimi-code/blob/main/packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts	2026-12-25

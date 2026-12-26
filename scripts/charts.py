@@ -68,6 +68,8 @@ def told(lab):
     failure = re.compile(r"\[reflexe\] hidden failure|exit(?:ed with)?(?: code:?)? [1-9]", re.I)
     agents, zsh, columns = {}, set(), [("without", "bash", 330), ("without", "zsh", 430), ("with", "bash", 590), ("with", "zsh", 690)]
     for row in csv.DictReader(lab, delimiter="\t", quoting=csv.QUOTE_NONE):
+        if not row["door"].startswith("/reflexe/bin/reflexe run -- "):
+            continue  # One door for all: the last row of an agent would else hide what the others say.
         if re.search(r"\bzsh -", row["launch line"]):
             zsh.add(row["agent"])
         for way in ("without", "with"):
