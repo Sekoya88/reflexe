@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="https://github.com/Sekoya88/reflexe/actions/workflows/tests.yml"><img src="https://github.com/Sekoya88/reflexe/actions/workflows/tests.yml/badge.svg?branch=main" alt="tests"></a><br>
-  bash and zsh, macOS and Linux. No package, no service, nothing written in your settings.
+  bash and zsh, macOS and Linux. No dependency, no account, nothing that runs in the background.
 </p>
 
 ## The problem
@@ -37,14 +37,14 @@ npm test | tail -20
 result of the **last** command. Here, that is `tail`, and `tail` went fine. Your tests can fail, and the shell still answers `0`,
 which means success.
 
-Who believes this `0`? Your hooks do. `&& git commit` does. A loop that runs alone does, and so does the log of the session. Your
-agent often sees the failure in the text. But when `tail` cut the error, it runs the whole suite again just to read it.
+Whatever reads this `0` believes it: your hooks, `&& git commit`, an agent that loops alone, the saved session. The agent itself
+often sees the failure in the text. But when `tail` cut the error, it may run the whole suite again, just to read it.
 
 ## What Reflexe does
 
-It sits under the shell and watches one thing: a test, a type check, a lint or a build that goes into a pipe. Your command does not
-change, and neither does its output. When the pipe hides a failure, your agent reads one more line. It says that the tests failed,
-and which file holds everything they printed.
+It loads in each bash or zsh that your agent starts, and watches one thing: a check that goes into a pipe. A check is a test, a type
+check, a lint or a build. Your command does not change, and neither does its output. When the pipe hides a failure, your agent
+reads one more line. It says that the check failed, and which file holds everything it printed.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/before-after-dark.svg">
@@ -86,8 +86,10 @@ With Reflexe:
 Same command, same output, same exit code, and one more line:
 your agent knows that the tests failed, and where to read why.
 
-To load it in your agent: bin/reflexe doctor
+To set it up, run bin/reflexe doctor: it prints the line to type for each of your agents.
 ```
+
+The file is real, under another name on your machine: open it, it holds what `tail` cut.
 
 </details>
 
@@ -107,8 +109,8 @@ With Claude Code, probably. With Codex, probably not. Do not guess, count yours:
 bin/reflexe audit
 ```
 
-It reads the past sessions of your agents, on your machine, and sends nothing. Under 5 % of checks in a pipe, it tells you that you
-do not need Reflexe.
+It reads the past sessions of your agents, on your machine, and sends nothing. If fewer than 5 % of your checks go through a pipe,
+it tells you that you do not need Reflexe.
 
 ## Install it
 
@@ -119,11 +121,12 @@ claude plugin marketplace add Sekoya88/reflexe
 claude plugin install reflexe@sekoya88
 ```
 
-**Codex, Cursor CLI, OpenCode, Pi, Gemini CLI, Qwen Code, Kimi Code, Goose or Cline**: start your agent through Reflexe, from the
-clone. For example:
+**Codex, Cursor CLI, OpenCode, Pi, Gemini CLI, Qwen Code, Kimi Code, Goose or Cline**: keep the clone, and start your agent
+through it, each time. For example, `bin/reflexe run -- pi` instead of `pi`. An alias in your `~/.zshrc` or `~/.bashrc` saves the
+typing:
 
 ```sh
-bin/reflexe run -- pi
+alias pi='~/reflexe/bin/reflexe run -- pi'
 ```
 
 **Copilot CLI** needs one more word: `bin/reflexe run -- copilot --bash-env`. **Another agent** that uses bash or zsh: try the same,
@@ -137,6 +140,9 @@ with `[reflexe]`, it works.
 `bin/reflexe doctor` tests your shells, finds your agents, and gives the line to type for each. With the plugin you do not need the
 clone: ask Claude Code to run `reflexe doctor`, or `reflexe audit`.
 
+**Claude Code asks before it opens the file?**<br>
+`reflexe doctor` prints the rule that avoids the question.
+
 **You want it off?**<br>
 `mkdir -p ~/.reflexe && touch ~/.reflexe/off` stops everything. Remove this file, and it is back. To remove the plugin:
 `claude plugin uninstall reflexe@sekoya88`.
@@ -145,36 +151,39 @@ clone: ask Claude Code to run `reflexe doctor`, or `reflexe audit`.
 
 **Does it change my commands?**<br>
 No. A healthy command keeps its output, its exit code and its variables, apart from [a few cases](docs/spec.md#11-known-limits) that
-we list one by one.
+we list one by one. Your own terminal never loads Reflexe: only the shells that your agent starts do.
+
+**What does it need?**<br>
+bash or zsh, and `awk`. `perl` keeps what the pipe cut: macOS, Debian and Ubuntu have it. `python3` reads your past sessions.
 
 **Does it slow them down?**<br>
-You will not feel it: about 1 ms for a command, 2 to 10 ms when it holds a pipe, and up to 25 ms when an output is kept.
+You will not feel it: about 1 ms for a command, 2 to 10 ms when it holds a pipe, and 4 to 25 ms when the pipe hides a failure.
 `python3 scripts/cost.py` measures it on your machine.
 
 **Does it send anything?**<br>
-No, with one exception that only you can start: the [night](#what-else-it-can-do) shows 5 masked examples per trap to Claude.
-`--dry-run` prints them first.
+Reflexe itself sends nothing, with one exception that only you can start: `reflexe night` shows your Claude Code 5 masked examples of
+a command that keeps failing, so that it can write a patch. `--dry-run` prints them first.
 
 **What does it keep?**<br>
-A journal in `~/.reflexe`: the time, the shell, the kind of check and the exit codes, never the command. And what a pipe cut, in your
-temporary folder: for you only, for a day, 20 files at most.
+A journal in `~/.reflexe`: the time, the shell, the kind of check and the exit codes, never the command. And the whole output of a
+check that a pipe cut, in your temporary folder: only you can read it, for a day, 20 files at most.
 
 **Does it stop `&& git commit`?**<br>
-Not by default: it tells, it does not decide. `touch ~/.reflexe/gate` changes that: the pipe then returns the result of the check. It
-stays away from the pipes where a healthy check could turn red, one in three in the public sessions.
+Not by default: it tells, it does not decide. An empty file `~/.reflexe/gate` changes that: the pipe then returns the result of the
+check, and `&&` stops. It does so only where a healthy check cannot turn red: two pipes in three, in the public sessions.
 
 **Why not `set -o pipefail`?**<br>
-When you write the command yourself, use it, it is free. But an agent writes `| grep error | head`, and there `pipefail` blames tests
+When you write the command yourself, use it: it is free. But agents write `| grep error | head`, and there `pipefail` blames tests
 that passed. [The two, side by side](#pipefail-tells-as-much-but-it-blames-healthy-tests).
 
 **Will my agent write better code?**<br>
 [Nothing we measured shows it](docs/research.md#5-what-we-got-wrong). Agents notice 93 % of these failures by themselves, in the text.
-Reflexe repairs the rest: what reads the exit code, what was cut, and the records.
+Reflexe helps elsewhere: what reads the exit code, the output that `tail` cut, and the saved sessions.
 
 **Can I trust it?**<br>
-It is young. There is no release yet, no other agent than Claude Code was seen with a real model, and no person from outside has
-reviewed it, nor a model of another family. We test it on macOS, Debian and Ubuntu, with zsh 5.9 and bash 3.2 to 5.3, and we write
-down [what we got wrong](docs/research.md#5-what-we-got-wrong).
+It is young. There is no release yet, and no person from outside has reviewed it, nor a model of another family. Only Claude Code was
+seen with a real model, and `reflexe night` has only read invented sessions. GitHub tests each change on macOS and on Ubuntu, we try
+the other versions of bash by hand, and we write down [what we got wrong](docs/research.md#5-what-we-got-wrong).
 
 ## What else it can do
 
@@ -182,12 +191,10 @@ down [what we got wrong](docs/research.md#5-what-we-got-wrong).
 | --- | --- |
 | See what it caught | `reflexe report` |
 | Check your work before a pull request | `reflexe receipts`: which checks still speak for the code as it is now. `--markdown` makes a table to paste |
-| Repair your machine, for agents only | `reflexe fix python`, `timeout` or `zsh-glob` |
-| Find traps that nobody listed | `reflexe night`, on the folders of `~/.reflexe/folders.txt`. Your Claude Code writes a patch, your old commands run again in a sealed copy, and the patch waits until you read it |
+| Repair what your machine lacks | `reflexe fix python` (or `timeout`, or `zsh-glob`), in the shells of your agent only |
+| Find what else trips your agent | `reflexe night`, on the folders that you list in `~/.reflexe/folders.txt`. Your Claude Code writes a patch, your old commands run again in a sealed copy, and the patch waits until you read it |
 | Correct your past sessions | `reflexe relabel`: the real result of each check, one JSON line each, for five agents |
-| Know if the line helps you | `touch ~/.reflexe/trial`: half of your sessions get no line, and `reflexe audit` compares the two halves ([how to start](docs/spec.md#the-coin-flip)) |
-
-Outside its sandbox, Claude Code asks before it opens a kept output. `reflexe doctor` prints the rule that avoids the question.
+| Know if the line helps you | An empty file `~/.reflexe/trial`: half of your sessions with Claude Code, OpenCode or Pi get no line, and `reflexe audit` compares the two halves ([how to start](docs/spec.md#the-coin-flip)) |
 
 ## The numbers
 
@@ -200,7 +207,7 @@ receives. Once a week, GitHub runs it with [the last version of each agent](.git
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/told-dark.svg">
-  <img src="assets/told-light.svg" width="600" alt="Ten real agents, a check piped into tail. The model is told that the check failed: 0 of 10 agents without Reflexe, 10 of 10 with it, with a bash account and with a zsh account. 7 of the 10 run bash in both.">
+  <img src="assets/told-light.svg" width="600" alt="Ten real agents, a check piped into tail. The model is told that the check failed: 0 of 10 agents without Reflexe, 10 of 10 with it, with bash as the login shell, then with zsh. 7 of the 10 run bash in both.">
 </picture></p>
 
 ### Claude Code stops running the suite twice
@@ -225,7 +232,7 @@ costs nothing, and `&&` stops by itself.
 
 `python3 scripts/bench.py` prints these numbers: the 50 shapes of pipe that agents write most, weighed by how often they write them.
 The bare shell and Reflexe get the same on macOS and on Ubuntu 26.04. On Ubuntu, `pipefail` moves from one run to the next: the check
-and `head` race. The picture is the one of macOS.
+and `head` race. The chart shows the macOS run.
 
 ### One recorded success in five is a failure
 
