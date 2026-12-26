@@ -7,7 +7,8 @@
 
 <p align="center">
   <b>Your coding agent ran the tests. They failed. The pipe said 0.</b><br>
-  Reflexe sits under the shell and tells the agent, in one line.
+  Reflexe sits under the shell and tells the agent, in one line.<br>
+  <a href="https://sekoya88.github.io/reflexe/">See the layer at work</a>
 </p>
 
 <p align="center">
