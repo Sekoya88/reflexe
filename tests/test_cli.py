@@ -2,6 +2,7 @@
 import json
 import os
 import pty
+import re
 import shutil
 import subprocess
 import sys
@@ -24,7 +25,7 @@ def machine(folder):
     home, tools = Path(folder, "home"), Path(folder, "tools")
     home.mkdir(), tools.mkdir()
     for name in ("sh", "bash", "zsh", "env", "awk", "sed", "head", "tail", "cat", "date", "dirname", "readlink", "mkdir", "cp", "perl",
-                 "python3", "sleep", "true", "echo", "grep", "id", "rm", "mktemp"):
+                 "python3", "sleep", "true", "echo", "grep", "id", "rm", "mktemp", "chmod", "mv"):
         path = shutil.which(name)
         if path:
             (tools / name).symlink_to(os.path.realpath(path) if name == "python3" else path)
@@ -182,7 +183,42 @@ def test_canary_and_report():
             code, text = reflexe(env, "run", "--", shell, "-c", "reflexe canary | tail -1")
             assert code == 0 and '"reflexe canary" exited with 1, the pipe returned 0' in text, text
         assert reflexe(env, "report")[1].startswith("2 hidden failures from 20")
-        assert reflexe(env, "nothing")[0] == 2 and reflexe(env)[0] == 0
+
+
+def test_help():
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env = machine(folder)
+        code, text = reflexe(env)
+        assert code == 0 and text == reflexe(env, "--help")[1] == reflexe(env, "help")[1], text
+        assert reflexe(env, "nothing") == (2, "reflexe: no command named nothing. This one lists them: reflexe help\n")
+        commands = re.findall(r"^  ([a-z |]+)\) ", Path(REFLEXE).read_text().split("\ncase ${1-} in\n")[1], re.M)
+        for command in " | ".join(commands).split(" | "):
+            assert f"\n  reflexe {command}" in text, f"the help says nothing of {command}"
+
+
+def test_demo():
+    """The suite is invented, the layer is the real one, and the README shows what a person will see."""
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env = {**machine(folder), "TMPDIR": folder}
+        Path(env["HOME"], ".reflexe").mkdir()
+        Path(env["HOME"], ".reflexe/off").touch()
+        code, text = reflexe(env, "demo")
+        assert code == 0, text
+        without, with_layer = text.split("With Reflexe")
+        assert "[reflexe]" not in without and "exit code: 0" in without, text
+        assert 'hidden failure: "npm test" exited with 1, the pipe returned 0' in with_layer and "exit code: 0" in with_layer, text
+        kept = Path(re.search(r"Full output: (\S+)", text)[1])
+        assert "1 failed" in kept.read_text() and "1 failed" not in text, "the file holds what tail cut"
+        assert reflexe(env, "report") == (0, "nothing caught yet\n"), "a demo is not a catch"
+        shown = text.replace(str(kept), "/tmp/reflexe-1000/4711-1.txt").replace(REFLEXE, "bin/reflexe")
+        assert shown in (ROOT / "README.md").read_text(), shown
+        Path(folder, "tools/bash").unlink()
+        code, alone = reflexe(env, "demo")
+        file = re.compile(r"(?<=Full output: )\S+")
+        assert code == 0 and file.sub("", alone) == file.sub("", text), f"zsh alone shows something else: {alone}"
+        Path(folder, "tools/awk").unlink()
+        code, text = reflexe(env, "demo")
+        assert code == 1 and "the layer says nothing here" in text, text
 
 
 def test_an_agent_that_is_a_script():

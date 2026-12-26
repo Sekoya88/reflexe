@@ -72,20 +72,22 @@
 </div>
 <section class="band pan" id="try"><div class="two">
 <div><h2>See it without an agent</h2>
-<p><code>canary</code> fails on purpose, and its last line looks healthy.</p>
+<p>An invented suite, with one test that fails. The same line runs without Reflexe, then with it. This is the second half.</p>
 <div class="code"><header>In any terminal<button type="button" data-copy>Copy</button></header><pre data-text="git clone https://github.com/Sekoya88/reflexe &amp;&amp; cd reflexe
-bin/reflexe run -- bash -c 'bin/reflexe canary | tail -1'">git clone https://github.com/Sekoya88/reflexe &amp;&amp; cd reflexe
-bin/reflexe run -- bash -c 'bin/reflexe canary | tail -1'
+bin/reflexe demo">git clone https://github.com/Sekoya88/reflexe &amp;&amp; cd reflexe
+bin/reflexe demo
 
-<i>canary: done</i>
-<span>[reflexe] hidden failure: "bin/reflexe canary" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt</span></pre></div></div>
+<i>$ npm test | tail -2
+Time: 2.1 s
+Ran all test suites.</i>
+<span>[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt</span></pre></div></div>
 <div><h2>Then load it with yours</h2>
 <p>A plugin for Claude Code, one command for the others.</p>
 <div class="code"><header>Claude Code<button type="button" data-copy>Copy</button></header><pre data-text="claude plugin marketplace add Sekoya88/reflexe
 claude plugin install reflexe@sekoya88">claude plugin marketplace add Sekoya88/reflexe
 claude plugin install reflexe@sekoya88</pre></div>
 <div class="code"><header>Codex, and the same with the others<button type="button" data-copy>Copy</button></header><pre data-text="bin/reflexe run -- codex">bin/reflexe run -- codex</pre></div>
-<p class="after">Then ask your agent to run <code class="nb">reflexe canary | tail -1</code>. It must see the line. <a href="https://github.com/Sekoya88/reflexe#load-it">Agent by agent</a></p></div>
+<p class="after">Then ask your agent to run <code class="nb">reflexe canary | tail -1</code>. It must see the line. <a href="https://github.com/Sekoya88/reflexe#install-it">Agent by agent</a></p></div>
 </div></section>
 <section class="band" id="proof"><div class="two">
 <div><h2>Ten agents, told or not told</h2>
