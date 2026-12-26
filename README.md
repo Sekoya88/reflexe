@@ -201,8 +201,9 @@ Reflexe helps elsewhere: what reads the exit code, the output that `tail` cut, a
 
 **Can I trust it?**<br>
 It is young. There is no release yet, and no person from outside has reviewed it, nor a model of another family. Only Claude Code was
-seen with a real model, and `reflexe night` has only read invented sessions. GitHub tests each change on macOS and on Ubuntu, we try
-the other versions of bash by hand, and we write down [what we got wrong](docs/research.md#5-what-we-got-wrong).
+seen with a large model. Six other agents were, with small ones. `reflexe night` has only read invented sessions. GitHub tests each
+change on macOS and on Ubuntu, we try the other versions of bash by hand, and we write down
+[what we got wrong](docs/research.md#5-what-we-got-wrong).
 
 ## What else it can do
 
@@ -228,6 +229,11 @@ receives. Once a week, GitHub runs it with [the last version of each agent](.git
   <source media="(prefers-color-scheme: dark)" srcset="assets/told-dark.svg">
   <img src="assets/told-light.svg" width="600" alt="Ten real agents, a check piped into tail. The model is told that the check failed: 0 of 10 agents without Reflexe, 10 of 10 with it, with bash as the login shell, then with zsh. 7 of the 10 run bash in both.">
 </picture></p>
+
+**Does the model believe it?** Not always. We put a small open model behind six of these agents, and a second one behind five of them,
+with a suite that fails behind `| tail -30`. The line arrived in 110 sessions out of 110. Without it, the first model says that the suite
+fails in 4 of 60 sessions; with it, in 45 of 60. The second one goes from 0 to 6 of 50: it often reads the line, then explains it away.
+[The runs](docs/research.md#other-agents-with-small-open-models).
 
 ### Claude Code stops running the suite twice
 

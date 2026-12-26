@@ -70,7 +70,8 @@ shell that will run the command.
 `reflexe run` does two more things. It raises `SHLVL` to 2 when it is lower, because a bash of level 1 ignores `BASH_ENV` when
 its input is a socket, as Node makes it. It adds `bin/` at the end of `PATH` when `reflexe` is not installed, for the canary.
 
-The way each agent starts a command, where it was read and what was tested: [harnesses.tsv](../harnesses.tsv).
+The way each agent starts a command, where it was read and what was tested: [harnesses.tsv](../harnesses.tsv). There, `live` is a real
+model, and `lab` a fake one.
 
 Agents change. `python3 lab/run.py --latest` installs the last version of ten of them, gives each a fake model, and reads what this
 model receives. It fails if the note does not reach the model, if an agent does not start, or if no result comes back. It warns if the
@@ -167,10 +168,10 @@ GNU), `zsh-glob` (a glob without a match).
 | --- | --- | --- |
 | `reflexe demo` | Runs an invented suite that fails behind `tail`, without the layer, then with it. It has a home of its own: nothing enters the journal, and `off` does not silence it | 0, 1 if the layer says nothing |
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
-| `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions, those in a pipe, their failures, and how many the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then the trial, if there is one | 0 |
+| `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
 | `reflexe receipts [folder] [--days N] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |
-| `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen | 0 |
+| `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen. Its canaries do not enter the journal | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
 | `reflexe night [--dry-run]` | Finds a trap in past sessions, has a patch written, proves it (section 10) | 1 if it cannot start |

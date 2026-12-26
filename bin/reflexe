@@ -135,11 +135,15 @@ run() {
 }
 
 doctor() {
+  scratch=$(mktemp -d) || scratch=/dev/null/none
+  # The home of the person without its journal and its coin flip: these canaries are not a catch, and none draws silent.
+  for path in "$home"/*; do
+    case $path in */journal.tsv | */trial | */\*) ;; *) ln -s "$path" "$scratch" ;; esac
+  done
   echo 'layer'
   for shell in zsh bash; do
     command -v "$shell" >/dev/null || { printf '  %-10s not installed\n' "$shell"; continue; }
-    # In a session that drew silent, the layer would look broken.
-    note=$(CLAUDE_CODE_SESSION_ID='' OPENCODE_SESSION_ID='' PI_SESSION_ID='' "$0" run -- "$shell" -c "'$root/bin/reflexe' canary | tail -1" 2>&1 >/dev/null </dev/null)
+    note=$(REFLEXE_HOME=$scratch "$0" run -- "$shell" -c "'$root/bin/reflexe' canary | tail -1" 2>&1 >/dev/null </dev/null)
     case $note in
       *'Full output:'*) state='works, and keeps the full output' ;;
       *'exited with 1, the pipe'*) state='works, without the full output: it needs perl and a folder in $TMPDIR' ;;
@@ -171,7 +175,6 @@ doctor() {
   me=reflexe
   command -v reflexe >/dev/null || me=$root/bin/reflexe
   echo 'agents'
-  scratch=$(mktemp -d) || scratch=/dev/null/none
   # Asked all at once: the slowest one sets the time, not their sum.
   sed 1d "$root/harnesses.tsv" | {
     while IFS=$tab read -r _ program _; do

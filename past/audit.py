@@ -53,8 +53,8 @@ def report(agent, calls, files, days):
     """The verdict is per agent, because the layer is loaded per agent."""
     suspects = [call for call in calls if call.command]
     with ThreadPoolExecutor() as pool:
-        judged = zip(suspects, pool.map(judge, [call.command for call in suspects]))
-        checks = [(call, *check[:2]) for call, found in judged for check in found]
+        judged = list(zip(suspects, pool.map(judge, [call.command for call in suspects])))
+    checks = [(call, *check[:2]) for call, found in judged for check in found]
     count = Counter(place for _, _, place in checks)
     print(f"{len(calls)} commands in {files} {agent} session files of the last {days} days, {len(checks)} checks")
     if not checks:
@@ -63,11 +63,13 @@ def report(agent, calls, files, days):
         places = Counter(place for _, one, place in checks if one == kind)
         if places:
             print(f"  {name:12} {sum(places.values()):6}, in a pipe {share(places['pipe'] + places['early'], sum(places.values()))}")
-    passed = [call for call, _, place in checks if place == "pipe" and call.output is not None and not call.failed]
+    # The text of a command does not say which of its checks failed, so from here a command counts once.
+    piped = [call for call, found in judged if any(check[1] == "pipe" for check in found)]
+    passed = [call for call in piped if call.output is not None and not call.failed]
     noted = ["[reflexe] hidden failure: " in call.output for call in passed]
     failures = [note for note, call in zip(noted, passed) if note or reading.of(call.command, call.output) == "failed"]
     print(f"{count['pipe']} checks ({share(count['pipe'], len(checks))}) sent their output through a pipe, which returns the exit code of its last command")
-    print(f"{len(passed)} of them came back as a success, {len(failures)} with a failure in their text")
+    print(f"{len(passed)} of the {len(piped)} commands that hold them came back as a success, {len(failures)} with a failure in their text")
     if failures:
         print(f"the layer announced {sum(failures)} of these {len(failures)} failures")
     if count["early"]:

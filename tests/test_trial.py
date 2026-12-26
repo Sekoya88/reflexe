@@ -186,11 +186,13 @@ def test_inside_a_session():
             inside = {**env, "PI_SESSION_ID": name}
             text = reflexe(inside, "doctor")[1]
             assert text.count("works, ") == 2 and "trial on" in text, f"the layer is not broken because this session drew silent: {text}"
-            path.unlink()
+            assert not path.exists(), "a test of the layer does not count in the trial"
             both = "; ".join(f"{shell} -c 'reflexe canary | tail -1'" for shell in ("zsh", "bash"))
             code, text = reflexe(inside, "run", "--", "python3", "-c", f"import os; os.system({both!r})")
-            drawn[name], = {tuple(line.split("\t")[4:]) for line in path.read_text().splitlines()}
-            assert code == 0 and len(path.read_text().splitlines()) == 2, "both shells of an agent write, with the same draw"
+            rows = path.read_text().splitlines()
+            path.unlink()
+            drawn[name], = {tuple(line.split("\t")[4:]) for line in rows}
+            assert code == 0 and len(rows) == 2, "both shells of an agent write, with the same draw"
             assert text.count("hidden failure") == (2 if drawn[name][0] == "note" else 0), (drawn, text)
         assert {half for half, _ in drawn.values()} == {"note", "silent"} and [name for _, name in drawn.values()] == ["a", "b"], drawn
 
