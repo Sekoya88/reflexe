@@ -1,6 +1,6 @@
 # Research notes
 
-What was measured on 2026-12-25, how, and what turned out to be wrong. The decisions are in
+What was measured on 2026-12-25 and 26, how, and what turned out to be wrong. The decisions are in
 [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md). No session, command or name is in this repository: only counts.
 
 ## Data
@@ -280,11 +280,11 @@ The model stays outside: Reflexe calls none.
 
 ## 9. The same trap in the workflows of GitHub
 
-Without `shell: bash`, GitHub starts a `run:` step with
+When a `run:` step names no shell, GitHub starts it on Linux and macOS with
 [`bash -e`, without `pipefail`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsshell). So
 `npm test | tee test.log` is green when the tests fail. A command that reads the workflows was planned, `reflexe ci`, with
 [a rule written before the count](https://github.com/Sekoya88/reflexe/issues/70): under 1 % of the repositories that run a check,
-nothing is built. Counted on 2026-12-26: **0.5 %. Nothing was built.**
+nothing is built. Counted on 2026-12-26: **0.5 % of the draw below. Nothing was built.**
 
 **The draw.** 12 languages, 4 bands of stars (10 to 49, 50 to 199, 200 to 999, 1,000 and more), about 75 repositories in each of the 48
 cells. In a cell, days of creation between 2012 and 2026 are drawn, and 10 repositories at most are taken at random around each. No
@@ -298,13 +298,13 @@ same, which is not true on GitHub. The workflows are those of the default branch
 | With a `run:` step | 2,441 | 48,261 |
 | That run a check of `shell/checks.tsv` | 1,835 | 10,123 |
 | With a check that opens a pipe | 93 | 260 |
-| Without `pipefail`, `PIPESTATUS` or another shell: the alarms | 29 | 48 |
+| In bash, sh or zsh, without `pipefail` or `PIPESTATUS`: the alarms | 29 | 48 |
 | **A failure would be hidden, once each alarm is read** | **9** | **15** |
 
 - 9 of 1,835 is 0.49 %, with an interval of 0.26 to 0.93 %.
 - Outside Windows, 92 % of the steps with a check name no shell, so the trap is open nearly everywhere. But only 2.6 % of the steps
   with a check open a pipe, against a third of the checks of the agents in section 1. In 209 of these 260 steps the author wrote
-  `pipefail`, `PIPESTATUS` or `shell: bash`, and 3 run in another shell.
+  `pipefail`, `PIPESTATUS` or `shell: bash`, and 3 run in neither bash, sh nor zsh.
 - 6 of the 9 are Swift projects, out of 147 that run a check. In 4 of them `xcodebuild` goes to `xcpretty` or `xcbeautify`, whose own
   pages ask for `pipefail`.
 - 15 right alarms out of 48 is 31 %. With only the readers that the layer trusts, 9 of 32. Such a command would be wrong two times out

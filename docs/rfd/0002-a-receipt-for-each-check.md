@@ -57,7 +57,7 @@ files, for the five agents that `past/sessions.py` understands, and compared wit
 
 [donediff](https://github.com/0xelitesystem/donediff) marks each claim of an agent as verified or stale,
 [didit](https://github.com/mokasdev/didit) ties a receipt to a Git snapshot, and
-[agent-attest](https://github.com/zhengqiuyang/agent-attest) signs one. The idea is not new. What we add is the result itself: of the
+agent-attest, whose page is gone, signed one. The idea is not new. What we add is the result itself: of the
 checks recorded as a success, 20 % are failures, and a receipt made from the record would certify them.
 
 ## What would stop it
