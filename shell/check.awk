@@ -23,6 +23,8 @@ function end_pipe(    i, found, plain, early, word) {
     # A reader that leaves before the end can make a healthy check fail. An unknown reader counts as one of them.
     for (i = 1; i <= pipes && found && !early; i++)
       early = members[i] !~ (start "(" ere["reader"] ")( |$)") || members[i] ~ (start "(" ere["early"] ")")
+    # With pipefail, a grep that finds nothing makes a healthy pipe fail. At the end of the pipe, it already does.
+    for (i = 1; i < pipes; i++) if (members[i] ~ (start "(g?[ef]?grep|rg)( |$)")) blames = 1
     if (codes == "list" && found) print found "\t" (early ? "early" : pipes ? "pipe" : "alone")
     sub(/ [0-9]?>.*/, "", members[0])
     total++; found_in[total] = found; early_in[total] = early; codes_of[total] = pipes + 1; at[total] = position
@@ -50,7 +52,7 @@ function unwrap(    i, word) {
     position = i + 1
   }
   text = word "\n" substr(text, position); size = length(text); word_size = length(word); position = 0
-  pipes = depth = total = background = 0; heredoc = ""
+  pipes = depth = total = background = blames = 0; heredoc = ""
 }
 
 END {
@@ -97,7 +99,7 @@ END {
     names = names (names ? " or " : "") name_of[i]
     if (!answer && found) { answer = found; inside = at[i] <= word_size + 1 }
   }
-  if (codes == "all" && (hides || text ~ /[$<>]\(|`/)) unknown = 1
+  if (codes == "all" && (hides || blames || text ~ /[$<>]\(|`/)) unknown = 1
   if (!answer || broken || codes != "any" && unknown) exit
   print answer "\n" names
   if (codes == "any" && keeps) print "keep:" keeps
