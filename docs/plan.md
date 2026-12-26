@@ -6,18 +6,18 @@ column is written first, and it fails.
 
 ## M0: where we are
 
-| Part | Files | Lines | Held by |
-| --- | --- | --- | --- |
-| The layer | `shell/` | 531 | `tests/test_layer.py`, 2,204 checks on macOS |
-| Three traps | `traps/` | 34 | `tests/test_layer.py`, `tests/test_cli.py` |
-| The command and the plugin | `bin/reflexe`, `hooks/` | 298 | `tests/test_cli.py` |
-| Audit and proof | `past/` | 649 | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
-| The real results | `past/relabel.py`, `past/verdict.py`, `past/reading.py` | 250 | `tests/test_relabel.py`: 26 commands with their exit code, 29 outputs as real tools write them |
-| The night | `past/night.py` | 385 | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
-| The lab | `lab/` | 754, and two tables of results | ten real agents against a fake model, without network, and six with a small open one. `tests/test_lab.py` holds the fake model, `tests/test_live.py` the rule that reads an answer |
-| The receipts | `past/receipts.py` | 206 | `tests/test_receipts.py`: a repository where files change after a check, and the hook that says it once |
-| The coin flip | `past/trial.py`, and `shell/trial.sh` in the layer | 109 | `tests/test_trial.py`: 2,000 simulated trials where the note changes nothing find a difference in fewer than 5 % of them |
-| The benchmark and the charts | `scripts/bench.py`, `scripts/charts.py` | 282 | `tests/test_bench.py`. `scripts/check` fails when a chart is older than its numbers |
+| Part | Files | Held by |
+| --- | --- | --- |
+| The layer | `shell/` | `tests/test_layer.py`, in zsh and in bash |
+| Three traps | `traps/` | `tests/test_layer.py`, `tests/test_cli.py` |
+| The command and the plugin | `bin/reflexe`, `hooks/` | `tests/test_cli.py` |
+| Audit and proof | `past/` | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
+| The real results | `past/relabel.py`, `past/verdict.py`, `past/reading.py` | `tests/test_relabel.py`: 26 commands with their exit code, 29 outputs as real tools write them |
+| The night | `past/night.py` | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
+| The lab | `lab/` | ten real agents against a fake model, without network. Six with a small open one, and two that repair a bug behind a pipe. `tests/test_lab.py` holds the fake model, `tests/test_live.py` the rule that reads an answer, `tests/test_repair.py` the bugs and the rule that says if one is gone |
+| The receipts | `past/receipts.py` | `tests/test_receipts.py`: a repository where files change after a check, and the hook that says it once |
+| The coin flip | `past/trial.py`, and `shell/trial.sh` in the layer | `tests/test_trial.py`: 2,000 simulated trials where the note changes nothing find a difference in fewer than 5 % of them |
+| The benchmark and the charts | `scripts/bench.py`, `scripts/charts.py` | `tests/test_bench.py`. `scripts/check` fails when a chart is older than its numbers |
 
 Seen live: Claude Code 2.1.354, as a plugin and with the variables, in zsh and in bash. Six other agents, with small open models, in the
 container of the lab, in bash. Not done: another agent with a large model, and a review by a person or by a model of another family.
