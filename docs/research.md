@@ -305,6 +305,9 @@ Without the 12 sessions of the Mac, each comparison stays on the same side of 0.
 
 What follows was seen after the fact. The rule did not plan it.
 
+- **Each bug is played on each side**, by the same agent and the same model, and the test of the rule does not use that. Two by two, 26 bugs
+  are gone only with the layer and 2 only behind the bare pipe (exact McNemar test, p = 3.0e-06). Against `pipefail`, 22 and 3 (p =
+  1.6e-04). Both stay below 0.01.
 - **The gap with `pipefail` is nearly all in OpenCode**: 1 bug of 20 there, against 18 with the layer. `pipefail` changes an exit code, and
   OpenCode 1.19.6
   [leaves this code out of what its model reads](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/tool/shell.ts#L586-L594).
