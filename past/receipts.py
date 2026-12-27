@@ -59,10 +59,10 @@ def runs_in(call, loaded):
     return runs
 
 
-def last_runs(root, days):
+def last_runs(root, days, start=0):
     """The last run of each check of this checkout, and every checkout where a command ran."""
-    oldest, here, loaded, seen, last = time.time() - days * 86400, [], {}, set(), {}
-    calls = [call for call in sessions.gather(audit.keep, sessions.files(days), days) if not call.time or call.time >= oldest]
+    oldest, here, loaded, seen, last = max(start, time.time() - days * 86400), [], {}, set(), {}
+    calls = [call for call in sessions.gather(audit.keep, sessions.files(days), days) if (call.time >= oldest if call.time else not start)]
     trees = {tree_of(call.folder) for call in calls}
     for call in sorted((call for call in calls if call.command), key=lambda call: -call.time):
         ran = {(tree_of(part.folder), part.folder, part.text) for part in verdict.steps(call.command, call.folder) if kind_of(part.text)}
@@ -132,11 +132,11 @@ def row_of(run, root, names=(), moved=False, hide=shown):
             (few([hide(name) for _, name in names]) or "nothing") + (", HEAD moved" if moved else "")]
 
 
-def receipts(root, days, markdown):
-    runs, trees = last_runs(root, days)
+def receipts(root, days, markdown, start):
+    runs, trees = last_runs(root, days, start)
     family = {os.path.realpath(row[9:]) for row in git(root, "worktree", "list", "--porcelain").splitlines() if row.startswith("worktree ")}
     if not trees & (family | {root}):
-        print(f"reflexe receipts: no session of the last {days} days ran a command in this repository", file=sys.stderr)
+        print(f"reflexe receipts: no session of the last {days} days ran a command in this repository" + " since then" * bool(start), file=sys.stderr)
         return 2
     since, rows, count = changes(root), [], dict.fromkeys(("failed", "unknown", "passed before the last change"), 0)
     for run in sorted(runs, key=lambda run: (("failed", "unknown", "passed").index(run.state), run.kind != "test", -run.time)):
@@ -190,6 +190,7 @@ def main():
     parser = argparse.ArgumentParser(prog="reflexe receipts", description=__doc__)
     parser.add_argument("folder", nargs="?", default=".")
     parser.add_argument("--days", type=int, default=DAYS, help=f"how far back to look (default {DAYS})")
+    parser.add_argument("--since", type=int, default=0, metavar="SECONDS", help="only what ran after this date, as `date +%%s` gives it: the start of a loop")
     parser.add_argument("--markdown", action="store_true", help="a table for the Proof section of a pull request")
     parser.add_argument("--stop", action="store_true", help="answer to the Stop hook of Claude Code")
     asked = parser.parse_args()
@@ -199,7 +200,7 @@ def main():
     if not root:
         print("reflexe receipts: this folder is in no Git repository", file=sys.stderr)
         return 2
-    return receipts(root, asked.days, asked.markdown)
+    return receipts(root, asked.days, asked.markdown, asked.since)
 
 
 if __name__ == "__main__":
