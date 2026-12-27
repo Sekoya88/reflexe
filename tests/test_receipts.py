@@ -36,7 +36,9 @@ class Shop:
     def git(self, *words, ago=2 * HOUR):
         who = {f"GIT_{role}_{part}": value for role in ("AUTHOR", "COMMITTER") for part, value in
                (("NAME", "me"), ("EMAIL", "me@example.com"), ("DATE", f"{int(time.time() - ago)} +0000"))}
-        return subprocess.run(["git", "-C", str(self.root), *words], env={**self.env, **who}, check=True, capture_output=True, text=True).stdout
+        # After a commit, git starts a process that holds a lock in .git for a moment. The file could leave while `age` reads the folder.
+        command = ["git", "-c", "maintenance.auto=false", "-C", str(self.root), *words]
+        return subprocess.run(command, env={**self.env, **who}, check=True, capture_output=True, text=True).stdout
 
     def commit(self, ago=2 * HOUR):
         self.git("add", "-A"), self.git("commit", "-q", "-m", "work", ago=ago)
