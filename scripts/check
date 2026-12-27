@@ -1,5 +1,5 @@
 #!/bin/sh
-# The same gate on a laptop and in CI.
+# The same run on a laptop and in CI.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 export PYTHONDONTWRITEBYTECODE=1

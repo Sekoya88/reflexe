@@ -124,7 +124,8 @@ Two rows of `shell/checks.tsv` decide on readers. `reader` lists the programs kn
 
 ## 5. Settings and files
 
-Everything is in `~/.reflexe`, or `$REFLEXE_HOME`. Nothing is written in the settings of an agent or of a shell.
+Everything is in `~/.reflexe`, or `$REFLEXE_HOME`. Reflexe writes nothing in the settings of an agent or of a shell. With a one-line
+install, the agent itself notes in its settings which plugin to load.
 
 | File | Effect |
 | --- | --- |
@@ -376,13 +377,8 @@ failure if one of them failed.
 
 `--markdown` prints a table to paste in a pull request. It hides keys, long quoted texts and your private words, as the night does. Read it before you paste it.
 
-**The door for loops** is off by default, and the plugin does not turn it on. In the settings of Claude Code:
-
-```json
-{ "hooks": { "Stop": [{ "hooks": [
-  { "type": "command", "command": "reflexe receipts --stop", "timeout": 10 }
-] }] } }
-```
+**The door for loops**, `reflexe receipts --stop`, is off by default, and the plugin does not turn it on:
+[how to](guide.md#before-a-pull-request).
 
 When files changed since the last test started (the last check, if no test ran), the agent reads one sentence: what ran, when, its result,
 which files changed. It runs the check again, or says that the changes were not checked. The sentence goes out as Claude Code wants it: a JSON that

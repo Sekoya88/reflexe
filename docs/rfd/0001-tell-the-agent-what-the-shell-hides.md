@@ -2,7 +2,9 @@
 
 | | |
 | --- | --- |
-| Status | Built: the layer, the audit and the night. What is left is in the [plan](../plan.md) |
+| Status | Built, except the shadow run of the night and the reading of the coin flip: see the [plan](../plan.md) |
+| How to read it | The decision, as it was taken that day. What the code does now is in the [specification](../spec.md) |
+| Changed since | The line has [simpler words](../research.md#the-words-of-the-note). Pi and OpenCode also install in one line, as Claude Code does: the settings of these three then say which plugin to load. The coin flip counts [430 sessions per half](../spec.md#the-coin-flip), not checks. With two small models, [more bugs are gone](../research.md#does-the-work-end-better) at the end: the second non-goal was written before |
 | Author | @Sekoya88, written with Claude Opus |
 | Date | 2026-12-25 |
 | Reviewers | Open. Two rounds of machine review so far, by a model of the author's family: they do not count as a review |

@@ -2,7 +2,8 @@
 
 | | |
 | --- | --- |
-| Status | Proposed |
+| Status | Built. The hook is off by default, until question 3 has its answer |
+| How to read it | The decision, as it was taken that day. What the code does now is in the [specification](../spec.md#13-receipts) |
 | Author | @Sekoya88, written with Claude Opus |
 | Date | 2026-12-25 |
 | Decision asked | Is reading the sessions afterwards enough, without a change in `shell/`? |

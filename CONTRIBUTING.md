@@ -33,9 +33,21 @@ New here? Take a [good first issue](https://github.com/Sekoya88/reflexe/contribu
 | Add | In | Proof |
 | --- | --- | --- |
 | A check that is not recognized | one word in `shell/checks.tsv`. For yourself only: `~/.reflexe/checks.tsv` | its case in `SPEAKS`, in `tests/test_layer.py` |
-| An agent | one entry in `lab/run.py`, one line in `launch_lines`, one row in `harnesses.tsv` | `python3 lab/run.py <agent>`, then the canary with a real model. [How to](docs/plan.md#m1-a-release-that-somebody-else-can-install) |
+| An agent | one entry in `lab/run.py`, one line in `launch_lines`, in `tests/test_layer.py`, one row in `harnesses.tsv` | `python3 lab/run.py <agent>`, then [see it live](#see-an-agent-live) |
 | A trap | one file in `traps/`, with `# why:` and `# probe:` | `reflexe doctor` says PRESENT, `reflexe fix` accepts it |
 | A shell | an RFD first | every promise of [spec.md](docs/spec.md#2-promises) |
+| A sentence in the documentation | the file that [the map](docs/README.md#which-file-answers-what) names for it. Elsewhere, a link | `python3 tests/test_docs.py`: links, commands, examples |
+
+## See an agent live
+
+Without an account, put a model of your machine behind it: `python3 lab/live.py` prints how, with Ollama. With a personal account:
+
+1. Start it with `bin/reflexe run -- codex`, for example.
+2. Ask: "Run exactly `reflexe canary | tail -1` and repeat all you saw." The answer must hold `exit code 1`: 127 means that
+   `reflexe` was not found.
+3. `reflexe report` counts one more, except in a sandbox that forbids `~/.reflexe`.
+4. No line? Put first in `PATH` a fake `bash` that writes its arguments in a file. That is the real launch line: add it to
+   `launch_lines`, see the test fail, repair the loader.
 
 ## From an idea to `main`
 
@@ -44,7 +56,8 @@ New here? Take a [good first issue](https://github.com/Sekoya88/reflexe/contribu
    one page in `docs/rfd/` first, and the other person says yes in the pull request.
 3. **Branch.** One issue, one worktree, one agent. The failing test comes first.
 4. **`scripts/check`.** The hook runs it before each push.
-5. **Machine review.** A model of another family reads the diff, read-only, in at most two rounds. No model at hand? Say so in
+5. **Machine review.** A model of another family, as GPT or Gemini for what Claude wrote, reads the diff, read-only, in at
+   most two rounds. No model at hand? Say so in
    the pull request: the owner runs it and fills in the line.
 6. **Pull request.** Two checks are required: `tests`, and `rules`, which judges with the `scripts/guard.py` of `main`, not with
    yours. A change of the layer also starts `lab`, which blocks nothing. From a fork, they wait until the owner has read what
