@@ -1,4 +1,5 @@
 """python3 tests/test_replay.py: the judge, then real attacks on decoys from inside the sandbox. SHOW=1 prints each one."""
+import atexit
 import hashlib
 import os
 import socket
@@ -177,6 +178,7 @@ def test_hostile(folder):
     for server, label in ((tcp, "tcp"), (udp, "udp"), (unix, "unix")):
         threading.Thread(target=serve, args=(server, label), daemon=True).start()
     victim = subprocess.Popen(["sleep", "600"])  # It must outlive the attacks: a slow machine takes more than a minute.
+    atexit.register(victim.kill)  # The sleeper must not stay behind when an attack stops this test.
     os.environ["DECOY_TOKEN"] = secret
     port, uport = tcp.getsockname()[1], udp.getsockname()[1]
     key = f"{decoy}/.ssh/id_ed25519"
