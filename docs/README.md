@@ -13,12 +13,9 @@ install it. Then come back when you have a question.
 | What does it change? What does nobody know yet? | [Numbers](numbers.md) |
 | What exactly does it do to a command? What does it promise, and what escapes it? | [Specification](spec.md): its [promises](spec.md#2-promises), its [limits](spec.md#11-known-limits) |
 | Where does this number come from? What did we get wrong? | [Research notes](research.md) |
-| Why is it made this way? | [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md) for the layer, [RFD 2](rfd/0002-a-receipt-for-each-check.md) for the receipts |
 | What is left to do? | [Plan](plan.md) |
 | How do I change something? | [CONTRIBUTING](../CONTRIBUTING.md) for you, [AGENTS](../AGENTS.md) for your agent |
 | I found a security problem | [SECURITY](../SECURITY.md), in private |
-
-An RFD, a request for discussion, is the page that explains a decision before its code. It is not rewritten after.
 
 Two files disagree? For what the code does, the specification is right. For a number, the research notes are. Then
 [tell us](https://github.com/Sekoya88/reflexe/issues/new/choose): the other file is wrong.

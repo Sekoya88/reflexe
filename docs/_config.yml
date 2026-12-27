@@ -3,6 +3,8 @@ title: Reflexe
 url: https://sekoya88.github.io
 baseurl: /reflexe
 include: [README.md]
+# The decision records are for who changes the code: they stay on GitHub.
+exclude: [rfd]
 defaults:
   - scope: {path: ""}
     values: {layout: default}
@@ -16,6 +18,4 @@ shelf:
   - {path: numbers.md, name: Numbers}
   - {path: spec.md, name: Specification}
   - {path: research.md, name: Research notes}
-  - {path: rfd/0001-tell-the-agent-what-the-shell-hides.md, name: "RFD 1: the layer"}
-  - {path: rfd/0002-a-receipt-for-each-check.md, name: "RFD 2: the receipts"}
   - {path: plan.md, name: Plan}

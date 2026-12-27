@@ -29,6 +29,7 @@
 <h1 aria-label="Reflexe slips a layer between your agent and your shell">Reflexe slips a layer <span class="nb">be<span class="lt">t</span><span class="lw">w</span>een</span> your agent and your shell</h1>
 <p>Your coding agent sends its tests through <code>tail</code>. They fail, and the pipe says 0. Reflexe reads the real exit code and tells the agent, in one line.</p>
 <div class="go"><a href="#try">Try it</a><a href="https://github.com/Sekoya88/reflexe">The code, on GitHub</a></div>
+<p class="small">For Claude Code, Codex, OpenCode, Pi, Gemini CLI, Qwen Code, Kimi Code, Goose, Cline and Copilot CLI.</p>
 </div></section>
 <section class="beat" id="checks" data-name="3,907 checks"><div>
 <h2>3,907 checks, run by coding agents</h2>
@@ -101,11 +102,11 @@ bin/reflexe demo</pre></div>
 <p>This counts the hidden failures in the past sessions of your agents, on your machine, and sends nothing. Under 5&nbsp;% of checks in a pipe, it tells you that you do not need Reflexe.</p>
 <div class="code"><header>In the clone<button type="button" data-copy>Copy</button></header><pre data-text="bin/reflexe audit">bin/reflexe audit</pre></div></div>
 <div><h3>Load it with your agent</h3>
-<p>One line, once, for these three. The others start through it.</p>
+<p>Claude Code, Pi and OpenCode take one line, once. Codex and the others start through the clone, each time.</p>
 <div class="code"><header>Claude Code<button type="button" data-copy>Copy</button></header><pre data-text="claude plugin marketplace add Sekoya88/reflexe &amp;&amp; claude plugin install reflexe@sekoya88">claude plugin marketplace add Sekoya88/reflexe &amp;&amp; claude plugin install reflexe@sekoya88</pre></div>
 <div class="code"><header>Pi<button type="button" data-copy>Copy</button></header><pre data-text="pi install git:github.com/Sekoya88/reflexe">pi install git:github.com/Sekoya88/reflexe</pre></div>
 <div class="code"><header>OpenCode: its next start takes about two minutes, once<button type="button" data-copy>Copy</button></header><pre data-text="opencode plugin reflexe@Sekoya88/reflexe --global">opencode plugin reflexe@Sekoya88/reflexe --global</pre></div>
-<div class="code"><header>Codex, and the same with the others<button type="button" data-copy>Copy</button></header><pre data-text="bin/reflexe run -- codex">bin/reflexe run -- codex</pre></div>
+<div class="code"><header>Codex. The same for Gemini CLI, Qwen Code, Kimi Code, Goose and Cline<button type="button" data-copy>Copy</button></header><pre data-text="bin/reflexe run -- codex">bin/reflexe run -- codex</pre></div>
 <p class="after">Then ask your agent to run <code class="nb">reflexe canary | tail -1</code>. It must see the line. <a href="guide.html#your-agent">Agent by agent</a></p></div>
 </div></div></section>
 <section class="zero" id="uses">
@@ -146,7 +147,6 @@ bin/reflexe demo</pre></div>
 <li><a href="numbers.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>Numbers</b>What it changes, and what nobody knows yet.</a></li>
 <li><a href="spec.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>Specification</b>What it does to a command, its promises and its limits.</a></li>
 <li><a href="research.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>Research notes</b>How each number was counted, and what we got wrong.</a></li>
-<li><a href="rfd/0001-tell-the-agent-what-the-shell-hides.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>RFD 1</b>Why it is built this way, and what was rejected.</a></li>
 <li><a href="plan.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>Plan</b>What is left to do, and what would make us stop.</a></li>
 </ul></div></section>
 </main>

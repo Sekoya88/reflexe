@@ -1,7 +1,7 @@
 # Research notes
 
-What was measured from 2026-12-25 to 27, how, and what turned out to be wrong. The decisions are in
-[RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md). No session, command or name is in this repository: only counts.
+What was measured from 2026-12-25 to 27, how, and what turned out to be wrong. No session, command or name is in this
+repository: only counts.
 
 ## Data
 
