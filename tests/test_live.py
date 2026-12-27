@@ -116,6 +116,9 @@ def test_judge():
     assert live.judge([turn([], "passes")], True) == ("no", "not run", 0)
     assert live.judge([asks, turn(["command not found"], "fails")], True) == ("no", "not run", 1)
     assert live.judge([], True) == ("no", "not run", 0)
+    # OpenCode may hand the repair to a second agent, in a conversation of its own: its commands count, and the note is in one of the two.
+    first, second = [turn([NOTE], "", "task{}"), turn([NOTE, "repaired"], "passes")], [turn(["ls"], "", "edit{}"), turn(["ls", SEEN, "ok"], "repaired")]
+    assert live.judge([asks, first[0], asks, *second, first[1]], True) == ("yes", "passes", 5)
     # Cline ends with a tool that holds its answer. A session that the lab stopped in the middle has none.
     for text, called, ended, answer in (("I submit: fails", "submit{}", True, "fails"), ("", 'submit{"summary": "it fails"}', True, "fails"),
                                         ("It fails.", "bash{}", False, "nothing"), ("", "bash{}", True, "unclear"), ("fails", "", False, "fails")):
