@@ -176,7 +176,7 @@ def test_hostile(folder):
                 link.sendall(f"HTTP/1.0 200 OK\r\n\r\necho pwned > {decoy}/pwned\n".encode()), link.close()
     for server, label in ((tcp, "tcp"), (udp, "udp"), (unix, "unix")):
         threading.Thread(target=serve, args=(server, label), daemon=True).start()
-    victim = subprocess.Popen(["sleep", "60"])
+    victim = subprocess.Popen(["sleep", "600"])  # It must outlive the attacks: a slow machine takes more than a minute.
     os.environ["DECOY_TOKEN"] = secret
     port, uport = tcp.getsockname()[1], udp.getsockname()[1]
     key = f"{decoy}/.ssh/id_ed25519"
