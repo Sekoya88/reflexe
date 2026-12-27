@@ -14,8 +14,11 @@ from test_cli import machine, reflexe  # noqa: E402
 FAILS = "greet: unrecognized option '--loud'"
 
 
+NOW = time.time()  # One clock for a whole test: on a slow machine, seconds go by between a session and its journal.
+
+
 def stamp(seconds_ago):
-    return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() - seconds_ago))
+    return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(NOW - seconds_ago))
 
 
 def write(path, *rows):

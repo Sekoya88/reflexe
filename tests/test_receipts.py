@@ -5,7 +5,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -14,7 +13,7 @@ sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
 import receipts  # noqa: E402
 import sessions  # noqa: E402
 from test_cli import REFLEXE, machine, reflexe  # noqa: E402
-from test_sessions import claude_session  # noqa: E402
+from test_sessions import NOW, claude_session  # noqa: E402
 
 HOUR = 3600
 NOTE = '[reflexe] hidden failure: "%s" failed with exit code 1, and the pipe hid it'
@@ -35,7 +34,7 @@ class Shop:
 
     def git(self, *words, ago=2 * HOUR):
         who = {f"GIT_{role}_{part}": value for role in ("AUTHOR", "COMMITTER") for part, value in
-               (("NAME", "me"), ("EMAIL", "me@example.com"), ("DATE", f"{int(time.time() - ago)} +0000"))}
+               (("NAME", "me"), ("EMAIL", "me@example.com"), ("DATE", f"{int(NOW - ago)} +0000"))}
         # After a commit, git starts a process that holds a lock in .git for a moment. The file could leave while `age` reads the folder.
         command = ["git", "-c", "maintenance.auto=false", "-C", str(self.root), *words]
         return subprocess.run(command, env={**self.env, **who}, check=True, capture_output=True, text=True).stdout
@@ -46,13 +45,13 @@ class Shop:
     def age(self, root, ago=2 * HOUR):
         for folder, _, names in os.walk(root):
             for path in (folder, *(os.path.join(folder, name) for name in names)):
-                os.utime(path, (time.time() - ago,) * 2, follow_symlinks=False)
+                os.utime(path, (NOW - ago,) * 2, follow_symlinks=False)
 
     def edit(self, name, ago=2 * HOUR, root=None):
         path = (root or self.root) / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"{ago}\n")
-        os.utime(path, (time.time() - ago,) * 2)
+        os.utime(path, (NOW - ago,) * 2)
 
     def ran(self, command, code=0, output="", ago=HOUR, folder=None):
         self.count += 1
