@@ -10,7 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(ROOT / "lab"))
+sys.path[:0] = [str(ROOT / "lab"), str(ROOT / "scripts")]
+import charts  # noqa: E402
 import live  # noqa: E402
 import repair  # noqa: E402
 import run  # noqa: E402
@@ -83,6 +84,8 @@ def test_table():
         "healthy, the layer against pipe: 4 of 5 against 4 of 4, p = 1", "", "healthy, the layer against pipefail: 4 of 5 against 0 of 4, p = 0.048", "",
         "healthy, more than 3 commands, the layer against pipefail: 0 of 5 against 4 of 4, p = 0.0079"
     ], repair.table(rows)
+    # Goose is out of the picture too.
+    assert "No pipe, 5 of 5, Bare pipe, 0 of 6, pipefail, 5 of 5, Reflexe, 5 of 5." in charts.repaired(repair.table(rows))
 
 
 def test_jobs():

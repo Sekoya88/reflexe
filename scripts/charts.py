@@ -21,12 +21,12 @@ def words(x, y, text, color="ink", more=""):
     return f'<text x="{x}" y="{y}" fill="{{{color}}}"{more}>{escape(text)}</text>'
 
 
-def bar(y, left, share, color, room=400):
+def bar(y, left, share, color, room=400, value=""):
     """A bar for a share out of 100, flat on its baseline and round at its end, with its value."""
     length = round(share / 100 * room, 1)
     round_end = min(4, length)
     shape = f'<path fill="{{{color}}}" d="M{left} {y}h{length - round_end:.1f}q{round_end} 0 {round_end} {round_end}v{22 - 2 * round_end}q0 {round_end} -{round_end} {round_end}H{left}z"/>'
-    return (shape if length else "") + words(left + length + 12, y + 20, f"{share:.1f} %" if share else "0 %")
+    return (shape if length else "") + words(left + length + 12, y + 20, value or (f"{share:.1f} %" if share else "0 %"))
 
 
 def baseline(x, top, bottom):
@@ -107,6 +107,27 @@ def rerun(research):
                    ". ".join(f"{name}: " + ", ".join(f"{label.lower()}, {count} of {among}" for label, count, among, _ in rows) for name, rows in groups))
 
 
+def repaired(research):
+    # What lab/repair.py --table printed. As in its rule, a pair that repairs fewer than a third of the bugs without a pipe is out of the test.
+    free = [tuple(map(int, pair)) for pair in find(r"^\| \S+ \| [\w ]+ [\d.]+ \| (\d+) of (\d+)(?:,[^|\n]*)? (?:\|[^|\n]*){3}\|$", research)]
+    ours, other = {}, {}
+    for suite, side, *counts in find(r"^(bug|healthy), the layer against (\w+): (\d+) of (\d+) against (\d+) of (\d+), p", research):
+        ours[suite], other[suite, side] = (int(counts[0]), int(counts[1])), (int(counts[2]), int(counts[3]))
+    unhidden = tuple(map(sum, zip(*(pair for pair in free if 3 * pair[0] >= pair[1]))))
+    groups = [(name, [*first, ("Bare pipe", other[suite, "pipe"]), ("pipefail", other[suite, "pipefail"]), ("Reflexe", ours[suite])])
+              for name, suite, first in (("One line is wrong: it is right at the end", "bug", [("No pipe", unhidden)]),
+                                         ("Nothing is wrong: it says so and touches nothing", "healthy", []))]
+    marks, y = [], 124
+    for name, rows in groups:
+        marks += [words(0, y, name, more=' font-weight="600"'), baseline(160, y + 14, y + 14 + 38 * len(rows))]
+        for n, (way, (count, among)) in enumerate(rows):
+            marks += [words(0, y + 42 + 38 * n, way, "soft"),
+                      bar(y + 22 + 38 * n, 161, 100 * count / among, "back" if way == "Reflexe" else "rest", 440, f"{count} of {among}")]
+        y += 70 + 38 * len(rows)
+    return picture("Is the bug gone at the end?", "Two agents, two small models, one imposed command", y - 48, marks,
+                   ". ".join(f"{name}: " + ", ".join(f"{way}, {count} of {among}" for way, (count, among) in rows) for name, rows in groups))
+
+
 def bench(table):
     cells = {(shell, row): [100 * int(n) / int(total) for n in ways] for shell, row, *ways, total in
              (line.split("\t") for line in table if not line.startswith("#"))}
@@ -129,7 +150,7 @@ def bench(table):
 def main(check):
     research = (ROOT / "docs/research.md").read_text()
     drawn = {"lost": lost(research), "told": told((ROOT / "lab/results.tsv").read_text().splitlines()), "rerun": rerun(research),
-             "bench": bench((ROOT / "scripts/bench.tsv").read_text().splitlines())}
+             "repaired": repaired(research), "bench": bench((ROOT / "scripts/bench.tsv").read_text().splitlines())}
     old = []
     for name, svg in drawn.items():
         for theme, colors in THEMES.items():
