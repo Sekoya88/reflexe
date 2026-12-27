@@ -85,6 +85,10 @@ the first download of `@opencode-ai/plugin` by OpenCode are not tested there. By
 GitHub, and this download. The first session of OpenCode 1.19.6 then took 107 to 146 seconds: it waits 60 for a lock that `opencode plugin`
 leaves behind, then installs that package. An empty plugin, without `opencode plugin`: 45 to 49.
 
+`lab/repair.py` asks two agents and two small open models to repair a bug behind a pipe. No graphics card and no account are needed: a push
+on a branch that starts with `measure/`, or a click in the Actions tab of a fork, plays its sessions on the processors of GitHub. The last job
+puts the rows together and shows the table. A branch goes on from the rows of its `lab/repair.tsv`.
+
 ## 4. From a command to a note
 
 1. **Pattern.** The layer looks for `|` in the text of the command, apart from `||` and `>|`. None: it removes itself.
