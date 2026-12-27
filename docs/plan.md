@@ -48,7 +48,8 @@ account:
 **Stop rule.** An agent that drops the variables and has no other door goes to "out of reach". Nobody writes an adapter.
 
 Thirty days after 0.1.0, `reflexe audit` prints two numbers: the failures that a pipe hid, and how many of them the layer
-announced. Under 90 %, the missing ones are read one by one before anything else is built.
+announced, without the sessions that hold no note at all. Under 90 %, the missing ones are read one by one before anything
+else is built.
 
 ## M2: keep what the pipe cut
 
