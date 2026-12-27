@@ -195,6 +195,9 @@ check, and `&&` stops. It does so only where a healthy check cannot turn red: tw
 When you write the command yourself, use it: it is free. But agents write `| grep error | head`, and there `pipefail` blames tests
 that passed. [The two, side by side](#pipefail-tells-as-much-but-it-blames-healthy-tests).
 
+**I use RTK. Do they get along?**<br>
+Yes. RTK turns `npx tsc` into `rtk tsc` and keeps its exit code, and Reflexe reads the new name: [what we tried](docs/research.md#with-rtk).
+
 **Will my agent write better code?**<br>
 [Nothing we measured shows it](docs/research.md#5-what-we-got-wrong). Agents notice 93 % of these failures by themselves, in the text.
 Reflexe helps elsewhere: what reads the exit code, the output that `tail` cut, and the saved sessions.
