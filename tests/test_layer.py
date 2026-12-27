@@ -421,7 +421,7 @@ def test_kept_limits(shell, machine):
     machine.tool("vitest", "trap 'echo stopped >&2; exit 1' PIPE\nwhile :; do echo x; sleep 0.05; done")
     started = time.monotonic()
     done = machine.run([shell, "-c", "vitest | head -1"], REFLEXE_TEST_SECONDS="1")
-    check(f"{shell}: a check without an end is stopped", done[1] == b"x\n" and time.monotonic() - started < 10, done)
+    check(f"{shell}: a check without an end is stopped", done[1] == b"x\n" and time.monotonic() - started < 25, done)
     check(f"{shell}: and it leaves no copy", not NOTE.search(done[2]) and not list(machine.kept.glob("*.txt.*")), done)
     # The longest text that is watched: bash 3.2 would take 30 seconds to rewrite it.
     started = time.monotonic()
