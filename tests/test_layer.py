@@ -131,6 +131,18 @@ SPEAKS = {
     "rtk proxy pytest -q | tail -1": "rtk proxy pytest -q",
     "rtk lint 2>&1 | tail -1": "rtk lint",  # What the hook of RTK makes of `npm run lint`, then of `npx eslint .`
     "rtk lint . 2>&1 | tail -1": "rtk lint .",
+    # A test file that is started by its path: its name says what it is.
+    "python3 tests/test_a.py 2>&1 | tail -1": "python3 tests/test_a.py",
+    "python3 -I a_test.py | tail -1": "python3 -I a_test.py",
+    "node --test src/a.test.mjs | tail -1": "node --test src/a.test.mjs",
+    "npx tsx test.ts | tail -1": "npx tsx test.ts",
+    "bash run-tests.sh | tail -1": "bash run-tests.sh",
+    "./build_and_test | tail -1": "./build_and_test",
+    "python3 latest.py | tail -1": None,
+    "python3 -m json.tool test.json | tail -1": None,
+    "node build.mjs a.test.mjs | tail -1": None,
+    "sh -c 'test -f nope' | tail -1": None,
+    "cat tests/test_a.py | tail -1": None,
     "cd . && npm run build 2>&1 | tail -20": "npm run build",
     "npm --workspace web test | tail -1": "npm --workspace web test",
     "mise run lint 2>&1 | tail -1": "mise run lint",

@@ -304,6 +304,7 @@ settings before starting. The audit says how many sessions it could not find.
 | The file behind `grep`, for Claude Code started with `reflexe run` | its own `grep` arrives after the layer. The plugin has it |
 | In zsh, when the last reader is not a function of section 9: `check \| sort && next`, the same pipe in a loop, or after a function that left the same codes | the codes are gone before the layer can read them. `gate` covers `&&` |
 | `check; echo done`: the code is lost without a pipe | 1 % of all checks |
+| A test file behind a flag that takes a value, `node --import tsx a.test.ts`, or started by another path than `./` | 1 call in 56,257. `checks.tsv` can add it |
 | `(cd web && npm test) \| tail`, `{ ...; } \| tail`, `for ...; done \| tail` | 1 call in 56,257. The audit does not count them either |
 | Two pipes of the same size, one without a check | better silent than wrong |
 | A check in `$( )`, in a function, in the background, in `sh -c`, and in bash inside `( )` | out of reach, or too easy to blame the wrong check |

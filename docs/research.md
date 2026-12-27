@@ -97,6 +97,24 @@ per agent for that reason: the layer has nothing to do there.
 All those that it lost are linters, one in five of the 78 in these calls: RTK writes `rtk lint` for `npm run lint`, `pnpm lint` and `npx eslint`. The
 layer now knows this name, and loses none.
 
+### Test files that start by their path
+
+Agents also start a test file without a runner: `node test.mjs`, `python3 test_a.py`, `./run-tests.sh`. The layer looked for the name of a
+runner, so it said nothing. In the same 56,257 calls:
+
+| | Checks | People |
+| --- | --- | --- |
+| A test file that starts by its path | 640 | 20 |
+| In a pipe | 43 | 9 |
+| Its output shows a failure, and the call came back with the code 0 | 17 | 6 |
+
+The 43 pipes were read one by one, and one of them is not a test. The layer now goes by the name of the file: `test` or `tests` as a word of its
+own, after `python`, `node`, `bun`, `deno run`, `tsx`, `ts-node` or a shell, or behind `./`. Names such as `verify` or `smoke` stay out, 41 more
+pipes from 4 people: there, a code other than 0 can be an answer.
+
+These files go into a pipe less often than a runner, 7 % against 32 %. Counted with them, the share of lost codes above would be about 30 %
+instead of 33.5 %.
+
 ## 2. What the agent believes next
 
 360 of these checks were drawn at random and read twice, without seeing the first answer.
