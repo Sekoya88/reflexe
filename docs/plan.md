@@ -11,7 +11,7 @@ column is written first, and it fails.
 | The layer | `shell/` | `tests/test_layer.py`, in zsh and in bash |
 | Three traps | `traps/` | `tests/test_layer.py`, `tests/test_cli.py` |
 | The command and the plugin | `bin/reflexe`, `hooks/` | `tests/test_cli.py` |
-| Audit and proof | `past/` | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 54 checks, with attacks on decoys |
+| Audit and proof | `past/` | `tests/test_sessions.py`, one invented session for each of five agents. `tests/test_replay.py`: 55 checks, with attacks on decoys |
 | The real results | `past/relabel.py`, `past/verdict.py`, `past/reading.py` | `tests/test_relabel.py`: 26 commands with their exit code, 29 outputs as real tools write them |
 | The night | `past/night.py` | `tests/test_night.py`: invented sessions, a fake model that answers badly in eight ways |
 | The lab | `lab/` | ten real agents against a fake model, without network. Six with a small open one. A bench asks two of these to repair a bug behind a pipe: [its runs are not over](https://github.com/Sekoya88/reflexe/issues/88). `tests/test_lab.py` holds the fake model, `tests/test_live.py` the rule that reads an answer, `tests/test_repair.py` the bugs and the rule that says if one is gone |

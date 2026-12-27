@@ -103,6 +103,11 @@ def test_writes(folder):
     commit = "echo x > new; git add new; git -c user.name=a -c user.email=a@b.c commit -qm x; git rev-parse HEAD | wc -l; date"
     result = replay.prove(repo, commit, commit, *replay.run(commit, repo, base=folder)[:2], base=folder)
     check("writes: git commit replays as same", result["verdict"] == "same", result)
+    tags, head = repo / ".git/refs/tags", git(repo, "rev-parse", "HEAD")
+    for n in range(20):  # From sixteen loose references on, git packs them behind a commit.
+        (tags / f"t{n}").write_text(f"{head}\n")
+    changed = replay.run(commit, repo, base=folder)[2]
+    check("writes: what git tidies up behind a commit is no effect", len(changed) == 2 and "new" in changed, sorted(changed))
     check("writes: the real repository is untouched",
           (repo / "f.txt").read_text() == "colour\n" and git(repo, "rev-list", "--count", "HEAD") == "1" and not git(repo, "status", "--short"))
     code, output, _ = replay.run(f"cat {repo}/f.txt", repo, base=folder)

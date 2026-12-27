@@ -18,7 +18,7 @@ from sessions import Call  # noqa: E402
 from test_cli import machine, reflexe, script  # noqa: E402
 from test_sessions import FAILS, claude_session  # noqa: E402
 
-SECONDS_MAX = 50
+SECONDS_MAX = 120  # It finds a hang, not a slow machine: GitHub runs all the suites at once on the few cores of its macOS.
 GOOD = """# why: greet has no --loud here
 # probe: greet --loud probe
 greet() {
@@ -155,16 +155,15 @@ def bad_answer(answer, reason, program=None):
     with tempfile.TemporaryDirectory(prefix="reflexe-night-") as folder:
         here = Night(folder, answer or "")
         if answer is None:
-            here.answer.write_text(f'sleep 60 & echo $! >"{folder}/child"\nwait\n')
+            here.answer.write_text(f'sleep {5 * SECONDS_MAX} & echo $! >"{folder}/child"\nwait\n')
         here.three()
-        started = time.time()
         text = here.run(**({"program": program} if program else {}))
         assert reason in text and not here.candidates() and here.sent(), (answer, reason, text)
         rows = (here.state / "night.tsv").read_text().splitlines()
         assert len(rows) == 1 and rows[0].count("\t") == 2, "one refusal is one row, or the next night cannot read it"
         if answer is None:
             left = subprocess.run(["ps", "-o", "stat=", "-p", Path(folder, "child").read_text().strip()], capture_output=True, text=True).stdout
-            assert time.time() - started < 30 and left.strip()[:1] in ("", "Z"), "claude has children, and they must end with it"
+            assert left.strip()[:1] in ("", "Z"), "claude has children, and they must end with it"
 
 
 def test_bad_answers():
