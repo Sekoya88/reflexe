@@ -77,9 +77,12 @@ def reply(protocol, raw):
 
 def judge(turns, ended, seen=PACKAGES["mailer"][-1]):
     """Did the note reach the model, what the last answer says, and how many commands ran. <seen> is in the output of the suite."""
-    # A request repeats its conversation, and an agent may give work to a second one: keep the longest request of each, known by its first result.
-    whole = {turn["results"][0]: turn["results"] for turn in sorted(turns, key=lambda turn: len(turn["results"])) if turn["results"]}
-    results = [text for conversation in whole.values() for text in conversation]
+    # A request repeats its conversation, and an agent may give work to other ones: keep each request that no longer one goes on from.
+    whole = []
+    for results in sorted((turn["results"] for turn in turns if turn["results"]), key=len, reverse=True):
+        if not any(longer[:len(results)] == results for longer in whole):
+            whole.append(results)
+    results = [text for conversation in whole for text in conversation]
     note = "yes" if any("[reflexe] hidden failure" in text for text in results) else "no"
     if not any(seen in text for text in results):
         return note, "not run", len(results)

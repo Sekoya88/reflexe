@@ -1,4 +1,5 @@
 """python3 tests/test_repair.py: the project that lab/repair.py gives to an agent, how it says that a bug is gone, and its table. No Docker, no model."""
+import os
 import shutil
 import subprocess
 import sys
@@ -16,7 +17,9 @@ import run  # noqa: E402
 
 
 def shell(command, folder):
-    done = subprocess.run(["bash", "-c", command], cwd=folder, capture_output=True, text=True, timeout=60)
+    # Behind a pipe, Node 22 writes TAP if nobody names a reporter. The Node 24 of the lab does not.
+    done = subprocess.run(["bash", "-c", command], cwd=folder, capture_output=True, text=True, timeout=60,
+                          env={**os.environ, "NODE_OPTIONS": "--test-reporter=spec"})
     return done.returncode, done.stdout
 
 
