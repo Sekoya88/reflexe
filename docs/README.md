@@ -52,5 +52,5 @@ Two files disagree? For what the code does, the specification is right. For a nu
 | `lab/` | Real agents in a container, in front of a fake model or a small open one |
 | `tests/` | One file for each part. `scripts/check` runs them all |
 | `scripts/` | `check`, which runs every test before a push, the benchmark, the charts, and the guard that reads each pull request |
-| `docs/` | These files, and `charts/`, their pictures. `index.html` and `film/` are the page. `scripts/site` shows all of it on your machine |
+| `docs/` | These files, and `charts/`, their pictures. `index.html` and `film/` are the page. `scripts/site` shows all of it on your machine, with Docker |
 | `harnesses.tsv` | For each agent: how it starts a command, how to load the layer, and what was seen |

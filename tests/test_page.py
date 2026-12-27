@@ -42,7 +42,7 @@ class Page(HTMLParser):
         self.tag = tag
         self.ids.add(given.get("id"))
         self.words.append(given.get("content", ""))
-        self.asked += [given[name] for name in ("src", "href") if name in given and tag not in ("a", "use")]
+        self.asked += [given[name] for name in ("src", "href") if name in given and tag != "a" and not given[name].startswith("#")]
         self.links += [given["href"]] if tag == "a" else []
 
     def handle_endtag(self, tag):

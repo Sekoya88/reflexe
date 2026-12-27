@@ -1,11 +1,8 @@
 <!DOCTYPE html>
 {%- assign code = "https://github.com/Sekoya88/reflexe/blob/main/" %}
 {%- capture outside %}href="{{ code }}{% endcapture %}
-{%- capture mermaid %}<p>GitHub <a href="{{ code }}docs/{{ page.path }}#architecture-diagram">draws this one</a>. Here is its source.</p>
-<pre class="highlight"><code>{% endcapture %}
-{%- assign text = content | replace: 'href="../../', outside | replace: 'href="../', outside | replace: '\|', '|' | replace: '<th> </th>', ''
-  | replace: '<table>', '<div class="wide"><table>' | replace: '</table>', '</table></div>'
-  | replace: '<pre><code class="language-mermaid">', mermaid %}
+{%- assign text = content | replace: 'href="../', outside | replace: '\|', '|' | replace: '<th> </th>', ''
+  | replace: '<table>', '<div class="wide"><table>' | replace: '</table>', '</table></div>' %}
 {%- capture sections %}{% assign parts = text | split: '<h2 id="' %}{% for part in parts offset: 1 %}{% assign head = part | split: '</h2>' | first %}
 {%- assign id = head | split: '">' | first %}{% capture start %}{{ id }}">{% endcapture %}<li><a href="#{{ id }}">{{ head | remove_first: start }}</a></li>{% endfor %}{% endcapture %}
 <html lang="en">

@@ -384,7 +384,7 @@ Not tested: real sessions. They wait for the person who owns them.
 - **"The note names the full output, so the agent can open it."** OpenCode asks the person before it reads outside the project. Without
   a person, `opencode run` refused and ended the session, until 2026-12-26. No test had opened the file: the lab does now.
 - **"`tee` is enough to keep the output."** The first idea was `tee >(cat >file) | tail`. The pipe ended before the file was complete, and
-  nothing told a check that had ended from one that had been stopped. Twenty lines of perl do both.
+  nothing told a check that had ended from one that had been stopped. A small perl program does both.
 - **"An exact note is a clear note."** It gave the code of each member, `exited with 1, the pipe returned 0 (exit codes: 1 0)`, and never
   said that the check had failed. Small models explained it away. [The words changed](#the-words-of-the-note) on 2026-12-26.
 

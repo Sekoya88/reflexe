@@ -118,5 +118,5 @@ footer{padding-block:34px 44px;font-size:15.5px}footer ul{display:flex;flex-wrap
 footer li a{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:759px){.docs a{grid-template-columns:72px minmax(0,1fr);gap:0 16px;padding:9px 0;line-height:1.4}.docs svg{width:72px;height:48px;grid-row:span 2}
  .docs b{font-size:18px}.zero .echo{display:none}.zero thead{display:none}.zero tr,.zero th,.zero td{display:block}.zero tr{padding:16px 0;border-bottom:1px solid var(--fine)}
- .zero tbody th,.zero td{width:auto;border:0;padding:0 0 5px}.zero td+td::before{content:"With Reflexe: ";font-weight:700}}
-@media(prefers-reduced-motion:reduce){.plates svg,.stage canvas,.go a:first-child,.tags>div,.steps li::before{transition:none}}
+ .zero tbody th,.zero td{width:auto;border:0;padding:0 0 5px}.zero td::before{content:"With the wrong 0: ";font-weight:700}.zero td+td::before{content:"With Reflexe: "}}
+@media(prefers-reduced-motion:reduce){.plates svg,.stage canvas,.go a:first-child,.tags>div,.steps li::before,.rail span{transition:none}}
