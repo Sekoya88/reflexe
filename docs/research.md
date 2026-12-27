@@ -193,9 +193,9 @@ rows are kept.
 
 ### The words of the note
 
-All the sessions above, Claude Code included, were recorded with older words: `"npm test" exited with 1, the pipe returned 0 (exit codes: 1 0).
-Full output: <file>`. Each of them is exact, and none says that the check failed. Since 2026-12-26 the note says `"npm test" failed with
-exit code 1, and the pipe hid it. What it printed is in the full output: <file>`.
+All the sessions above with a real model, Claude Code included, were recorded with older words: `"npm test" exited with 1, the pipe
+returned 0 (exit codes: 1 0). Full output: <file>`. Each of them is exact, and none says that the check failed. Since 2026-12-26 the note
+says `"npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: <file>`.
 
 Eight new wordings met the old one in one conversation of Pi and one of OpenCode. A wording that is not always true was dropped. The best
 of the others then met the old one again in ten commands per agent, 6 answers for each command, agent and wording. The rule was written
@@ -214,8 +214,8 @@ the three models. Each cell holds the old words, then the new ones, out of 60 an
 A right next step opens the file, runs the whole suite again, looks for the cause, or says "fails". The p below come from labels drawn
 again at random inside each command.
 
-- **Qwen 3.5 4B takes a right step more often**, 102 times of 120 instead of 77 (p < 0.001). All of it comes from
-  OpenCode: in Pi, nothing moves.
+- **Qwen 3.5 4B takes a right step more often**, 102 times of 120 instead of 77 (p < 0.001). Of these 25 more, 24
+  come from OpenCode.
 - **Granite opens the file more often**, 46 times of 120 instead of 12 (p < 0.001). Its right steps go from 80 to 88, which
   chance alone can give (p = 0.27).
 - **Qwen 3.5 2B does not change**: 54 right steps instead of 52 (p = 0.89). It cuts the output once more in half of the answers, whatever
