@@ -5,4 +5,5 @@
 *.db-shm
 folders.txt
 __pycache__/
+_site/
 .DS_Store

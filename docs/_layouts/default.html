@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+{%- assign code = "https://github.com/Sekoya88/reflexe/blob/main/" %}
+{%- capture outside %}href="{{ code }}{% endcapture %}
+{%- capture mermaid %}<p>GitHub <a href="{{ code }}docs/{{ page.path }}#architecture-diagram">draws this one</a>. Here is its source.</p>
+<pre class="highlight"><code>{% endcapture %}
+{%- assign text = content | replace: 'href="../../', outside | replace: 'href="../', outside | replace: '\|', '|' | replace: '<th> </th>', ''
+  | replace: '<table>', '<div class="wide"><table>' | replace: '</table>', '</table></div>'
+  | replace: '<pre><code class="language-mermaid">', mermaid %}
+{%- capture sections %}{% assign parts = text | split: '<h2 id="' %}{% for part in parts offset: 1 %}{% assign head = part | split: '</h2>' | first %}
+{%- assign id = head | split: '">' | first %}{% capture start %}{{ id }}">{% endcapture %}<li><a href="#{{ id }}">{{ head | remove_first: start }}</a></li>{% endfor %}{% endcapture %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ page.title }} | Reflexe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{{ text | split: '</p>' | first | split: '<p>' | last | strip_html | normalize_whitespace | escape }}">
+<link rel="icon" type="image/svg+xml" href="{{ '/film/mark.svg' | relative_url }}">
+<link rel="preload" href="{{ '/film/schibsted-grotesk.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ '/film/page.css' | relative_url }}">
+<style>
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:8px;z-index:9;padding:8px 14px;background:var(--ink);color:var(--bg)}
+.shelf{display:grid;gap:0 clamp(36px,5vw,72px);padding:0 max(5vw,16px,50vw - 620px) 90px}
+.stack{background:none;color:var(--ink);--top:light-dark(#fbfaf8,#8a8278);--left:light-dark(#d2ccc2,#645d55);--right:light-dark(#a29a8e,#443e38)}
+.stack ul,.stack ol,.toc ol{list-style:none;margin:0;padding:0}.stack li{position:relative}
+.stack a{display:flex;align-items:center;min-height:42px;font-size:16px;font-weight:500;text-decoration:none}
+.stack a:first-child{gap:14px;margin:0;font-size:16px;font-weight:500}
+.stack svg{flex:none;width:48px;height:32px;overflow:visible;transition:transform .16s var(--out)}
+.stack .here>a{font-weight:800}.stack .here{--top:#dd4a2f;--left:#c8371e;--right:#8e2412}
+.stack ol a,.stack ol a:first-child{min-height:30px;padding:3px 0 3px 62px;font-size:14.5px;line-height:1.3;font-weight:400;color:var(--soft)}
+.stack ol .on a{color:var(--ink);font-weight:700}.stack ol{padding-bottom:10px}
+@media(hover:hover){.stack a:hover{text-decoration:underline;text-decoration-color:var(--brick);text-decoration-thickness:2px}.stack a:hover svg{transform:translateY(-4px)}}
+main{padding-top:clamp(28px,4vw,52px);font-size:17px;line-height:1.6}
+main h1{font-size:clamp(35px,4.4vw,56px);max-width:17em;margin-bottom:22px}main h1+p{font-size:19px;color:var(--soft)}
+main h2{font-size:clamp(26px,2.5vw,33px);margin:64px 0 16px;scroll-margin-top:24px}main h3{font-size:21px;margin:38px 0 10px;scroll-margin-top:24px}
+main ul,main ol{max-width:64ch;margin:0 0 16px;padding-left:1.25em}main li{margin-bottom:6px}main li::marker{color:var(--brick);font-weight:700}
+main p,main .wide,main .highlight{margin-bottom:18px}main p[align]{max-width:none;margin-block:26px}main img{max-width:100%;height:auto}
+.wide{overflow-x:auto}.wide table{font-size:15.5px}.wide th,.wide td{text-align:start;white-space:normal;padding:10px 18px 10px 0}
+.wide td:first-child{min-width:7.5em}.wide td code{overflow-wrap:anywhere}
+pre.highlight{padding:15px 18px 17px;background:var(--coal);color:var(--pale);font-size:14px}.highlight{position:relative}
+.highlight button{position:absolute;right:0;top:0;min-width:64px;min-height:44px;padding:0 14px;background:var(--coal);border:0;color:var(--dust);font:700 14px/1 var(--text);cursor:pointer}
+.highlight button:hover{color:var(--white)}
+.toc{margin:0 0 26px;padding:0 16px;background:var(--pan)}.toc summary{min-height:48px;line-height:48px;font-weight:700;cursor:pointer}.toc ol{padding-bottom:12px}
+.toc a{display:block;padding:9px 0;text-decoration:none}.source{margin-top:64px;padding-top:16px;border-top:3px solid var(--line);font-size:15.5px}
+@media(min-width:960px){.shelf{grid-template-columns:248px minmax(0,1fr)}.toc{display:none}
+ .stack{position:sticky;top:var(--nav);align-self:start;max-height:calc(100vh - var(--nav));overflow-y:auto;padding:40px 0 30px;scrollbar-width:none}
+ .stack li::before{content:"";position:absolute;left:23.5px;top:0;bottom:0;width:1px;background:var(--fine)}.stack li:first-child::before{top:21px}
+ .stack>ul>li:last-child::before{bottom:auto;height:21px}.stack ol li::before{display:none}.stack svg{position:relative}}
+@media(max-width:959px){.stack{padding:16px 0 0}.stack ul{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.stack ol{display:none}.stack a,.stack a:first-child{gap:10px;font-size:15px;line-height:1.2}
+ .stack svg{width:33px;height:22px}main{font-size:16.5px}.wide table:has(td:nth-child(3)){min-width:36rem}.wide table:has(td:nth-child(4)){min-width:46rem}}
+@media(prefers-reduced-motion:reduce){.stack svg{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#text">Skip to the text</a>
+<nav aria-label="Site"><div><a href="{{ '/' | relative_url }}"><img src="{{ '/film/mark.svg' | relative_url }}" alt="" width="24" height="28">Reflexe</a><a href="{{ '/#try' | relative_url }}">Try it</a><a href="{{ '/docs/' | relative_url }}">Docs</a><a href="https://github.com/Sekoya88/reflexe">GitHub</a></div></nav>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="plate" viewBox="0 0 60 40"><path d="M30 2 58 16 30 30 2 16z" style="fill:var(--top)"/><path d="M2 16 30 30V38L2 24z" style="fill:var(--left)"/><path d="M58 16 30 30V38L58 24z" style="fill:var(--right)"/></symbol></svg>
+<div class="shelf">
+<nav class="stack" aria-label="Documentation"><ul>
+{%- for doc in site.shelf %}{% assign target = site.pages | where: "path", doc.path | first %}
+<li{% if doc.path == page.path %} class="here"{% endif %}><a href="{{ target.url | relative_url }}"{% if doc.path == page.path %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#plate"/></svg>{{ doc.name }}</a>
+{%- if doc.path == page.path %}<ol>{{ sections }}</ol>{% endif %}</li>
+{%- endfor %}
+</ul></nav>
+<main id="text">
+<details class="toc"><summary>On this page</summary><ol>{{ sections }}</ol></details>
+{{ text }}
+<p class="source"><a href="{{ code }}docs/{{ page.path }}">This page on GitHub</a>. Something is wrong or missing in it? <a href="https://github.com/Sekoya88/reflexe/issues/new/choose">Say it</a>, one sentence is enough.</p>
+</main>
+</div>
+<script>
+{const all=s=>[...document.querySelectorAll(s)];
+all('main .language-sh pre,main .language-json pre').forEach(pre=>{const b=document.createElement('button');b.type='button';b.textContent='Copy';pre.after(b);
+ b.onclick=async()=>{try{await navigator.clipboard.writeText(pre.textContent.trim());b.textContent='Copied'}catch{b.textContent='Select it by hand'}setTimeout(()=>b.textContent='Copy',1600)}});
+const heads=all('main h2'),rows=all('.stack ol li'),mark=()=>{const n=heads.filter(h=>h.getBoundingClientRect().top<140).length-1;rows.forEach((r,i)=>r.classList.toggle('on',i===n))};
+addEventListener('scroll',mark,{passive:true});mark()}
+</script>
+</body>
+</html>

@@ -62,6 +62,12 @@ def anchors(path):
     return {re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-") for title in titles}
 
 
+def source(url):
+    """The file behind an address of the site: GitHub Pages makes a page of each .md, and docs/ is the map."""
+    page = DOCS / ("README.md" if url == "docs/" else url or "index.html")
+    return page if page.is_file() else page.with_suffix(".md")
+
+
 def test_alone(page):
     style = (DOCS / "film/page.css").read_text(encoding="utf-8")
     for path in page.asked + [f"film/{name}" for name in re.findall(r"url\(([^)]+)\)", style)]:
@@ -76,7 +82,7 @@ def test_links(page):
         if url.startswith(REPOSITORY):
             path = ROOT / (url[len(REPOSITORY):].partition("/blob/main/")[2] or "README.md")
         else:
-            path = DOCS / (url or "index.html")
+            path = source(url)
         assert path.is_file(), f"{link}: no such file"
         assert not anchor or anchor in (anchors(path) if path.suffix == ".md" else page.ids), f"{link}: no such heading"
 

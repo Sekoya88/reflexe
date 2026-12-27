@@ -18,7 +18,7 @@
 {const c=document.documentElement.classList;c.remove('flat');if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&!location.hash)c.add('typo','fly')}</script>
 </head>
 <body>
-<nav aria-label="Sections"><div><a href="#top"><img src="film/mark.svg" alt="" width="24" height="28">Reflexe</a><a href="#try">Try it</a><a href="#proof">Proof</a><a href="#limits">Limits</a><a href="https://github.com/Sekoya88/reflexe">GitHub</a></div></nav>
+<nav aria-label="Sections"><div><a href="#top"><img src="film/mark.svg" alt="" width="24" height="28">Reflexe</a><a href="#try">Try it</a><a href="#proof">Proof</a><a href="#limits">Limits</a><a href="docs/">Docs</a><a href="https://github.com/Sekoya88/reflexe">GitHub</a></div></nav>
 <main>
 <div class="film">
 <div class="stage"><canvas aria-hidden="true"></canvas><div class="tags" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
 <section class="beat"><div>
 <h2>3,907 checks, run by coding agents</h2>
 <p>A check is a test, a type check, a lint or a build: what an agent runs to know if its work holds.</p>
-<p>They come from <a href="https://github.com/Sekoya88/reflexe/blob/main/docs/research.md#data">fifteen public sets of sessions</a>. One tower for each of the 168 people who ran one, one cube per check.</p>
+<p>They come from <a href="research.html#data">fifteen public sets of sessions</a>. One tower for each of the 168 people who ran one, one cube per check.</p>
 </div></section>
 <section class="beat"><div>
 <h2>1,308 lost their exit code</h2>
@@ -42,7 +42,7 @@
 <section class="beat"><div>
 <h2><code>tail</code> took most of them</h2>
 <p>Agents cut what they read, to save their context. The code goes with the rest.</p>
-<p>The records are wrong too: of the checks that these sessions call a success, <a href="https://github.com/Sekoya88/reflexe/blob/main/docs/research.md#the-labels-of-recorded-sessions">20&nbsp;% are failures</a>.</p>
+<p>The records are wrong too: of the checks that these sessions call a success, <a href="research.html#the-labels-of-recorded-sessions">20&nbsp;% are failures</a>.</p>
 <table class="readers"><tbody><tr><td>761</td><td><code>| tail</code></td></tr><tr><td>311</td><td><code>| grep</code></td></tr><tr><td>141</td><td><code>| head</code></td></tr><tr><td>43</td><td>another reader</td></tr><tr><td>41</td><td>a command after it</td></tr><tr><td>11</td><td><code>||</code> after it</td></tr></tbody></table>
 </div></section>
 <section class="beat"><div>
@@ -106,13 +106,13 @@ Ran all test suites.</i>
 <section class="band black" id="limits"><div>
 <h2>What it does not do</h2>
 <div class="three">
-<div><h3>It is not proven on large models</h3><p>We have not measured if they finish more tasks with it. In public sessions, agents notice <a href="https://github.com/Sekoya88/reflexe/blob/main/docs/research.md#2-what-the-agent-believes-next">93&nbsp;% of these failures</a> by themselves, in the text. With small models, behind a pipe that hides the failure, the bug was gone in <a href="https://github.com/Sekoya88/reflexe/blob/main/docs/research.md#does-the-work-end-better">32 of 40 sessions</a> with Reflexe, in 8 without. Reflexe also repairs what reads the code: hooks, loops, <code>&amp;&amp;</code> and the records.</p></div>
-<div><h3>It is not finished</h3><p>It is young, and an install takes the last commit of <code>main</code>, not a version. No person from outside has reviewed the whole of it. Only Claude Code was seen with a large model, <a href="https://github.com/Sekoya88/reflexe/blob/main/docs/research.md#other-agents-with-small-open-models">six other agents with small ones</a>.</p></div>
-<div><h3>It does not reach every shell</h3><p>fish, PowerShell, Crush and OpenHands are out of reach today. <a href="https://github.com/Sekoya88/reflexe/blob/main/docs/spec.md#11-known-limits">The known limits</a> are listed one by one.</p></div>
+<div><h3>It is not proven on large models</h3><p>We have not measured if they finish more tasks with it. In public sessions, agents notice <a href="research.html#2-what-the-agent-believes-next">93&nbsp;% of these failures</a> by themselves, in the text. With small models, behind a pipe that hides the failure, the bug was gone in <a href="research.html#does-the-work-end-better">32 of 40 sessions</a> with Reflexe, in 8 without. Reflexe also repairs what reads the code: hooks, loops, <code>&amp;&amp;</code> and the records.</p></div>
+<div><h3>It is not finished</h3><p>It is young, and an install takes the last commit of <code>main</code>, not a version. No person from outside has reviewed the whole of it. Only Claude Code was seen with a large model, <a href="research.html#other-agents-with-small-open-models">six other agents with small ones</a>.</p></div>
+<div><h3>It does not reach every shell</h3><p>fish, PowerShell, Crush and OpenHands are out of reach today. <a href="spec.html#11-known-limits">The known limits</a> are listed one by one.</p></div>
 </div></div></section>
 </main>
 <footer><div>
-<ul><li><a href="https://github.com/Sekoya88/reflexe">Code</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/docs/research.md">Research notes</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/docs/spec.md">Specification</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/docs/rfd/0001-tell-the-agent-what-the-shell-hides.md">RFD 1</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/docs/rfd/0002-a-receipt-for-each-check.md">RFD 2</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/CONTRIBUTING.md">Contributing</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/LICENSE">Licence</a></li></ul>
+<ul><li><a href="https://github.com/Sekoya88/reflexe">Code</a></li><li><a href="research.html">Research notes</a></li><li><a href="spec.html">Specification</a></li><li><a href="rfd/0001-tell-the-agent-what-the-shell-hides.html">RFD 1</a></li><li><a href="rfd/0002-a-receipt-for-each-check.html">RFD 2</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/CONTRIBUTING.md">Contributing</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/LICENSE">Licence</a></li></ul>
 <p class="small">This page loads nothing from another site and counts nobody. Its numbers come from the research notes. Typefaces: Schibsted Grotesk and Spline Sans Mono, under the <a href="film/OFL.txt">OFL</a>.</p>
 </div></footer>
 <script src="film/checks.js"></script><script src="film/gl.js"></script><script src="film/film.js"></script><script src="film/page.js"></script>
