@@ -6,8 +6,8 @@ machine. The command of the agent must behave as if the layer were absent.
 ## Commands
 
 ```sh
-scripts/check                          # the whole gate, same as CI
-python3 tests/test_layer.py            # one suite. The others stand next to it, and the gate runs them all
+scripts/check                          # every test, the same run as on GitHub
+python3 tests/test_layer.py            # one suite. The others stand next to it, and the line above runs them all
 python3 scripts/bench.py               # bare shell, pipefail and Reflexe on the pipes that agents write
 python3 scripts/charts.py              # the pictures of docs/charts/, from their numbers. After each run of the line above
 python3 lab/run.py codex               # the real agent, a fake model, no network. Needs Docker
@@ -32,6 +32,7 @@ bin/reflexe doctor                      # does the layer work here?
 - Never commit a real session, a real command or a real path. Examples are invented.
 - Standard library only. A dependency needs an RFD.
 - A number in the documentation comes from `docs/research.md`, or from a command that prints it.
+- A fact is explained in one file, the one that `docs/README.md` names. Another file may quote it in a sentence, with a link.
 - Comments say why, in one line, and stay under a fifth of the lines added.
 
 ## Pull requests

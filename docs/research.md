@@ -117,7 +117,7 @@ instead of 33.5 %.
 
 ## 2. What the agent believes next
 
-360 of these checks were drawn at random and read twice, without seeing the first answer.
+Of the 1,308 checks that lost their code, 360 were drawn at random and read twice. The second reading did not see the first.
 
 | Real result | Checks | What the agent did |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ The same check run again, with nothing edited in between:
 | Only the 53 people who did both | 11.0 % | 3.0 % |
 
 After a pipe, it depends on the real result: 4 % when it had passed, 18 % when it had failed, 41 % when nobody can tell.
-This is a correlation. People and tasks differ, and M4 of the [plan](plan.md) is there to settle it.
+This is a correlation. People and tasks differ, and the coin flip of the [plan](plan.md#what-is-left) is there to settle it.
 
 ## 3. Real Claude Code, with and without the layer
 
@@ -383,6 +383,8 @@ Not tested: real sessions. They wait for the person who owns them.
   and later: only the containers showed it.
 - **"The note names the full output, so the agent can open it."** OpenCode asks the person before it reads outside the project. Without
   a person, `opencode run` refused and ended the session, until 2026-12-26. No test had opened the file: the lab does now.
+- **"`tee` is enough to keep the output."** The first idea was `tee >(cat >file) | tail`. The pipe ended before the file was complete, and
+  nothing told a check that had ended from one that had been stopped. Twenty lines of perl do both.
 - **"An exact note is a clear note."** It gave the code of each member, `exited with 1, the pipe returned 0 (exit codes: 1 0)`, and never
   said that the check had failed. Small models explained it away. [The words changed](#the-words-of-the-note) on 2026-12-26.
 
