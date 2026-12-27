@@ -81,9 +81,9 @@ a week, the second on a pull request that touches the lab, its workflow, the lay
 
 For Claude Code, Pi and OpenCode, it also types the install of `harnesses.tsv` in an empty home, starts the agent by its own name,
 then with `reflexe run`, and fails on two notes. There GitHub is a copy of this checkout (`lab/github.py`): the network, GitHub itself and
-the first download of `@opencode-ai/plugin` by OpenCode are not tested there. By hand, on 26 December 2026: both installs from the real
-GitHub, and this download. The first session of OpenCode 1.19.6 then took 107 to 146 seconds: it waits 60 for a lock that `opencode plugin`
-leaves behind, then installs that package. An empty plugin, without `opencode plugin`: 45 to 49.
+the first download of `@opencode-ai/plugin` by OpenCode are not tested there. By hand, on 26 and 27 December 2026: the three installs from
+the real GitHub, and this download. The first session of OpenCode 1.19.6 took 107 to 146 seconds: it waits 60 for a lock that
+`opencode plugin` leaves behind, then installs that package. An empty plugin, without `opencode plugin`: 45 to 49.
 
 `lab/repair.py` gives a suite and one command to two agents, on two small open models. In four sides of seven the suite fails, and the
 agent has to repair it. In the others nothing is wrong. No graphics card and no account at a model provider are needed: a push on a branch that

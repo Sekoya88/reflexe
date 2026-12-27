@@ -207,10 +207,10 @@ in 8 without. With a large one, [nothing we measured shows it](docs/research.md#
 what reads the exit code, the output that `tail` cut, and the saved sessions.
 
 **Can I trust it?**<br>
-It is young. There is no release yet, and no person from outside has reviewed the whole of it, nor a model of another family. Only
-Claude Code was seen with a large model. Six other agents were, with small ones. `reflexe night` has only read invented sessions.
-GitHub tests each change on macOS and on Ubuntu, we try the other versions of bash by hand, and we write down
-[what we got wrong](docs/research.md#5-what-we-got-wrong).
+It is young, and an install takes the last commit of `main`, not a [version](https://github.com/Sekoya88/reflexe/releases). No person from
+outside has reviewed the whole of it, nor a model of another family. Only Claude Code was seen with a large model. Six other agents were,
+with small ones. `reflexe night` has only read invented sessions. GitHub tests each change on macOS and on Ubuntu, we try the other
+versions of bash by hand, and we write down [what we got wrong](docs/research.md#5-what-we-got-wrong).
 
 ## What else it can do
 
