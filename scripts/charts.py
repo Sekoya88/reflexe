@@ -1,4 +1,4 @@
-"""python3 scripts/charts.py [--check]: draws the pictures of the README, for a light and a dark page, in assets/.
+"""python3 scripts/charts.py [--check]: draws the pictures of the documentation, for a light and a dark page, in docs/charts/.
 
 The numbers are read from docs/research.md, lab/results.tsv and scripts/bench.tsv. --check: fails if a picture is older than them.
 """
@@ -156,14 +156,14 @@ def main(check):
     old = []
     for name, svg in drawn.items():
         for theme, colors in THEMES.items():
-            path, content = ROOT / f"assets/{name}-{theme}.svg", re.sub(r"\{(\w+)\}", lambda role, colors=colors: colors[role[1]], svg)
+            path, content = ROOT / f"docs/charts/{name}-{theme}.svg", re.sub(r"\{(\w+)\}", lambda role, colors=colors: colors[role[1]], svg)
             if not check:
                 path.write_text(content)
             elif not path.is_file() or path.read_text() != content:
                 old.append(path.name)
     if old:
         sys.exit(f"charts: {', '.join(old)} older than the numbers, run python3 scripts/charts.py")
-    print(f"charts: {'ok' if check else 'written in assets/'}")
+    print(f"charts: {'ok' if check else 'written in docs/charts/'}")
 
 
 if __name__ == "__main__":

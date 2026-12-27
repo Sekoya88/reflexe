@@ -10,7 +10,7 @@ install it. Then come back when you have a question.
 | What is it? Do I need it? How do I install it? | [README](../README.md) |
 | Can I see it work? | [The page](https://sekoya88.github.io/reflexe/), or type `bin/reflexe demo` |
 | How do I use it: update it, turn it off, read what it caught, repair it? | [Guide](guide.md) |
-| What does it change, in numbers? What does nobody know yet? | [The numbers](../README.md#the-numbers) |
+| What does it change? What does nobody know yet? | [Numbers](numbers.md) |
 | What exactly does it do to a command? What does it promise, and what escapes it? | [Specification](spec.md): its [promises](spec.md#2-promises), its [limits](spec.md#11-known-limits) |
 | Where does this number come from? What did we get wrong? | [Research notes](research.md) |
 | Why is it made this way? | [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md) for the layer, [RFD 2](rfd/0002-a-receipt-for-each-check.md) for the receipts |
@@ -54,6 +54,6 @@ Two files disagree? For what the code does, the specification is right. For a nu
 | `past/` | What reads your past sessions: the audit, the receipts, the real results, the night |
 | `lab/` | Real agents in a container, in front of a fake model or a small open one |
 | `tests/` | One file for each part. `scripts/check` runs them all |
-| `scripts/` | The gate, the benchmark, the charts, and the guard that reads each pull request |
-| `docs/` | These files. `index.html` and `film/` are the page |
+| `scripts/` | `check`, which runs every test before a push, the benchmark, the charts, and the guard that reads each pull request |
+| `docs/` | These files, and `charts/`, their pictures. `index.html` and `film/` are the page |
 | `harnesses.tsv` | For each agent: how it starts a command, how to load the layer, and what was seen |

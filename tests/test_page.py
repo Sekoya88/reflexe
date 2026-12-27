@@ -82,7 +82,7 @@ def test_links(page):
 
 
 def test_numbers(page):
-    known = numbers(" ".join((ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "docs/research.md", "docs/spec.md")))
+    known = numbers(" ".join((ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "docs/numbers.md", "docs/research.md", "docs/spec.md")))
     unknown = numbers(" ".join(page.words)) - known
     assert not unknown, f"no source for {sorted(unknown)}"
 
