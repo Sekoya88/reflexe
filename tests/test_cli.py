@@ -288,6 +288,10 @@ def test_audit():
                          "2 of the 2 commands that hold them came back as a success, 2 with a failure", "the layer announced 1 of these 2 failures",
                          "1 more went to head", "You need the layer"):
             assert expected in text, (expected, text)
+        assert "without a single note" not in text, "both failures are in the session where the layer spoke"
+        (project / "older.jsonl").write_text("\n".join(session([("mypy . | tail -3", "Found 1 error", False)])).replace('"t0"', '"older"'))
+        text = reflexe(env, "audit")[1]
+        assert "announced 1 of these 3 failures\n1 of them in sessions without a single note" in text, ("a session from before the install", text)
         for path in project.iterdir():
             path.write_text("\n".join(session([("mypy . | tail -3; pytest | tail -3", "2 failed", False)])))
         text = reflexe(env, "audit")[1]

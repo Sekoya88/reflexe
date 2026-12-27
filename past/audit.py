@@ -17,6 +17,7 @@ import sessions
 import trial
 
 SHELL = Path(__file__).resolve().parent.parent / "shell"
+NOTE = "[reflexe] hidden failure: "
 KINDS = {"test": "tests", "types": "type checks", "lint": "lints", "build": "builds"}
 
 
@@ -66,12 +67,16 @@ def report(agent, calls, files, days):
     # The text of a command does not say which of its checks failed, so from here a command counts once.
     piped = [call for call, found in judged if any(check[1] == "pipe" for check in found)]
     passed = [call for call in piped if call.output is not None and not call.failed]
-    noted = ["[reflexe] hidden failure: " in call.output for call in passed]
-    failures = [note for note, call in zip(noted, passed) if note or reading.of(call.command, call.output) == "failed"]
+    failures = [call for call in passed if NOTE in call.output or reading.of(call.command, call.output) == "failed"]
     print(f"{count['pipe']} checks ({share(count['pipe'], len(checks))}) sent their output through a pipe, which returns the exit code of its last command")
     print(f"{len(passed)} of the {len(piped)} commands that hold them came back as a success, {len(failures)} with a failure in their text")
     if failures:
-        print(f"the layer announced {sum(failures)} of these {len(failures)} failures")
+        print(f"the layer announced {sum(NOTE in call.output for call in failures)} of these {len(failures)} failures")
+        # Only a note says that the layer was loaded in a session.
+        spoke = {call.session for call in suspects if NOTE in (call.output or "")}
+        silent = sum(call.session not in spoke for call in failures)
+        if silent:
+            print(f"{silent} of them in sessions without a single note: the layer missed them, or it was not loaded there")
     if count["early"]:
         print(f"{count['early']} more went to head, or to a reader that can leave before the end: the layer speaks there only if it keeps the output")
     print("You need the layer." if count["pipe"] >= 0.05 * len(checks) else "Under 5 %: you do not need the layer.")
