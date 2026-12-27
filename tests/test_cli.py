@@ -157,6 +157,7 @@ def test_a_version_that_nobody_has_seen():
         "mute": ("sleep 60 & echo $! >'PID'; wait", seen, None),
         "child": ("sleep 60 & echo 2.0.3", seen, None),
         "asks": ("read -r answer </dev/tty && echo 2.0.3", seen, None),
+        **{f"mute{n}": ("sleep 60", seen, None) for n in range(8)},
     }
     with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         env, copy, tools = machine(folder), Path(folder, "copy"), Path(folder, "tools")
@@ -171,7 +172,8 @@ def test_a_version_that_nobody_has_seen():
             assert first.wait(SECONDS_MAX) == 1
         start = time.monotonic()
         code, text = in_terminal({**env, "SECRET": "x"}, "doctor", program=str(copy / "bin/reflexe"))
-        assert code == 0 and time.monotonic() - start < 10, (time.monotonic() - start, text)
+        # One after the other, the ten that never end take 50 seconds. A slow machine that asks them at once took 12.
+        assert code == 0 and time.monotonic() - start < 30, (time.monotonic() - start, text)
         lines = text.splitlines()
         for name, (_, _, expected) in agents.items():
             at = next(number for number, line in enumerate(lines) if line.split()[:1] == [name])
