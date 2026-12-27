@@ -393,6 +393,8 @@ Not tested: real sessions. They wait for the person who owns them.
 | Finding | Source |
 | --- | --- |
 | 28 % of failed terminal runs never show a sign of failure | [Failure is a Process](https://arxiv.org/abs/2607.09510) |
+| 37 % of 435 reports written by coding agents hold a claim that is false, or that their records do not support | [Unfaithful Work Reports](https://arxiv.org/abs/2611.25760) |
+| Asked if an agent really finished, the best of five model judges gets an AUROC of 0.65, where chance gets 0.5 | [From Confident Closing to Silent Failure](https://arxiv.org/abs/2606.09863) |
 | Warnings that fire without need cost 1.5 to 2.3 points of success | [Symbolic Constraint Agents](https://arxiv.org/abs/2610.25552) |
 | Replacing an error message by a generic one costs 9.6 points, on small models | [Retry, Repeat or Quit](https://arxiv.org/abs/2612.08648) |
 | Context files do not move correctness, 288 runs | [Do Context Files Help](https://arxiv.org/abs/2607.27250) |
