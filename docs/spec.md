@@ -7,16 +7,7 @@ for section 13.
 
 ## 1. Words
 
-| Word | Meaning |
-| --- | --- |
-| Agent | The program that starts shell commands for a model: Claude Code, Codex CLI, OpenCode... |
-| Check | A command whose exit code is its result: tests, types, lint, build. Writes such as `git push` are watched too |
-| Reader | A command that takes the output of a check through a pipe: `tail`, `grep`, `head`... |
-| Hidden failure | A check opens a pipe and fails, and the pipe returns 0 |
-| Layer | The files of `shell/`, loaded in the shell before the command of the agent |
-| Armed | The command holds a check that opens a pipe, so the layer stays. Otherwise it has removed itself |
-| Trap | Something of this machine that breaks a normal command, with a probe that shows it |
-| Patch | A few lines of shell that repair a trap |
+They are all in [one table](README.md#the-words), the same for every file. "Note" is the word used here for the line that the agent reads.
 
 ## 2. Promises
 
@@ -51,7 +42,7 @@ commands of one agent, and nothing else on the machine.
 | A prefix | agents with such a setting | `. <reflexe>/shell/load` |
 
 `package.json` tells Pi and OpenCode which file to load. It has no dependency and nothing to build. The commands that install, update
-and remove each door are in the [README](../README.md).
+and remove each door are in the [guide](guide.md#your-agent).
 
 With the variables, a loader runs first and does this, in order:
 
@@ -358,6 +349,7 @@ something else. Whoever learns from sessions, counts them or trains on them read
 A line holds no command and no output: join it to the session with `file` and `id`. The files are only read. The text alone can be
 wrong: [research.md](research.md#the-labels-of-recorded-sessions) says how often. Several checks in one command have one result, a
 failure if one of them failed.
+
 ## 13. Receipts
 
 `reflexe receipts` reads the sessions of the last 7 days and the files on disk. It runs no check, stores nothing and sends nothing.
