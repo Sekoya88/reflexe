@@ -1,6 +1,6 @@
 # Research notes
 
-What was measured on 2026-12-25 and 26, how, and what turned out to be wrong. The decisions are in
+What was measured from 2026-12-25 to 27, how, and what turned out to be wrong. The decisions are in
 [RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md). No session, command or name is in this repository: only counts.
 
 ## Data
@@ -82,6 +82,20 @@ recorded as successes, 1,040 of them behind a pipe.
 
 On that Mac, Codex CLI ran 12,104 commands in the same days, 49 of them checks, and none in a pipe. The audit gives its verdict
 per agent for that reason: the layer has nothing to do there.
+
+### With RTK
+
+[RTK](https://github.com/rtk-ai/rtk) rewrites the commands of an agent before they start, so that their output is shorter: `npx tsc` becomes
+`rtk tsc`, and that is what the layer sees. Tried on macOS with two versions of RTK:
+
+| | RTK 0.43.0 | RTK 1.4.0 |
+| --- | --- | --- |
+| The layer names a check, a commit or an install in front of a pipe in 1,260 public calls. RTK rewrites | 910 | 578 |
+| The layer then named nothing | 16 | 15 |
+| 33 commands of RTK in front of fake tools that all return 3: RTK returns 3 too | 33 | 33 |
+
+All those that it lost are linters, one in five of the 78 in these calls: RTK writes `rtk lint` for `npm run lint`, `pnpm lint` and `npx eslint`. The
+layer now knows this name, and loses none.
 
 ## 2. What the agent believes next
 
