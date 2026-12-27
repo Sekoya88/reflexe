@@ -193,7 +193,8 @@ the old commands again with the patch, in a sealed copy. So far, it has only rea
 line. `reflexe audit` compares the two halves, once each has 430 sessions with a hidden failure: that takes months. Claude Code deletes its
 sessions after 30 days, so first set `cleanupPeriodDays` to 3650 in its settings. [The rule](spec.md#the-coin-flip).
 
-**What about one old command?** `reflexe prove` replays it with a fix and without, in a sealed copy. [How](spec.md#8-proof-by-replay).
+**What about one old command?** `reflexe prove <repo> <before> <after> --exit <n> --output <file>` replays it with a fix and without, in a
+sealed copy. The file holds what the command printed that day. [How](spec.md#8-proof-by-replay).
 
 ## Turn it off
 

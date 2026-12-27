@@ -40,7 +40,7 @@ def test_links():
 def test_map():
     """A file that the map forgets is a file that nobody finds."""
     known = {target for _, target, _ in links(MAP)}
-    for path in [*DOCS.rglob("*.md"), *(ROOT / name for name in ("README.md", "CONTRIBUTING.md", "AGENTS.md", "SECURITY.md"))]:
+    for path in [*DOCS.glob("*.md"), *(ROOT / name for name in ("README.md", "CONTRIBUTING.md", "AGENTS.md", "SECURITY.md"))]:
         assert path == MAP or path in known, f"docs/README.md does not name {path.relative_to(ROOT)}"
     assert MAP in {target for _, target, _ in links(ROOT / "README.md")}, "the README does not lead to the map"
 
@@ -84,10 +84,13 @@ def test_line():
 
 def test_site():
     """GitHub Pages builds the site from docs/. What stops its build, or leaves a page without a link, is seen here first."""
-    pages = {path.relative_to(DOCS).as_posix(): path.read_text(encoding="utf-8") for path in DOCS.rglob("*.md")}
-    shelf = re.findall(r"^  - \{path: ([^,]+),", (DOCS / "_config.yml").read_text(encoding="utf-8"), re.M)
+    config = (DOCS / "_config.yml").read_text(encoding="utf-8")
+    assert "\nexclude: [rfd]\n" in config, "the site serves the decision records"
+    pages = {path.relative_to(DOCS).as_posix(): path.read_text(encoding="utf-8") for path in DOCS.rglob("*.md") if path.parent.name != "rfd"}
+    shelf = re.findall(r"^  - \{path: ([^,]+),", config, re.M)
     assert sorted(shelf) == sorted(pages), f"docs/_config.yml: the shelf holds {shelf}"
     for name, text in pages.items():
+        assert "rfd/" not in text, f"docs/{name}: the site does not serve the decision records"
         assert not re.search(r"\{\{|\{%", text), f"docs/{name}: Jekyll reads two braces as a command of its own"
     layout = (DOCS / "_layouts/default.html").read_text(encoding="utf-8")
     assert not re.search(r"<(?:link|script|img)[^>]*https?:", layout), "the layout loads a file of another site"

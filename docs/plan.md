@@ -27,8 +27,8 @@ people: an install takes the last commit of `main`, whatever the version.
 | The audit, 30 days after 0.1.0 | How many failures does the layer miss on a real machine? | It announced 90 % of those that a pipe hid. The sessions without a single note do not count: it may not have been loaded there |
 | [The coin flip](spec.md#the-coin-flip) | Does the line change what a large model does? | 430 sessions per half hold a hidden failure. That is over three months on one busy Mac |
 
-[RFD 1](rfd/0001-tell-the-agent-what-the-shell-hides.md) cut this work in five steps. M0 and M2 are built, M1 ends with version 0.1.0, M3 waits for
-the shadow run, and M4 is the coin flip: what it shows to be useless is removed.
+The work was cut in five steps. M0 and M2 are built, M1 ends with version 0.1.0, M3 waits for the shadow run, and M4 is
+the coin flip: what it shows to be useless is removed.
 
 ## What would make us stop, or turn
 
@@ -42,4 +42,4 @@ the shadow run, and M4 is the coin flip: what it shows to be useless is removed.
 | An agent reports the codes of a pipe by itself | It leaves the list, and `doctor` says that the layer is useless there |
 | An agent no longer reads the startup variables, and has no other door | It is out of reach. Nobody writes an adapter |
 | More than 1 % of the repositories that run a check hide a failure in their workflows | We build `reflexe ci`. On 2026-12-26 it was 0.5 %: [the count](research.md#9-the-same-trap-in-the-workflows-of-github) |
-| People on Windows ask | One RFD for PowerShell first: `$LASTEXITCODE` and `Select-Object -First` play the same trick |
+| People on Windows ask | A written proposal for PowerShell first: `$LASTEXITCODE` and `Select-Object -First` play the same trick |
