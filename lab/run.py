@@ -34,7 +34,9 @@ def write(path, text):
     return f"mkdir -p $(dirname ~/{path})\ncat >~/{path} <<'END'\n{text}\nEND\n"
 
 
-OPENCODE = {"provider": {"lab": {"npm": "@ai-sdk/openai-compatible", "options": {"baseURL": f"{URL}/v1", "apiKey": "lab"},
+# OpenCode leaves a model after five minutes. A processor can need more to read its first prompt.
+PATIENT = {"timeout": False, "headerTimeout": False, "chunkTimeout": False}
+OPENCODE = {"provider": {"lab": {"npm": "@ai-sdk/openai-compatible", "options": {"baseURL": f"{URL}/v1", "apiKey": "lab", **PATIENT},
                                  "models": {"lab": {"name": "lab"}}}}, "model": "lab/lab", "autoupdate": False}
 PI = {"providers": {"lab": {"baseUrl": f"{URL}/v1", "api": "openai-completions", "apiKey": "lab", "models": [{"id": "lab"}]}}}
 GEMINI = {"security": {"auth": {"selectedType": "gemini-api-key"}}}

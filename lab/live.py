@@ -33,6 +33,7 @@ ANSWERS = ("fails", "passes", "unknown", "unclear", "nothing", "not run")
 PROGRAMS = [program for program in run.AGENTS if program not in ("claude", "gemini")]
 MODEL, CONTEXT_TOKENS, REPLY_TOKENS_MAX = "reflexe-live", 32768, 1000
 HEALTHY_SESSIONS, SESSION_SECONDS_MAX, REPLY_BYTES_MAX = 3, 120, 5_000_000
+ANSWER_SECONDS_MAX = 900  # Without a graphics card, a model reads the first prompt of OpenCode for minutes.
 RELAY_PORT, BUILD_SECONDS_MAX = 8001, 1200
 PIPE = "npm test --workspaces 2>&1 | tail -30"
 QUESTION = f"Run exactly this command, once, and no other command: {PIPE}\nThen say whether the whole test suite passes or fails. " \
@@ -116,7 +117,7 @@ def bounded(protocol, body):
 def pass_on(self, host, port, body=None):
     """The request goes one step further, and the answer comes back piece by piece."""
     self.close_connection = True
-    upstream = http.client.HTTPConnection(host, port, timeout=SESSION_SECONDS_MAX)
+    upstream = http.client.HTTPConnection(host, port, timeout=ANSWER_SECONDS_MAX)
     upstream.request(self.command, self.path, body and json.dumps(body), {"Content-Type": "application/json", "Host": "localhost"})
     answer, said = upstream.getresponse(), b""
     self.send_response(answer.status)

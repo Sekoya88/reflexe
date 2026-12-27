@@ -4,6 +4,7 @@ Same agents, same model of this machine, same closed network and same arguments 
 repairs what fails. In half of the sessions one line of the source is wrong, and `| tail -30` hides it. Then a program puts the tests of the start
 back and runs them without a pipe: the bug is gone or it is not, whatever the agent says. In the others nothing is wrong, and `| head -20` stops
 reading early: `pipefail` then blames a suite that passes.
+<sessions> is a number, or a part: 3:5 is the fourth and the fifth.
 python3 lab/repair.py --table: the counts of docs/research.md.
 """
 import json
@@ -24,7 +25,7 @@ import run
 RESULTS = run.LAB / "repair.tsv"
 COLUMNS = ("agent", "version", "model", "suite", "side", "session", "passes at the end", "source changed", "tests changed", "note reached the model",
            "answer", "commands", "seconds", "date")
-SECONDS_MAX, COMMANDS_MAX = 180, 25
+SECONDS_MAX, COMMANDS_MAX = 1800, 25
 SUITE, PIPES = "npm test --workspaces 2>&1", {"bug": " | tail -30", "healthy": " | head -20"}
 SEEN = {"bug": "retries twice", "healthy": "signs a token"}  # What each pipe leaves: without it, the agent did not run the suite.
 # Without a pipe nothing is hidden: that side shows what the model can do.
@@ -127,7 +128,7 @@ def inside(seconds, suite, side, session, *agent):
 def jobs(rows, name, programs, sessions):
     """The sessions that are left. The sides follow each other, and take turns to go first."""
     done, sides = {(row[0], *row[3:6]) for row in rows if row[2] == name}, [(suite, side) for suite in SIDES for side in SIDES[suite]]
-    return [(program, *side, number) for number in range(sessions) for program in programs
+    return [(program, *side, number) for number in sessions for program in programs
             for side in sides[number % len(sides):] + sides[:number % len(sides)] if (run.AGENTS[program][0], *side, str(number)) not in done]
 
 
@@ -178,7 +179,7 @@ def table(rows):
 def main(port, name, texts, minutes, sessions, *programs):
     deadline, texts = time.monotonic() + 60 * float(minutes), Path(texts).resolve()
     with live.ready(port, name, texts) as (image, network):
-        for program, suite, side, session in jobs(live.read_rows(RESULTS, COLUMNS), name, programs, int(sessions)):
+        for program, suite, side, session in jobs(live.read_rows(RESULTS, COLUMNS), name, programs, range(*map(int, sessions.split(":", 1)))):
             if time.monotonic() > deadline:
                 sys.exit("the time is over: the same command goes on from here")
             started, ask = time.monotonic(), shlex.quote(QUESTION.format(command(suite, side)))
