@@ -1,0 +1,21 @@
+# GitHub Pages builds the site from this folder. index.html and film/ are copied as they are, each .md gets the layout.
+title: Reflexe
+url: https://sekoya88.github.io
+baseurl: /reflexe
+include: [README.md]
+defaults:
+  - scope: {path: ""}
+    values: {layout: default}
+  - scope: {path: README.md}
+    values: {permalink: /docs/}
+
+# The stack on the left of each page, from top to bottom
+shelf:
+  - {path: README.md, name: Find your way}
+  - {path: guide.md, name: Guide}
+  - {path: numbers.md, name: Numbers}
+  - {path: spec.md, name: Specification}
+  - {path: research.md, name: Research notes}
+  - {path: rfd/0001-tell-the-agent-what-the-shell-hides.md, name: "RFD 1: the layer"}
+  - {path: rfd/0002-a-receipt-for-each-check.md, name: "RFD 2: the receipts"}
+  - {path: plan.md, name: Plan}

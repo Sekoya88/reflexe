@@ -210,6 +210,8 @@ versions of bash by hand, and we write down [what we got wrong](docs/research.md
 
 ## Read more
 
+The same pages are [on the site](https://sekoya88.github.io/reflexe/docs/), with a menu.
+
 - [Guide](docs/guide.md): all that you can do with it, agent by agent, and what to type when something is wrong.
 - [Numbers](docs/numbers.md): what it changes, and what nobody knows yet.
 - [Specification](docs/spec.md): what it does to a command, its promises and its limits.

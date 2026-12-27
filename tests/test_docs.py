@@ -82,9 +82,21 @@ def test_line():
         assert quoted == said, f"{path.relative_to(ROOT)}: {quoted}, the layer says {said}"
 
 
+def test_site():
+    """GitHub Pages builds the site from docs/. What stops its build, or leaves a page without a link, is seen here first."""
+    pages = {path.relative_to(DOCS).as_posix(): path.read_text(encoding="utf-8") for path in DOCS.rglob("*.md")}
+    shelf = re.findall(r"^  - \{path: ([^,]+),", (DOCS / "_config.yml").read_text(encoding="utf-8"), re.M)
+    assert sorted(shelf) == sorted(pages), f"docs/_config.yml: the shelf holds {shelf}"
+    for name, text in pages.items():
+        assert not re.search(r"\{\{|\{%", text), f"docs/{name}: Jekyll reads two braces as a command of its own"
+    layout = (DOCS / "_layouts/default.html").read_text(encoding="utf-8")
+    assert not re.search(r"<(?:link|script|img)[^>]*https?:", layout), "the layout loads a file of another site"
+
+
 if __name__ == "__main__":
     test_links()
     test_map()
+    test_site()
     test_guide()
     test_line()
     print("docs: ok")

@@ -36,7 +36,7 @@ New here? Take a [good first issue](https://github.com/Sekoya88/reflexe/contribu
 | An agent | one entry in `lab/run.py`, one line in `launch_lines`, in `tests/test_layer.py`, one row in `harnesses.tsv` | `python3 lab/run.py <agent>`, then [see it live](#see-an-agent-live) |
 | A trap | one file in `traps/`, with `# why:` and `# probe:` | `reflexe doctor` says PRESENT, `reflexe fix` accepts it |
 | A shell | an RFD first | every promise of [spec.md](docs/spec.md#2-promises) |
-| A sentence in the documentation | the file that [the map](docs/README.md#which-file-answers-what) names for it. Elsewhere, a link | `python3 tests/test_docs.py`: links, commands, examples |
+| A sentence in the documentation | the file that [the map](docs/README.md#which-file-answers-what) names for it. Elsewhere, a link | `python3 tests/test_docs.py`: links, commands, examples. Then look at it: `scripts/site` |
 
 ## See an agent live
 
