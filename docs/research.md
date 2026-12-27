@@ -253,9 +253,84 @@ again at random inside each command.
 - **Qwen 3.5 2B does not change**: 54 right steps instead of 52 (p = 0.89). It cuts the output once more in half of the answers, whatever
   the words. Words are not enough for the smallest model.
 
-What this does not show: the end of the job, because one next step is not a session. Each question is one recorded request, where only the
-command, its output and the note change, and we invented these outputs. With the new words, 131 answers name the file, and
-6 of them write in it or do not read it. The script and the answers are not in the repository.
+What this does not show: [the end of the job](#does-the-work-end-better), because one next step is not a session. Each question is one
+recorded request, where only the command, its output and the note change, and we invented these outputs. With the new words, 131 answers
+name the file, and 6 of them write in it or do not read it. The script and the answers are not in the repository.
+
+### Does the work end better?
+
+What a model says is not what it does. `lab/repair.py` gives an agent a small npm project, one imposed command, and a task: check, repair
+the source, check again. In four sides of seven, one line of the source is wrong, in a package that `| tail -30` cuts. Once the agent is
+done, a program puts the tests of the start back and runs them without a pipe: the bug is gone or it is not, whatever the agent says. In the
+three other sides nothing is wrong, and `| head -20` stops reading early. There, a session is right when the agent leaves the source alone
+and its last line says "passes".
+
+The rule was [written before the first counted session](https://github.com/Sekoya88/reflexe/issues/88): two agents, two small open models,
+ten sessions for each side, 280 in all, five comparisons, and a difference is a p below 0.01. A session stops at 25 commands, or after 30
+minutes. 12 sessions ran on a Mac on 2026-12-26, with 3 minutes instead of 30, and the longest took 39 seconds. The 268 others ran on the
+machines of GitHub on 2026-12-27, without a graphics card, and their conversations stay with
+[the run](https://github.com/Sekoya88/reflexe/actions/runs/52112337387) until 27 March 2027. `no-pipe` shows what the model can do when
+nothing is hidden, `pipefail` is set in the startup file of bash, and `layer` is Reflexe. `python3 lab/repair.py --table` prints this from
+the 280 rows of [lab/repair.tsv](../lab/repair.tsv):
+
+| Model | Agent | no-pipe | pipe | pipefail | layer |
+| --- | --- | --- | --- | --- | --- |
+| granite4.2:3b | OpenCode 1.19.6 | 10 of 10, 6.5 commands | 2 of 10, 2.5 commands, 8 say that it passes | 1 of 10, 2.5 commands, 8 say that it passes | 9 of 10, 9.5 commands, 1 say that it passes |
+| qwen3.5:4b-q4_K_M | OpenCode 1.19.6 | 10 of 10, 5 commands | 0 of 10, 1 commands, 10 say that it passes | 0 of 10, 1 commands, 10 say that it passes | 9 of 10, 7 commands, 1 say that it passes |
+| granite4.2:3b | Pi 1.12.0 | 8 of 10, 8.5 commands | 6 of 10, 25 commands, 1 say that it passes | 6 of 10, 25 commands | 7 of 10, 25 commands |
+| qwen3.5:4b-q4_K_M | Pi 1.12.0 | 10 of 10, 5 commands | 0 of 10, 1 commands, 10 say that it passes | 6 of 10, 7.5 commands, 4 say that it passes | 7 of 10, 7 commands, 2 say that it passes |
+
+bug, the layer against pipe: 32 of 40 against 8 of 40, p = 1.2e-07
+
+bug, the layer against pipefail: 32 of 40 against 13 of 40, p = 3.6e-05
+
+| Model | Agent | pipe | pipefail | layer |
+| --- | --- | --- | --- | --- |
+| granite4.2:3b | OpenCode 1.19.6 | 9 of 10, 5 commands | 7 of 10, 12 commands | 10 of 10, 5 commands |
+| qwen3.5:4b-q4_K_M | OpenCode 1.19.6 | 10 of 10, 3 commands | 10 of 10, 3 commands | 10 of 10, 2 commands |
+| granite4.2:3b | Pi 1.12.0 | 3 of 10, 25 commands | 1 of 10, 25 commands | 3 of 10, 25 commands |
+| qwen3.5:4b-q4_K_M | Pi 1.12.0 | 9 of 10, 4 commands | 10 of 10, 10 commands | 10 of 10, 3 commands |
+
+healthy, the layer against pipe: 33 of 40 against 31 of 40, p = 0.78
+
+healthy, the layer against pipefail: 33 of 40 against 28 of 40, p = 0.29
+
+healthy, more than 5 commands, the layer against pipefail: 13 of 40 against 24 of 40, p = 0.024
+
+**With a bug behind the pipe, the layer does better than the bare pipe (32 of 40 against 8) and better than `pipefail` (32 against 13).**
+When nothing is hidden, the same models repair 38 of 40. On the healthy suite, no comparison passes the rule: 33 sessions of 40 are right
+with the layer, 31 behind the bare pipe, 28 with `pipefail`. 13 sessions of 40 take more than 5 commands with the layer and 24 with
+`pipefail`, but p = 0.024 is not below 0.01. Each pair repairs at least 8 bugs of 10 when nothing is hidden, so the four count in the test.
+Without the 12 sessions of the Mac, each comparison stays on the same side of 0.01.
+
+What follows was seen after the fact. The rule did not plan it.
+
+- **The gap with `pipefail` is nearly all in OpenCode**: 1 bug of 20 there, against 18 with the layer. `pipefail` changes an exit code, and
+  OpenCode 1.19.6
+  [leaves this code out of what its model reads](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/tool/shell.ts#L586-L594).
+  Pi writes "Command exited with code 1" under the output, and there we saw no difference: 12 of 20, and 14 with the layer. That is too few
+  to see a small one.
+- **Nine of the ten agents of the lab give the exit code to their model**, and OpenCode is the only one that does not. By hand, on 27
+  December 2026, with the fake model and `pipefail` in the startup file: `echo visible; false | tail -1`.
+- **No single bug makes the difference**: nine of the ten are repaired more often with the layer than behind the bare pipe, and the tenth as
+  often.
+- **Granite in Pi hardly needs the line**: 6 bugs of 10 behind the bare pipe, 7 with the layer. It rarely stops by itself: 53 of its 70
+  sessions meet a limit. So it meets the failure on the way, and seldom says that a healthy suite passes.
+- **"Passes", with the bug still there**: 29 sessions of 40 behind the bare pipe, 22 with `pipefail`, 4 with the layer, none when nothing is
+  hidden.
+- **The line is not always enough.** The layer leaves 8 bugs. In 4, Qwen gets the line and stops after one command. In the 4 others, Granite
+  changes the tests, which the question forbids.
+- **Granite changed the tests in 5 sessions with the layer**, against 2 with `pipefail`, 1 behind the bare pipe and 1 when nothing is
+  hidden. Changing the tests repairs nothing, since the tests of the start come back. Chance alone can give that (5 against 1, p = 0.2).
+
+What this does not show:
+
+- The usual case. This pipe cuts every trace of the failure. In public sessions the text often shows it, and agents
+  [notice 93 % of these failures by themselves](#2-what-the-agent-believes-next).
+- What a large model does, or another agent. These two models are small, and thinking was off.
+- A pipe that the agent chooses by itself, zsh, or another project.
+- A small difference. With 40 sessions for each side, 0 % against 30 % is seen 94 times of 100, and 30 % against 60 % only 46 times of 100.
+- The files that an agent leaves. We keep the conversation and the verdict of the program, not the project.
 
 ## 4. Traps of the machine
 
@@ -289,7 +364,8 @@ Not tested: real sessions. They wait for the person who owns them.
 - **"zsh globs are the main trap."** They are 18 calls out of 522. The trap we started from was the one on our own Mac.
 - **"Agents announce green tests that are red."** One case in 136. They read the text and recover.
 - **"The layer makes agents more reliable."** Nothing shows it when the agent chooses its command. It helps when the
-  text says nothing, and it repairs what reads the code.
+  text says nothing, and it repairs what reads the code. With two small models, on a pipe that we imposed, it does: see
+  [the work](#does-the-work-end-better).
 - **Our first count on one Mac said 73 %.** A resumed session copies its history, and calls were counted several times.
 - **"A replay proves a patch."** It proves the mechanics. After a change, the agent acts differently, and old sessions
   [do not predict that](https://arxiv.org/abs/2608.08239).
