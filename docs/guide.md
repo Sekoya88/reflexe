@@ -1,0 +1,224 @@
+# Guide
+
+What you do with Reflexe once you know what it is: the [README](../README.md) says it in one minute. A word is not clear? They are all
+[in one table](README.md#the-words).
+
+| You want to | Go to |
+| --- | --- |
+| Load it, update it, take it out | [Your agent](#your-agent) |
+| Know if it works | [Is it on?](#is-it-on) |
+| Understand what your agent reads | [The line](#the-line) |
+| See what it caught | [What it caught](#what-it-caught) |
+| Prove that your tests saw the last version of your code | [Before a pull request](#before-a-pull-request) |
+| Stop `&& git commit` after a hidden failure | [Make the pipe fail](#make-the-pipe-fail) |
+| Add a check that it does not know | [Teach it a check](#teach-it-a-check) |
+| Repair what your machine lacks | [Traps](#traps) |
+| Know if it helps you, or correct old sessions | [Your past sessions](#your-past-sessions) |
+| Stop it, for an hour or for good | [Turn it off](#turn-it-off) |
+| Repair Reflexe itself | [Something is wrong](#something-is-wrong) |
+
+**Where do I type `reflexe`?** With a one-line install, this command only exists in the shells of your agent: ask it to run
+`reflexe report`. With a clone, type `bin/reflexe report` in its folder. This guide writes `reflexe` for both. `reflexe help` lists every
+command, and `reflexe demo` shows the line on an invented suite, before any install.
+
+## Your agent
+
+Three agents load it once and for all. Type the line, then start them as usual.
+
+| Agent | Load it | Update it | Take it out |
+| --- | --- | --- | --- |
+| Claude Code | `claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@sekoya88` | `claude plugin update reflexe@sekoya88` | `claude plugin uninstall reflexe@sekoya88 && claude plugin marketplace remove sekoya88` |
+| Pi | `pi install git:github.com/Sekoya88/reflexe` | `pi update --extensions` | `pi remove git:github.com/Sekoya88/reflexe` |
+| OpenCode | `opencode plugin reflexe@Sekoya88/reflexe --global` | `rm -r ~/.cache/opencode/packages/reflexe@Sekoya88`, then start it again | take `reflexe@Sekoya88/reflexe` out of `plugin` in `~/.config/opencode/opencode.jsonc` (or `.json`), then type the same `rm -r` |
+
+The next start of OpenCode takes about two minutes, once: with a first plugin, whichever it is, OpenCode installs a package of its own.
+
+The others start through a clone, each time. `git pull` in the clone updates them all, and to take it out, start your agent without it.
+
+| Agent | Start it with |
+| --- | --- |
+| Codex CLI | `bin/reflexe run -- codex` |
+| Cursor CLI | `bin/reflexe run -- cursor-agent` |
+| Gemini CLI | `bin/reflexe run -- gemini` |
+| Qwen Code | `bin/reflexe run -- qwen` |
+| Kimi Code | `bin/reflexe run -- kimi` |
+| Goose | `bin/reflexe run -- goose` |
+| Cline | `bin/reflexe run -- cline` |
+| Copilot CLI | `bin/reflexe run -- copilot --bash-env` |
+
+We never saw Cursor CLI at work: only the way it starts its shell was replayed. With this one, do not skip [the test](#is-it-on).
+
+An alias in your `~/.zshrc` or `~/.bashrc` saves the typing:
+
+```sh
+alias goose='~/reflexe/bin/reflexe run -- goose'
+```
+
+**Another agent** that uses bash or zsh: try the same, then the test below. Factory Droid can load the plugin of Claude Code, but nobody has
+tried. Out of reach today: the shells fish and PowerShell, and two agents that do not start one shell per command, Crush and OpenHands.
+
+## Is it on?
+
+Ask your agent: "Run `reflexe canary | tail -1` and repeat all you saw." The canary is a check that always fails, and its last line looks
+healthy. When Reflexe is on, a second line comes with it:
+
+```
+canary: done
+[reflexe] hidden failure: "reflexe canary" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt
+```
+
+Do it again when your agent has a new version, because it may start its shell in another way. `reflexe doctor` says which version of each
+agent was seen. No second line? Go to [Something is wrong](#something-is-wrong).
+
+## The line
+
+```
+[reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt
+```
+
+| Part | What it says |
+| --- | --- |
+| `"npm test"` | The check that failed, in front of the pipe |
+| `failed with exit code 1` | Its own result, which the shell did not return |
+| `the pipe hid it` | Nothing else says so: the command came back as a success |
+| the file | What the check printed, before `tail` cut it |
+
+Your agent reads it with the output of the command, and decides what to do: often, it opens the file instead of running the tests again.
+Nothing else changes: same command, same output, same exit code. A check that passes adds no line.
+
+The file is in your temporary folder. Only you can read it, 5 MB at most, for a day, 20 files at most. No file in the line? The pipe had
+shown everything, `perl` is missing, or the check went to something else than `tail`, `head` or `grep`:
+[the exact rule](spec.md#9-the-output-that-the-pipe-cut).
+
+## What it caught
+
+`reflexe report` counts the hidden failures, for all your agents together:
+
+```
+6 hidden failures from 2026-12-20 to 2026-12-27
+  lint   1
+  types  1
+  test   4
+```
+
+It reads the journal, `~/.reflexe/journal.tsv`: the time, the shell, the kind of check and the exit codes, never the command.
+
+`reflexe audit` answers another question: how often do your checks lose their result? It reads the past sessions of Claude Code, Codex CLI,
+OpenCode, Pi and Gemini CLI, on your machine, and sends nothing. For each agent:
+
+| It says | It means |
+| --- | --- |
+| `in a pipe 91 %` | 91 checks in 100 went through a pipe |
+| `came back as a success, 4 with a failure in their text` | 4 failures were recorded as successes |
+| `the layer announced 1 of these 4 failures` | Reflexe said so for one of them |
+| `in sessions without a single note` | Often, a session from before the install |
+| `You need the layer.` or `Under 5 %: you do not need the layer.` | Its answer, for this agent |
+
+## Before a pull request
+
+Your agent says "all green". When did it run the tests, and what did it edit since? `reflexe receipts`, in the repository:
+
+```
+Check             Result                        When                    Changed since
+npx tsc --noEmit  unknown: a pipe hid the code  2026-12-27 19:17 +0100  a.py
+npm test          passed                        2026-12-27 19:22 +0100  a.py
+npm run lint      passed                        2026-12-27 18:57 +0100  a.py
+
+Not proven: 1 unknown, 2 passed before the last change.
+```
+
+It runs nothing: it reads your sessions of the last 7 days and the dates of your files. `--markdown` prints a table to paste in the pull
+request. The exit code is 0 only when a test ran, every check passed and nothing changed since. [The rules](spec.md#13-receipts).
+
+**Claude Code can hear it before it stops.** Add this to its settings, with the path of your clone. When files changed since the last test,
+it reads one sentence, once, then runs the tests again or says that it did not:
+
+```json
+{ "hooks": { "Stop": [{ "hooks": [
+  { "type": "command", "command": "~/reflexe/bin/reflexe receipts --stop", "timeout": 10 }
+] }] } }
+```
+
+## Make the pipe fail
+
+By default, Reflexe tells and does not decide: after `npm test | tail -20 && git commit`, the commit is there. To stop it:
+
+```sh
+mkdir -p ~/.reflexe && touch ~/.reflexe/gate
+```
+
+The pipe now returns the result of the check, so `&&`, your scripts and your hooks see the failure. It does so only where a healthy check
+cannot turn red: two pipes in three, in the public sessions. [The rule](spec.md#5-settings-and-files) says which ones. Behind the others, it only
+tells. Remove the file to go back.
+
+## Teach it a check
+
+`just check` fails behind a pipe, and no line comes? Reflexe does not know that it is a check. One line in `~/.reflexe/checks.tsv` tells
+it: a kind (`test`, `types`, `lint`, `build` or `write`), a tab, and an extended regular expression.
+
+```sh
+mkdir -p ~/.reflexe && printf 'test\tjust (test|check)\n' >> ~/.reflexe/checks.tsv
+```
+
+Many people use it? [Send it to us](../CONTRIBUTING.md#what-you-can-add): it is one word in the list that everybody gets, and that the audit
+reads too.
+
+## Traps
+
+A trap is something of your machine that breaks a normal command, again and again. `reflexe doctor` looks for three: `python` is missing,
+`timeout` is missing on macOS, and zsh stops a command when a glob matches nothing. To repair one, in the shells of your agent only:
+
+```sh
+bin/reflexe fix python
+```
+
+Type this one yourself, in a terminal and in a [clone](../README.md#try-it), also when your agent has the one-line install: a patch runs before
+each command of your agents, so a person turns it on. `fix` proves that the patch works here, then says which file to remove to undo it.
+
+**Find the others.** `reflexe night` looks for the failures that come back in your past sessions, asks your Claude Code for a patch, and runs
+the old commands again with the patch, in a sealed copy. So far, it has only read invented sessions. In the clone again:
+
+1. List the folders that it may read: `echo "$HOME/code" >> ~/.reflexe/folders.txt`. Without this file, it reads nothing.
+2. Write the names to hide in `~/.reflexe/private-words.txt`, one per line. Keys, web addresses and mails are hidden already.
+3. `bin/reflexe night --dry-run` prints the exact text that would leave your machine, and sends nothing.
+4. `bin/reflexe night` does the work, with your account of Claude Code: 5 questions at most.
+5. `bin/reflexe doctor` names the patch that waits. `bin/reflexe fix <name>` shows it with its proof, then asks you.
+
+## Your past sessions
+
+**Which ones lie?** `reflexe relabel` gives the real result of each recorded check, one JSON line each, for five agents.
+[How it decides](spec.md#12-the-real-result-of-a-recorded-check).
+
+**Does the line help me?** `touch ~/.reflexe/trial` flips a coin for each session of Claude Code, OpenCode or Pi: half of them get no
+line. `reflexe audit` compares the two halves, once each has 430 sessions with a hidden failure: that takes months. Claude Code deletes its
+sessions after 30 days, so first set `cleanupPeriodDays` to 3650 in its settings. [The rule](spec.md#the-coin-flip).
+
+**What about one old command?** `reflexe prove` replays it with a fix and without, in a sealed copy. [How](spec.md#8-proof-by-replay).
+
+## Turn it off
+
+```sh
+mkdir -p ~/.reflexe && touch ~/.reflexe/off
+```
+
+This stops everything, in all your agents, from the next command on. Remove the file, and it is back.
+
+For good: take it out of [your agent](#your-agent), then remove `~/.reflexe`. It holds the journal, your settings and your patches. Reflexe
+itself writes nowhere else, except the full outputs in the temporary folder. Your agent may keep an old copy in its own folders, as Claude Code
+does in `~/.claude/plugins/cache/sekoya88`: nothing loads it.
+
+## Something is wrong
+
+Start with `reflexe doctor`: it tests your shells, finds your agents, and gives the line to type for each.
+
+| What you see | Why, and what to do |
+| --- | --- |
+| No line after the canary | Start your agent again: it loads Reflexe when it starts. Still nothing, and `doctor` says `works`? Your agent starts its shell in a way that we have not seen: [tell us](https://github.com/Sekoya88/reflexe/issues/new/choose) |
+| `command not found: reflexe`, or the code 127 | In your terminal, use `bin/reflexe` in the clone. In your agent, Reflexe is not loaded |
+| `doctor` says `off` | The file `~/.reflexe/off` is there. Remove it |
+| `doctor` says `trial on` | Half of your sessions get no line, on purpose. Remove `~/.reflexe/trial` to stop that |
+| `works, without the full output` | `perl` is missing, or the temporary folder cannot be written |
+| Claude Code asks before it opens the file | It is outside the project. `doctor` prints the rule that avoids the question |
+| Gemini CLI refuses to open the file | Same reason. Start it with `--include-directories <folder>`, with the folder that the line names, once it exists |
+| A check failed behind a pipe, and no line came | Reflexe stays silent when it is not sure: [the cases](spec.md#11-known-limits). A check that it does not know? [Teach it](#teach-it-a-check) |
+| The line accuses a check that passed, or a command behaves in another way | It is a bug, and the worst one for us. [Turn it off](#turn-it-off), then [tell us](https://github.com/Sekoya88/reflexe/issues/new/choose) with an invented command |

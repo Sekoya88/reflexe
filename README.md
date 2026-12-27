@@ -299,9 +299,7 @@ New here? The [good first issues](https://github.com/Sekoya88/reflexe/contribute
 [CONTRIBUTING.md](CONTRIBUTING.md) walks you through the first hour. Something did not work?
 [Say it](https://github.com/Sekoya88/reflexe/issues/new/choose), one sentence is enough to start.
 
-To go further: [how it works, animated](https://sekoya88.github.io/reflexe/), the [specification](docs/spec.md), the
-[research notes](docs/research.md), the [plan](docs/plan.md), and the two decisions behind it:
-[RFD 1](docs/rfd/0001-tell-the-agent-what-the-shell-hides.md) and [RFD 2](docs/rfd/0002-a-receipt-for-each-check.md).
+To use it every day: the [guide](docs/guide.md). For anything else, [which file answers what](docs/README.md).
 
 ## Licence
 
