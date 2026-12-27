@@ -17,7 +17,7 @@ from test_cli import REFLEXE, machine, reflexe  # noqa: E402
 from test_sessions import claude_session  # noqa: E402
 
 HOUR = 3600
-NOTE = '[reflexe] hidden failure: "%s" exited with 1, the pipe returned 0 (exit codes: 1 0)'
+NOTE = '[reflexe] hidden failure: "%s" failed with exit code 1, and the pipe hid it'
 
 
 class Shop:

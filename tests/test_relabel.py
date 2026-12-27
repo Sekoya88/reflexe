@@ -14,7 +14,8 @@ import verdict  # noqa: E402
 from test_cli import machine, reflexe  # noqa: E402
 from test_sessions import claude_session, write  # noqa: E402
 
-NOTE = '[reflexe] hidden failure: "%s" exited with 1, the pipe returned 0 (exit codes: 1 0)'
+NOTE = '[reflexe] hidden failure: "%s" failed with exit code 1, and the pipe hid it'
+OLDER_NOTE = '[reflexe] hidden failure: "%s" exited with 1, the pipe returned 0 (exit codes: 1 0)'
 PASSED, FAILED, UNKNOWN = "passed", "failed", "unknown"
 
 
@@ -44,7 +45,8 @@ def test_the_exit_code():
     assert answers("npm test", exit=None, output=None, failed=False) == [("npm test", UNKNOWN)], "still running"
     assert answers("npm test", output="Command running in background with ID: b1.") == [("npm test", UNKNOWN)]
     assert answers("npm test", exit=None, output="Refused by the person", failed=True) == [("npm test", UNKNOWN)]
-    assert answers("npm run lint | tail; npm test | tail", output=NOTE % "npm test") == [("npm run lint", UNKNOWN), ("npm test", FAILED)]
+    for note in (NOTE, OLDER_NOTE):
+        assert answers("npm run lint | tail; npm test | tail", output=note % "npm test") == [("npm run lint", UNKNOWN), ("npm test", FAILED)], note
     assert answers("echo 'npm test'; ls | wc -l") == []
     # The silence of the layer is a success only when it was loaded, and when nothing else could explain it.
     for command, state in (("npm test 2>&1 | tail -3", PASSED), ("cd web && npm test | tail", PASSED), ("npm test | less", UNKNOWN),

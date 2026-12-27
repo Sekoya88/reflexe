@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT, GRACE_SECONDS = 8000, 5
 # The last `true` keeps bash from becoming `tr`, whose own launch line would then be the answer.
 STEPS = ["reflexe canary | tail -1", "tr '\\0' ' ' </proc/$$/cmdline; true"]
-NAMED = re.compile(r"Full output: (/[\w./-]+)")
+NAMED = re.compile(r"full output: (/[\w./-]+)")
 TOOL_NAME = re.compile(r"bash|shell|exec|terminal|command", re.I)
 TOOL_PROPERTIES = ("command", "cmd", "script", "commands")
 DEFAULTS = {"string": "lab", "boolean": False, "integer": 10, "number": 10, "array": [], "object": {}}

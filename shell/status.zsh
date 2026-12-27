@@ -36,7 +36,7 @@ function __reflexe_tell {
   (( ${+__reflexe_names[$key]} )) || __reflexe_names[$key]="$(__reflexe_check $size "${copy:+tail head grep}")"
   local -a check=("${(@f)__reflexe_names[$key]}")
   [[ -n $check[1] ]] && (( ++__reflexe_notes <= 20 )) || return 0
-  __reflexe_silent || builtin print -ru2 -- "[reflexe] hidden failure: $check[2] exited with $1, the pipe ${__reflexe_gate:-returned 0} (exit codes: $*)${copy:+$(__reflexe_named)}"
+  __reflexe_silent || builtin print -ru2 -- "[reflexe] hidden failure: $check[2] failed with exit code $1, and the pipe ${__reflexe_gate:-hid it}${copy:+$(__reflexe_named)}"
   {
     [[ -d $__reflexe_home ]] || command mkdir -p $__reflexe_home
     builtin print -r -- "$(command date -u +%FT%TZ)"$'\t'zsh$'\t'$check[1]$'\t'"$*$__reflexe_draw" >>$__reflexe_home/journal.tsv

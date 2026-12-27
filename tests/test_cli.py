@@ -191,7 +191,7 @@ def test_canary_and_report():
         assert reflexe(env, "report") == (0, "nothing caught yet\n")
         for shell in ("zsh", "bash"):
             code, text = reflexe(env, "run", "--", shell, "-c", "reflexe canary | tail -1")
-            assert code == 0 and '"reflexe canary" exited with 1, the pipe returned 0' in text, text
+            assert code == 0 and '"reflexe canary" failed with exit code 1, and the pipe hid it' in text, text
         assert reflexe(env, "report")[1].startswith("2 hidden failures from 20")
 
 
@@ -216,15 +216,15 @@ def test_demo():
         assert code == 0, text
         without, with_layer = text.split("With Reflexe")
         assert "[reflexe]" not in without and "exit code: 0" in without, text
-        assert 'hidden failure: "npm test" exited with 1, the pipe returned 0' in with_layer and "exit code: 0" in with_layer, text
-        kept = Path(re.search(r"Full output: (\S+)", text)[1])
+        assert 'hidden failure: "npm test" failed with exit code 1, and the pipe hid it' in with_layer and "exit code: 0" in with_layer, text
+        kept = Path(re.search(r"full output: (\S+)", text)[1])
         assert "1 failed" in kept.read_text() and "1 failed" not in text, "the file holds what tail cut"
         assert reflexe(env, "report") == (0, "nothing caught yet\n"), "a demo is not a catch"
         shown = text.replace(str(kept), "/tmp/reflexe-1000/4711-1.txt").replace(REFLEXE, "bin/reflexe")
         assert shown in (ROOT / "README.md").read_text(), shown
         Path(folder, "tools/bash").unlink()
         code, alone = reflexe(env, "demo")
-        file = re.compile(r"(?<=Full output: )\S+")
+        file = re.compile(r"(?<=full output: )\S+")
         assert code == 0 and file.sub("", alone) == file.sub("", text), f"zsh alone shows something else: {alone}"
         Path(folder, "tools/awk").unlink()
         code, text = reflexe(env, "demo")
@@ -240,7 +240,7 @@ def test_an_agent_that_is_a_script():
             script(tools / "agent", f'#!/usr/bin/env {shell}\nset -eu\necho starting | cat\nexec "{tools}/program" "$@"\n')
             for inner in ("zsh", "bash"):
                 code, text = reflexe(env, "run", "--", "agent", inner, "-c", "reflexe canary | tail -1")
-                assert code == 0 and text.count('"reflexe canary" exited with 1, the pipe returned 0') == 1, (shell, inner, text)
+                assert code == 0 and text.count('"reflexe canary" failed with exit code 1, and the pipe hid it') == 1, (shell, inner, text)
             # A script that the agent starts later is not the agent: it runs as if there were no layer.
             script(tools / "later", f'#!/usr/bin/env {shell}\n{shell} -c "reflexe canary | tail -1"\necho ${{ZDOTDIR-0}} ${{BASH_ENV-0}} ${{REFLEXE_PID-0}}\n')
             code, text = reflexe(env, "run", "--", "agent", "later")
@@ -254,7 +254,7 @@ def test_a_socket_as_input():
         env = machine(folder)
         for level in ({}, {"SHLVL": "0"}, {"SHLVL": "1"}, {"SHLVL": "3"}):
             code, text = reflexe({**env, **level}, "run", "--", "python3", "-c", start)
-            assert code == 0 and "exited with 1, the pipe returned 0" in text, (level, code, text)
+            assert code == 0 and "failed with exit code 1, and the pipe hid it" in text, (level, code, text)
 
 
 def session(calls):
@@ -274,7 +274,7 @@ def test_audit():
         project.mkdir(parents=True)
         lines = list(session([
             ("pytest -q | tail -3", "2 failed, 1 passed", False),
-            ("cd web && npm test 2>&1 | tail -3", '[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0', False),
+            ("cd web && npm test 2>&1 | tail -3", '[reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it', False),
             ("npx tsc --noEmit", "error TS2322", True),
             ("pytest | head -5", "1 passed", False),
             ("ls | wc -l; echo 'pytest | tail'", "3", False),

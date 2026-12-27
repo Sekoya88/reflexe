@@ -48,7 +48,7 @@
 <section class="beat"><div>
 <h2>One line tells the agent</h2>
 <p>Same output, same exit code. The agent reads one more line, with the name of the file that holds what <code>tail</code> cut.</p>
-<pre>[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt</pre>
+<pre>[reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt</pre>
 </div></section>
 <section class="beat"><div>
 <h2>That line lives in a layer</h2>
@@ -80,7 +80,7 @@ bin/reflexe demo
 <i>$ npm test | tail -2
 Time: 2.1 s
 Ran all test suites.</i>
-<span>[reflexe] hidden failure: "npm test" exited with 1, the pipe returned 0 (exit codes: 1 0). Full output: /tmp/reflexe-1000/4711-1.txt</span></pre></div></div>
+<span>[reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt</span></pre></div></div>
 <div><h2>Then load it with yours</h2>
 <p>One line, once, for these three. The others start through it.</p>
 <div class="code"><header>Claude Code<button type="button" data-copy>Copy</button></header><pre data-text="claude plugin marketplace add Sekoya88/reflexe &amp;&amp; claude plugin install reflexe@sekoya88">claude plugin marketplace add Sekoya88/reflexe &amp;&amp; claude plugin install reflexe@sekoya88</pre></div>
