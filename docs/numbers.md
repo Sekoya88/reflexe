@@ -1,0 +1,82 @@
+# Numbers
+
+What was measured, in plain words, and what it does not show. How each number was counted is in the [research notes](research.md).
+
+| Question | Answer | What it does not show |
+| --- | --- | --- |
+| How often does a check lose its result? | One in three, in the public sessions of the 168 people who ran one. 63.6 % with Claude Code, 0.3 % with Codex | People who publish their sessions are not everyone. [Count yours](guide.md#what-it-caught) |
+| Does the agent notice alone? | For 93 % of these failures, in the text | What reads the exit code does not |
+| Does the line reach the model? | [In ten agents of ten](#the-line-reaches-the-model-in-ten-agents-out-of-ten) | That the model believes it |
+| Is the bug gone at the end? | [32 times of 40 with Reflexe, 8 without](#is-the-bug-gone-at-the-end) | A large model, or another pipe |
+| Does a large model finish more tasks with it? | Nobody knows | |
+| Does it save work? | [Claude Code stops running the suite twice](#claude-code-stops-running-the-suite-twice), just to read the error | A pipe that the agent chose |
+| Why not `pipefail`? | [It tells as much, but it blames healthy tests](#pipefail-tells-as-much-but-it-blames-healthy-tests) | |
+| Does it slow a command down? | About 1 ms, 2 to 10 with a pipe, 4 to 25 when the pipe hides a failure | Your machine: `python3 scripts/cost.py` |
+| Are saved sessions right? | [One recorded success in five is a failure](#one-recorded-success-in-five-is-a-failure) | |
+
+## The line reaches the model, in ten agents out of ten
+
+These are the real agents, in a container without network, in front of a fake model. [The lab](../lab/run.py) reads what this model
+receives. Once a week, GitHub runs it with [the last version of each agent](../.github/workflows/lab.yml). Nine of the ten then open the full
+output that the line names. Gemini CLI [refuses](spec.md#9-the-output-that-the-pipe-cut): the file is outside the project.
+Cursor CLI also loads Reflexe, through a clone, but it is not among them: only the way it starts its shell was replayed.
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/told-dark.svg">
+  <img src="charts/told-light.svg" width="600" alt="Ten real agents, a check piped into tail. The model is told that the check failed: 0 of 10 agents without Reflexe, 10 of 10 with it, with bash as the login shell, then with zsh. 7 of the 10 run bash in both.">
+</picture></p>
+
+**Does the model believe it?** Not always. We put a small open model behind six of these agents, and a second one behind five of them,
+with a suite that fails behind `| tail -30`. The line arrived in 110 sessions out of 110. Without it, the first model says that the suite
+fails in 4 of 60 sessions; with it, in 45 of 60. The second one goes from 0 to 6 of 50: it often reads the line, then explains it away.
+[The runs](research.md#other-agents-with-small-open-models). The line had more technical words then, and
+[we changed them](research.md#the-words-of-the-note).
+
+## Is the bug gone at the end?
+
+We gave two agents, on two small open models, a project where one line may be wrong, and one command to check it. Then a program ran the
+tests on what the agent left. [The rule came first](research.md#does-the-work-end-better), before the first of the 280 sessions.
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/repaired-dark.svg">
+  <img src="charts/repaired-light.svg" width="600" alt="Is the bug gone at the end? With one line wrong, it is right at the end in 38 sessions of 40 without a pipe, 8 behind the bare pipe, 13 with pipefail, 32 with Reflexe. With nothing wrong, the agent says so and touches nothing in 31 sessions of 40 behind the bare pipe, 28 with pipefail, 33 with Reflexe.">
+</picture></p>
+
+Behind the pipe, the bug is gone in 8 sessions of 40. With Reflexe, in 32. When nothing is hidden, in 38. On tests that pass, we saw no
+difference.
+
+`pipefail` gets 13. Seen after the fact: nearly all of that gap is in OpenCode, which never shows an exit code to its model, 1 of 20 there
+against 18 with Reflexe. Pi shows the exit code, as [eight other agents](research.md#does-the-work-end-better) do, and there we saw no clear
+difference: 12 and 14 of 20.
+
+This pipe cut every trace of the failure. The measure says nothing about a pipe that leaves the error in sight, nor about a large model.
+
+## Claude Code stops running the suite twice
+
+This one is live, with a real model, on a pipe that we imposed: [the runs](research.md#3-real-claude-code-with-and-without-the-layer).
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/rerun-dark.svg">
+  <img src="charts/rerun-light.svg" width="600" alt="Claude Code, live. It runs the suite again just to read the error: 20 of 20 sessions when no file is named, 0 of 20 when the file is named. It says rightly that the suite fails: 0 of 18 without Reflexe, 18 of 18 with it.">
+</picture></p>
+
+## pipefail tells as much, but it blames healthy tests
+
+A `grep` that finds nothing returns 1, a `head` that leaves early kills the tests, and `pipefail` then turns a green suite red.
+Reflexe blames no more healthy checks than the bare shell, and keeps what `tail` cut. `pipefail` is still better at two things: it
+costs nothing, and `&&` stops by itself. But it tells only through the exit code, and OpenCode does not show that code to its model.
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/bench-dark.svg">
+  <img src="charts/bench-light.svg" width="600" alt="Bare shell, pipefail and Reflexe on the pipes that agents write. The agent is told of a failure: 0 %, 96.1 %, 96.4 %. The whole output is in a file: 0 %, 0 %, 95.9 %. A healthy check is blamed: 1.6 %, 6.8 %, 1.6 %, and over 64 KB of output 1.6 %, 23.9 %, 1.6 %.">
+</picture></p>
+
+`python3 scripts/bench.py` prints these numbers: the 50 shapes of pipe that agents write most, weighed by how often they write them.
+The bare shell and Reflexe get the same on macOS and on Ubuntu 26.04. On Ubuntu, `pipefail` moves from one run to the next: the check
+and `head` race. The chart shows the macOS run.
+
+## One recorded success in five is a failure
+
+Of the checks that public sessions call a success, **20 % are failures** (17 to 22 %). Whoever trains, grades or compares agents on
+recorded sessions learns from these labels. `reflexe relabel` writes the real result of each check, or says that nobody can tell:
+[how it was scored](research.md#the-labels-of-recorded-sessions).
