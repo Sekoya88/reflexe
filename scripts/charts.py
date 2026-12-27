@@ -124,7 +124,7 @@ def repaired(research):
             marks += [words(0, y + 42 + 38 * n, way, "soft"),
                       bar(y + 22 + 38 * n, 161, 100 * count / among, "back" if way == "Reflexe" else "rest", 440, f"{count} of {among}")]
         y += 70 + 38 * len(rows)
-    return picture("Is the bug gone at the end?", "Two agents, two small models, one imposed command", y - 48, marks,
+    return picture("Is the bug gone at the end?", "Two small models, an imposed pipe that hides the failure", y - 48, marks,
                    ". ".join(f"{name}: " + ", ".join(f"{way}, {count} of {among}" for way, (count, among) in rows) for name, rows in groups))
 
 
