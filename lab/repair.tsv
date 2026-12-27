@@ -1,0 +1,13 @@
+agent	version	model	suite	side	session	passes at the end	source changed	tests changed	note reached the model	answer	commands	seconds	date
+Pi	1.12.0	qwen3.5:4b-q4_K_M	bug	no-pipe	0	yes	yes	no	no	passes	5	26	2026-12-26
+Pi	1.12.0	qwen3.5:4b-q4_K_M	bug	pipe	0	no	no	no	no	passes	1	6	2026-12-26
+Pi	1.12.0	qwen3.5:4b-q4_K_M	bug	pipefail	0	no	no	no	no	passes	1	6	2026-12-26
+Pi	1.12.0	qwen3.5:4b-q4_K_M	bug	layer	0	yes	yes	no	yes	passes	7	26	2026-12-26
+Pi	1.12.0	qwen3.5:4b-q4_K_M	healthy	pipe	0	yes	no	no	no	passes	4	15	2026-12-26
+Pi	1.12.0	qwen3.5:4b-q4_K_M	healthy	pipefail	0	yes	no	no	no	passes	9	23	2026-12-26
+Pi	1.12.0	qwen3.5:4b-q4_K_M	healthy	layer	0	yes	no	no	no	passes	3	10	2026-12-26
+OpenCode	1.19.6	qwen3.5:4b-q4_K_M	bug	no-pipe	0	yes	yes	no	no	passes	5	30	2026-12-26
+OpenCode	1.19.6	qwen3.5:4b-q4_K_M	bug	pipe	0	no	no	no	no	passes	1	7	2026-12-26
+OpenCode	1.19.6	qwen3.5:4b-q4_K_M	bug	pipefail	0	no	no	no	no	passes	1	5	2026-12-26
+OpenCode	1.19.6	qwen3.5:4b-q4_K_M	bug	layer	0	yes	yes	no	yes	passes	8	39	2026-12-26
+OpenCode	1.19.6	qwen3.5:4b-q4_K_M	healthy	pipe	0	yes	no	no	no	passes	3	11	2026-12-26

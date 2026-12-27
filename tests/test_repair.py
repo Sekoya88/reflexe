@@ -87,11 +87,11 @@ def test_table():
 
 def test_jobs():
     """The sides follow each other, another one goes first each time, and a run starts again where the last one stopped."""
-    both = repair.jobs([], "small", ["pi"], 2)
+    both = repair.jobs([], "small", ["pi"], range(2))
     sides = [("bug", "no-pipe"), ("bug", "pipe"), ("bug", "pipefail"), ("bug", "layer"), ("healthy", "pipe"), ("healthy", "pipefail"), ("healthy", "layer")]
     assert both == [("pi", *side, 0) for side in sides] + [("pi", *side, 1) for side in sides[1:] + sides[:1]], both
     done = [line(suite, side, session, "yes") for _, suite, side, session in both[:13]] + [line("bug", "no-pipe", 1, "yes", name="other")]
-    assert repair.jobs(done, "small", ["pi"], 2) == both[13:]
+    assert repair.jobs(done, "small", ["pi"], range(2)) == both[13:]
 
 
 def test_results():
