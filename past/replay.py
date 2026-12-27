@@ -158,7 +158,9 @@ def execute(words, box, repo, sink):
     mark = "replay." + uuid.uuid4().hex
     environment = {"PATH": mac_path() if MAC else os.environ["PATH"], "LANG": os.environ.get("LANG", "C.UTF-8"),
                    "TERM": "dumb", "HOME": str(box / "home") if MAC else os.path.expanduser("~"),
-                   "TMPDIR": str(box / "tmp") if MAC else "/tmp"}
+                   "TMPDIR": str(box / "tmp") if MAC else "/tmp",
+                   # Behind a commit, git tidies up on its own, partly in the background: no effect of the command.
+                   "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "maintenance.auto", "GIT_CONFIG_VALUE_0": "false"}
     line = ["/usr/bin/sandbox-exec", "-p", mac_profile(box, mark)] if MAC else linux_command(box, repo)
     process = subprocess.Popen([*line, *words], cwd=box / "repo" if MAC else "/", env=environment, stdin=subprocess.DEVNULL,
                                stdout=sink, stderr=subprocess.STDOUT, start_new_session=True, preexec_fn=limits())

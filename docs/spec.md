@@ -202,7 +202,8 @@ outside a sandbox: no network, no file outside the copy, 30 seconds, 100 process
 not pass its own test, it refuses. It refuses root too: nothing would limit its processes.
 
 1. Copy the repository, at the commit of then when it is given.
-2. Run four times, each in a new copy: before, after, after, before.
+2. Run four times, each in a new copy: before, after, after, before. The automatic maintenance of git is off: what it
+   tidies up behind a commit is not what the command did.
 3. Both "before" runs must show the recorded exit code, and the recorded output or the same symptom.
 4. An output that the sandbox could cause itself (`permission denied`, `could not resolve host`...) proves nothing.
 5. What moves between two runs of the same command (a clock, an order, a duration) is learned as noise.
