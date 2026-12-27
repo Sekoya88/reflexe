@@ -1,5 +1,5 @@
 name: repair
-# The sessions of lab/repair.py without a graphics card and without an account: two small open models, on the processors of GitHub.
+# The sessions of lab/repair.py without a graphics card and without an account at a model provider: two small open models, on the processors of GitHub.
 # A push on a branch that starts with `measure/` plays the ones that lab/repair.tsv does not hold. In a fork, a click is enough.
 on:
   workflow_dispatch:
@@ -68,9 +68,12 @@ jobs:
         with:
           pattern: sessions-*
           path: ${{ runner.temp }}/sessions
-      - run: |
+      - env:
+          SESSIONS: ${{ needs.sessions.result }}
+        run: |
           find "$RUNNER_TEMP/sessions" -name repair.tsv -exec cat {} + | sort -u >"$RUNNER_TEMP/all"
           { grep '^agent' "$RUNNER_TEMP/all"; grep -v '^agent' "$RUNNER_TEMP/all"; } >lab/repair.tsv
+          [ "$SESSIONS" = success ] || printf '%s\n\n' "**Not complete: a job did not end well. Start it again before you read this.**" >>"$GITHUB_STEP_SUMMARY"
           python3 lab/repair.py --table >>"$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -179,7 +179,7 @@ def table(rows):
 def main(port, name, texts, minutes, sessions, *programs):
     deadline, texts = time.monotonic() + 60 * float(minutes), Path(texts).resolve()
     with live.ready(port, name, texts) as (image, network):
-        for program, suite, side, session in jobs(live.read_rows(RESULTS, COLUMNS), name, programs, range(*map(int, sessions.split(":")))):
+        for program, suite, side, session in jobs(live.read_rows(RESULTS, COLUMNS), name, programs, range(*map(int, sessions.split(":", 1)))):
             if time.monotonic() > deadline:
                 sys.exit("the time is over: the same command goes on from here")
             started, ask = time.monotonic(), shlex.quote(QUESTION.format(command(suite, side)))
