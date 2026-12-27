@@ -172,7 +172,7 @@ A trap is something of your machine that breaks a normal command, again and agai
 bin/reflexe fix python
 ```
 
-Type this one yourself, in a terminal and in a [clone](../README.md#try-it), also when your agent has the one-line install: a patch runs before
+Type this one yourself, in a terminal and in a [clone](../README.md#see-it-first), also when your agent has the one-line install: a patch runs before
 each command of your agents, so a person turns it on. `fix` proves that the patch works here, then says which file to remove to undo it.
 
 **Find the others.** `reflexe night` looks for the failures that come back in your past sessions, asks your Claude Code for a patch, and runs
