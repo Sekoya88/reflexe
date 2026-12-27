@@ -84,8 +84,10 @@ def test_line():
 
 def test_site():
     """GitHub Pages builds the site from docs/. What stops its build, or leaves a page without a link, is seen here first."""
-    pages = {path.relative_to(DOCS).as_posix(): path.read_text(encoding="utf-8") for path in DOCS.glob("*.md")}
-    shelf = re.findall(r"^  - \{path: ([^,]+),", (DOCS / "_config.yml").read_text(encoding="utf-8"), re.M)
+    config = (DOCS / "_config.yml").read_text(encoding="utf-8")
+    assert "\nexclude: [rfd]\n" in config, "the site serves the decision records"
+    pages = {path.relative_to(DOCS).as_posix(): path.read_text(encoding="utf-8") for path in DOCS.rglob("*.md") if path.parent.name != "rfd"}
+    shelf = re.findall(r"^  - \{path: ([^,]+),", config, re.M)
     assert sorted(shelf) == sorted(pages), f"docs/_config.yml: the shelf holds {shelf}"
     for name, text in pages.items():
         assert "rfd/" not in text, f"docs/{name}: the site does not serve the decision records"

@@ -48,7 +48,8 @@ function names(i,cam,Z){
 
 /* ---- the scenes, as a stack of plates: where you are, and a way to jump */
 const rail=document.createElement('div');rail.className='rail plates';rail.setAttribute('role','navigation');rail.setAttribute('aria-label','Scenes');
-rail.innerHTML=beats.map(b=>`<a href="#${b.id}"><svg aria-hidden="true"><use href="#plate"/></svg><span>${b.dataset.name}</span></a>`).join('');stage.after(rail);
+rail.innerHTML='<a><svg aria-hidden="true"><use href="#plate"/></svg><span></span></a>'.repeat(beats.length);stage.after(rail);
+beats.forEach((b,k)=>{const a=rail.children[k];a.href='#'+b.id;a.lastChild.textContent=b.dataset.name});
 let scene=-1;const here=n=>{if(n===scene)return;const[off,on]=[rail.children[scene],rail.children[scene=n]];
  off?.classList.remove('here');off?.removeAttribute('aria-current');on.classList.add('here');on.setAttribute('aria-current','true')};
 
