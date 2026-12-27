@@ -4,15 +4,26 @@ What was measured, in plain words, and what it does not show. How each number wa
 
 | Question | Answer | What it does not show |
 | --- | --- | --- |
-| How often does a check lose its result? | One in three, in the public sessions of the 168 people who ran one. 63.6 % with Claude Code, 0.3 % with Codex | People who publish their sessions are not everyone. [Count yours](guide.md#what-it-caught) |
-| Does the agent notice alone? | For 93 % of these failures, in the text | What reads the exit code does not |
+| How often does a check lose its result? | [One in three](#one-check-in-three-loses-its-result), in the public sessions of the 168 people who ran one | People who publish their sessions are not everyone. [Count yours](guide.md#what-it-caught) |
+| Does the agent notice alone? | For 126 of the 136 failures that we read (93 %), in the text | What reads the exit code does not |
 | Does the line reach the model? | [In ten agents of ten](#the-line-reaches-the-model-in-ten-agents-out-of-ten) | That the model believes it |
 | Is the bug gone at the end? | [32 times of 40 with Reflexe, 8 without](#is-the-bug-gone-at-the-end) | A large model, or another pipe |
 | Does a large model finish more tasks with it? | Nobody knows | |
 | Does it save work? | [Claude Code stops running the suite twice](#claude-code-stops-running-the-suite-twice), just to read the error | A pipe that the agent chose |
 | Why not `pipefail`? | [It tells as much, but it blames healthy tests](#pipefail-tells-as-much-but-it-blames-healthy-tests) | |
-| Does it slow a command down? | About 1 ms, 2 to 10 with a pipe, 4 to 25 when the pipe hides a failure | Your machine: `python3 scripts/cost.py` |
+| Does it slow a command down? | About 1 ms, 2 to 10 with a pipe, 4 to 19 when the pipe hides a failure, up to 25 when its output is kept | Your machine: `python3 scripts/cost.py` |
 | Are saved sessions right? | [One recorded success in five is a failure](#one-recorded-success-in-five-is-a-failure) | |
+
+## One check in three loses its result
+
+It depends a lot on the agent.
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/lost-dark.svg">
+  <img src="charts/lost-light.svg" width="600" alt="Checks that lose their exit code: Claude Code 63.6 %, Pi 37.7 %, OpenCode 22.0 %, Gemini CLI 2.4 %, Codex 0.3 %.">
+</picture></p>
+
+[How it was counted](research.md#1-checks-lose-their-exit-code).
 
 ## The line reaches the model, in ten agents out of ten
 
