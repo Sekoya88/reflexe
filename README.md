@@ -134,7 +134,7 @@ pi install git:github.com/Sekoya88/reflexe
 opencode plugin reflexe@Sekoya88/reflexe --global
 ```
 
-The next start of OpenCode takes up to two minutes, once: with a first plugin, whichever it is, OpenCode installs a package of its own.
+The next start of OpenCode takes about two minutes, once: with a first plugin, whichever it is, OpenCode installs a package of its own.
 
 **Codex, Cursor CLI, Gemini CLI, Qwen Code, Kimi Code, Goose or Cline**: keep the clone, and start your agent through it, each
 time. For example, `bin/reflexe run -- goose` instead of `goose`. An alias in your `~/.zshrc` or `~/.bashrc` saves the typing:
