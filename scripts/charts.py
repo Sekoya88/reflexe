@@ -113,7 +113,9 @@ def repaired(research):
     ours, other = {}, {}
     for suite, side, *counts in find(r"^(bug|healthy), the layer against (\w+): (\d+) of (\d+) against (\d+) of (\d+), p", research):
         ours[suite], other[suite, side] = (int(counts[0]), int(counts[1])), (int(counts[2]), int(counts[3]))
-    unhidden = tuple(map(sum, zip(*(pair for pair in free if 3 * pair[0] >= pair[1]))))
+    able = [pair for pair in free if 3 * pair[0] >= pair[1]]
+    assert able, "no pair repairs a third of the bugs without a pipe, so nothing here can be compared"
+    unhidden = tuple(map(sum, zip(*able)))
     groups = [(name, [*first, ("Bare pipe", other[suite, "pipe"]), ("pipefail", other[suite, "pipefail"]), ("Reflexe", ours[suite])])
               for name, suite, first in (("One line is wrong: it is right at the end", "bug", [("No pipe", unhidden)]),
                                          ("Nothing is wrong: it says so and touches nothing", "healthy", []))]
