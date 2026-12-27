@@ -1,7 +1,10 @@
 # Keeps what a reader throws away. `. keep.sh tail grep`, in bash or zsh, makes a function of each word: check.awk chose them,
 # they read the output of a check and do nothing else. The real program still answers: same input, same output, same code.
 # Where the copy of this shell waits for its name.
-__reflexe_kept=${TMPDIR:-/tmp} __reflexe_kept=${__reflexe_kept%/}/reflexe-$UID/$$
+__reflexe_kept=${TMPDIR:-/tmp} __reflexe_kept=${__reflexe_kept%/}
+# OpenCode opens this folder without a question, and no other outside the project. Without a person to ask, it ends the session.
+[ -z "${OPENCODE-}" ] || [ ! -O "$__reflexe_kept/opencode" ] || [ -L "$__reflexe_kept/opencode" ] || __reflexe_kept=$__reflexe_kept/opencode
+__reflexe_kept=$__reflexe_kept/reflexe-$UID/$$
 
 # perl -e "$__reflexe_copy" <copy> [reader arguments]. The copy gets its name once all was read: no reader stopped the check,
 # so its code can be trusted. An empty copy: the reader showed it all. Without a reader, the input goes on to the next program.

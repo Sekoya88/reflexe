@@ -1,6 +1,7 @@
 """python3 model.py <seconds> <command...>: runs an agent against a fake model on port 8000, prints what the agent sent back.
 
-The model asks for each command of STEPS, one at a time, then says it is done. One JSON line per tool result, on stdout.
+The model asks for each command of STEPS, one at a time, then opens the file that the note names, then says it is done. One JSON line per
+tool result, on stdout.
 """
 import json
 import os
@@ -15,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT, GRACE_SECONDS = 8000, 5
 # The last `true` keeps bash from becoming `tr`, whose own launch line would then be the answer.
 STEPS = ["reflexe canary | tail -1", "tr '\\0' ' ' </proc/$$/cmdline; true"]
+NAMED = re.compile(r"Full output: (/[\w./-]+)")
 TOOL_NAME = re.compile(r"bash|shell|exec|terminal|command", re.I)
 TOOL_PROPERTIES = ("command", "cmd", "script", "commands")
 DEFAULTS = {"string": "lab", "boolean": False, "integer": 10, "number": 10, "array": [], "object": {}}
@@ -52,6 +54,12 @@ def read_results(protocol, body):
     parts = [part for content in body["contents"] for part in content.get("parts", [])]
     answers = [part["functionResponse"]["response"] for part in parts if "functionResponse" in part]
     return [(text_of(answer.get("output", answer.get("error", answer))), "error" in answer) for answer in answers]
+
+
+def steps(results):
+    """The commands of a session. The layer names a file in the first result: a model that follows it opens it."""
+    named = NAMED.search(results[0][0]) if results else None
+    return STEPS + ([f"cat {named[1]}"] if named else [])
 
 
 def shell_call(tools, command):
@@ -139,10 +147,10 @@ class Model(BaseHTTPRequestHandler):
         if protocol is None:  # Token counts, telemetry.
             return self.send(b'{"input_tokens": 1, "totalTokens": 1}')
         results = read_results(protocol, body)
-        step = len(results)
+        step, commands = len(results), steps(results)
         if results:
-            self.server.record(protocol, step, *results[-1])
-        call = shell_call(read_tools(protocol, body), STEPS[step]) if step < len(STEPS) else None
+            self.server.record(protocol, step, commands, *results[-1])
+        call = shell_call(read_tools(protocol, body), commands[step]) if step < len(commands) else None
         whole, events = answer(protocol, body, step, call)
         if not (body.get("stream") or "stream" in path):
             return self.send(json.dumps(whole).encode())
@@ -158,14 +166,14 @@ class Server(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Model)
         self.out, self.seen, self.lock, self.finished = out, set(), threading.Lock(), threading.Event()
 
-    def record(self, protocol, step, text, error):
+    def record(self, protocol, step, commands, text, error):
         with self.lock:  # A client repeats the whole conversation in each request.
-            if step in self.seen or step > len(STEPS):
+            if step in self.seen or step > len(commands):
                 return
             self.seen.add(step)
-            line = {"protocol": protocol, "step": step, "command": STEPS[step - 1], "text": text, "error": error}
+            line = {"protocol": protocol, "step": step, "command": commands[step - 1], "text": text, "error": error}
             print(json.dumps(line, ensure_ascii=False), file=self.out, flush=True)
-            if step == len(STEPS):
+            if step == len(commands):
                 self.finished.set()
 
 

@@ -19,7 +19,7 @@ from shlex import quote
 
 LAB = Path(__file__).resolve().parent
 RESULTS = LAB / "results.tsv"
-COLUMNS = ("agent", "version", "shell", "door", "received without the layer", "received with the layer", "launch line", "date")
+COLUMNS = ("agent", "version", "shell", "door", "received without the layer", "received with the layer", "launch line", "the full output, opened", "date")
 AGENT_SECONDS_MAX, CONTAINER_SECONDS_MAX, AT_ONCE_MAX = 90, 120, 3
 URL = "http://127.0.0.1:8000"
 RUN = "/reflexe/bin/reflexe run -- "
@@ -121,7 +121,7 @@ def rows_of(job):
         _, layered, said_layered = run(image, program, shell, *door)
         rows.append([AGENTS[program][0], version, shell, " && ".join(filter(None, [door[0], door[1] + AGENTS[program][2]])),
                      received(bare, said_bare), received(layered, said_layered),
-                     received(bare, said_bare, step=2).replace(f"/home/{shell}", "~"), str(date.today())])
+                     received(bare, said_bare, step=2).replace(f"/home/{shell}", "~"), received(layered, said_layered, step=3), str(date.today())])
     return rows
 
 
@@ -142,6 +142,10 @@ def launch(line):
     return found.group() if found else text
 
 
+def opens(line):
+    return "canary: 1 failed" in line[7]
+
+
 def verdict(reference, line):
     _, version, _, _, bare, layered, *_ = line
     if bare.startswith("nothing: "):
@@ -152,6 +156,8 @@ def verdict(reference, line):
         return f"BAD: the note is lost, the model received {layered}"
     if layered.count("[reflexe] hidden failure") > 1:
         return f"BAD: {layered.count('[reflexe] hidden failure')} notes for one failure"
+    if reference and opens(reference) and not opens(line):
+        return f"BAD: the agent does not open the full output any more, it received {line[7]}"
     if reference and MOVES.sub("*", launch(reference)) != MOVES.sub("*", launch(line)):
         return f"warning: the launch line changed: {launch(line)}"
     return "ok"
