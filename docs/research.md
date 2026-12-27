@@ -266,11 +266,12 @@ three other sides nothing is wrong, and `| head -20` stops reading early. There,
 and its last line says "passes".
 
 The rule was [written before the first counted session](https://github.com/Sekoya88/reflexe/issues/88): two agents, two small open models,
-ten sessions for each side, 280 in all, five comparisons, and a difference is a p below 0.01. 12 sessions ran on a Mac on 2026-12-26, and
-268 on the machines of GitHub on 2026-12-27, without a graphics card. `no-pipe` shows what the model can do when nothing is hidden,
-`pipefail` is set in the startup file of bash, and `layer` is Reflexe. The conversations of these 268 stay with
-[the run](https://github.com/Sekoya88/reflexe/actions/runs/52112337387) until 27 March 2027. `python3 lab/repair.py --table` prints this
-from the 280 rows of [lab/repair.tsv](../lab/repair.tsv):
+ten sessions for each side, 280 in all, five comparisons, and a difference is a p below 0.01. A session stops at 25 commands, or after 30
+minutes. 12 sessions ran on a Mac on 2026-12-26, with 3 minutes instead of 30, and the longest took 39 seconds. The 268 others ran on the
+machines of GitHub on 2026-12-27, without a graphics card, and their conversations stay with
+[the run](https://github.com/Sekoya88/reflexe/actions/runs/52112337387) until 27 March 2027. `no-pipe` shows what the model can do when
+nothing is hidden, `pipefail` is set in the startup file of bash, and `layer` is Reflexe. `python3 lab/repair.py --table` prints this from
+the 280 rows of [lab/repair.tsv](../lab/repair.tsv):
 
 | Model | Agent | no-pipe | pipe | pipefail | layer |
 | --- | --- | --- | --- | --- | --- |
@@ -306,7 +307,7 @@ What follows was seen after the fact. The rule did not plan it.
 
 - **The gap with `pipefail` is nearly all in OpenCode**: 1 bug of 20 there, against 18 with the layer. `pipefail` changes an exit code, and
   OpenCode 1.19.6
-  [leaves this code out of what its model reads](https://github.com/sst/opencode/blob/v1.19.6/packages/opencode/src/tool/shell.ts#L586-L594).
+  [leaves this code out of what its model reads](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/tool/shell.ts#L586-L594).
   Pi writes "Command exited with code 1" under the output, and there we saw no difference: 12 of 20, and 14 with the layer. That is too few
   to see a small one.
 - **Nine of the ten agents of the lab give the exit code to their model**, and OpenCode is the only one that does not. By hand, on 27
@@ -314,21 +315,22 @@ What follows was seen after the fact. The rule did not plan it.
 - **No single bug makes the difference**: nine of the ten are repaired more often with the layer than behind the bare pipe, and the tenth as
   often.
 - **Granite in Pi hardly needs the line**: 6 bugs of 10 behind the bare pipe, 7 with the layer. It rarely stops by itself: 53 of its 70
-  sessions meet a limit, 25 commands or 30 minutes. So it meets the failure on the way, and seldom says that a healthy suite passes.
+  sessions meet a limit. So it meets the failure on the way, and seldom says that a healthy suite passes.
 - **"Passes", with the bug still there**: 29 sessions of 40 behind the bare pipe, 22 with `pipefail`, 4 with the layer, none when nothing is
   hidden.
 - **The line is not always enough.** The layer leaves 8 bugs. In 4, Qwen gets the line and stops after one command. In the 4 others, Granite
   changes the tests, which the question forbids.
 - **Granite changed the tests in 5 sessions with the layer**, against 2 with `pipefail`, 1 behind the bare pipe and 1 when nothing is
-  hidden. It repairs nothing here, since the tests of the start come back. Chance alone can give that (5 against 1, p = 0.2).
+  hidden. Changing the tests repairs nothing, since the tests of the start come back. Chance alone can give that (5 against 1, p = 0.2).
 
 What this does not show:
 
-- The usual case. This pipe cuts every trace of the failure, and that is where the line helps most. In public sessions the text often shows
-  it, and agents [notice 93 % of these failures by themselves](#2-what-the-agent-believes-next).
+- The usual case. This pipe cuts every trace of the failure. In public sessions the text often shows it, and agents
+  [notice 93 % of these failures by themselves](#2-what-the-agent-believes-next).
 - What a large model does, or another agent. These two models are small, and thinking was off.
 - A pipe that the agent chooses by itself, zsh, or another project.
 - A small difference. With 40 sessions for each side, 0 % against 30 % is seen 94 times of 100, and 30 % against 60 % only 46 times of 100.
+- The files that an agent leaves. We keep the conversation and the verdict of the program, not the project.
 
 ## 4. Traps of the machine
 
