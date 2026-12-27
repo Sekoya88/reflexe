@@ -26,5 +26,5 @@ an invented command that shows the problem. No real session, path or key, even i
 
 ## What gets fixed
 
-The last commit of `main`: there is no release yet. One person keeps this project and promises no delay. The fix and its notice
-come out together, with your name if you want it.
+The last commit of `main`: an install comes from there, and a tag never moves. One person keeps this project and promises no delay.
+The fix and its notice come out together, with your name if you want it.
