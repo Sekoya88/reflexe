@@ -40,7 +40,7 @@ def test_links():
 def test_map():
     """A file that the map forgets is a file that nobody finds."""
     known = {target for _, target, _ in links(MAP)}
-    for path in [*DOCS.glob("*.md"), *(ROOT / name for name in ("README.md", "CONTRIBUTING.md", "AGENTS.md", "SECURITY.md"))]:
+    for path in [*(path for path in DOCS.rglob("*.md") if path.parent.name != "rfd"), *(ROOT / name for name in ("README.md", "CONTRIBUTING.md", "AGENTS.md", "SECURITY.md"))]:
         assert path == MAP or path in known, f"docs/README.md does not name {path.relative_to(ROOT)}"
     assert MAP in {target for _, target, _ in links(ROOT / "README.md")}, "the README does not lead to the map"
 

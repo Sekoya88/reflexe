@@ -101,12 +101,16 @@ def test_counts_of_the_film():
     with (ROOT / "lab/repair.tsv").open(encoding="utf-8") as file:
         gone = [row["side"] for row in csv.DictReader(file, delimiter="\t") if row["suite"] == "bug" and row["passes at the end"] == "yes"]
     assert shown == [list(totals().values())[1:], [gone.count(side) for side in ("no-pipe", "pipe", "pipefail", "layer")]], shown
+    towers = re.findall(r"<td>\d+</td><td>(.*?)</td>", page)[-4:]
+    assert "nothing" in towers[0] and "pipefail" in towers[2] and "Reflexe" in towers[3], towers
 
 
 def test_scenes():
     """The stack on the left is built from these: a scene without an address or a name leaves a plate that leads nowhere."""
     scenes = re.findall(r'<section class="beat[^>]*>', (DOCS / "index.html").read_text(encoding="utf-8"))
-    assert scenes and all(re.search(r' id="\w+" data-name="[^"]+"', scene) for scene in scenes), scenes
+    names = [re.search(r' id="(\w+)" data-name="[^"]+"', scene) for scene in scenes]
+    assert scenes and all(names), scenes
+    assert len({name[1] for name in names}) == len(scenes), "two scenes have the same address"
 
 
 def test_checks():

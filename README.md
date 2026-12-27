@@ -51,7 +51,7 @@ Now it knows that the tests failed, and which file to open to see why. The rest 
 
 ## Install it
 
-It needs bash or zsh, on macOS or Linux. No account, no dependency. Find your agent, and type what follows it.
+It needs bash or zsh, on macOS or Linux. No account, no other package. Find your agent, and type what follows it.
 
 ### Claude Code
 
