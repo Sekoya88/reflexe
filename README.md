@@ -192,20 +192,24 @@ Not by default: it tells, it does not decide. An empty file `~/.reflexe/gate` ch
 check, and `&&` stops. It does so only where a healthy check cannot turn red: two pipes in three, in the public sessions.
 
 **Why not `set -o pipefail`?**<br>
-When you write the command yourself, use it: it is free. But agents write `| grep error | head`, and there `pipefail` blames tests
-that passed. [The two, side by side](#pipefail-tells-as-much-but-it-blames-healthy-tests).
+When you write the command yourself, use it: it is free. It tells only through the exit code, and OpenCode does not show that code to its
+model. With small models, [the bug was gone](#is-the-bug-gone-at-the-end) in 13 sessions of 40 with it and in 32 with Reflexe, a gap that is
+nearly all in OpenCode. In Pi, and on healthy tests, we saw no clear difference. But agents write `| grep error | head`, and there
+`pipefail` blames tests that passed. [The two, side by side](#pipefail-tells-as-much-but-it-blames-healthy-tests).
 
 **I use RTK. Do they get along?**<br>
 Yes. RTK turns `npx tsc` into `rtk tsc` and keeps its exit code, and Reflexe reads the new name: [what we tried](docs/research.md#with-rtk).
 
 **Will my agent write better code?**<br>
-[Nothing we measured shows it](docs/research.md#5-what-we-got-wrong). Agents notice 93 % of these failures by themselves, in the text.
-Reflexe helps elsewhere: what reads the exit code, the output that `tail` cut, and the saved sessions.
+With a small model, behind a pipe that hides the failure, [the bug was gone](#is-the-bug-gone-at-the-end) in 32 of 40 sessions with Reflexe,
+in 8 without. With a large one, [nothing we measured shows it](docs/research.md#5-what-we-got-wrong): agents
+[notice 93 % of these failures](docs/research.md#2-what-the-agent-believes-next) by themselves, in the text. There, Reflexe helps elsewhere:
+what reads the exit code, the output that `tail` cut, and the saved sessions.
 
 **Can I trust it?**<br>
-It is young. There is no release yet, and no person from outside has reviewed it, nor a model of another family. Only Claude Code was
-seen with a large model. Six other agents were, with small ones. `reflexe night` has only read invented sessions. GitHub tests each
-change on macOS and on Ubuntu, we try the other versions of bash by hand, and we write down
+It is young. There is no release yet, and no person from outside has reviewed the whole of it, nor a model of another family. Only
+Claude Code was seen with a large model. Six other agents were, with small ones. `reflexe night` has only read invented sessions.
+GitHub tests each change on macOS and on Ubuntu, we try the other versions of bash by hand, and we write down
 [what we got wrong](docs/research.md#5-what-we-got-wrong).
 
 ## What else it can do
@@ -249,11 +253,30 @@ This one is live, with a real model, on a pipe that we imposed: [the runs](docs/
   <img src="assets/rerun-light.svg" width="600" alt="Claude Code, live. It runs the suite again just to read the error: 20 of 20 sessions when no file is named, 0 of 20 when the file is named. It says rightly that the suite fails: 0 of 18 without Reflexe, 18 of 18 with it.">
 </picture></p>
 
+### Is the bug gone at the end?
+
+We gave two agents, on two small open models, a project where one line may be wrong, and one command to check it. Then a program ran the
+tests on what the agent left. [The rule came first](docs/research.md#does-the-work-end-better), before the first of the 280 sessions.
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/repaired-dark.svg">
+  <img src="assets/repaired-light.svg" width="600" alt="Is the bug gone at the end? With one line wrong, it is right at the end in 38 sessions of 40 without a pipe, 8 behind the bare pipe, 13 with pipefail, 32 with Reflexe. With nothing wrong, the agent says so and touches nothing in 31 sessions of 40 behind the bare pipe, 28 with pipefail, 33 with Reflexe.">
+</picture></p>
+
+Behind the pipe, the bug is gone in 8 sessions of 40. With Reflexe, in 32. When nothing is hidden, in 38. On tests that pass, we saw no
+difference.
+
+`pipefail` gets 13. Seen after the fact: nearly all of that gap is in OpenCode, which never shows an exit code to its model, 1 of 20 there
+against 18 with Reflexe. Pi shows it, as [eight other agents](docs/research.md#does-the-work-end-better) do, and there we saw no clear
+difference: 12 and 14 of 20.
+
+This pipe cut every trace of the failure. The measure says nothing about a pipe that leaves the error in sight, nor about a large model.
+
 ### pipefail tells as much, but it blames healthy tests
 
 A `grep` that finds nothing returns 1, a `head` that leaves early kills the tests, and `pipefail` then turns a green suite red.
 Reflexe blames no more healthy checks than the bare shell, and keeps what `tail` cut. `pipefail` is still better at two things: it
-costs nothing, and `&&` stops by itself.
+costs nothing, and `&&` stops by itself. But it tells only through the exit code, and OpenCode does not show that code to its model.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/bench-dark.svg">
