@@ -1,5 +1,6 @@
-/* The film: one world, nine poses, and everything in between. A pose is plain numbers, so any two of them can be mixed. */
-function Film(canvas,people){
+/* The film: one world, ten poses, and everything in between. A pose is plain numbers, so any two of them can be mixed.
+   people: the checks of each one. fixed: for each side of the last scene, the sessions where the bug is gone. */
+function Film(canvas,people,fixed){
 const R=Renderer(canvas);if(!R)return null;
 const N=10,W=2.4,H=.617,PITCH=2.82,FLAT=Math.PI/2,TILT=Math.asin(.42),AT=[6.9,3.1],BASE=1.5,OPEN=[3,2,1,0].map(k=>BASE+k*PITCH);
 const mix=(a,b,k)=>typeof a==='number'?a+(b-a)*k:a.map((x,i)=>mix(x,b[i],k));
@@ -27,7 +28,7 @@ let theme,palette,ink;
 function setTheme(name){theme=THEMES[name];palette=new Float32Array(180);ink=theme.ink.map(hex);
  theme.m.forEach((t,i)=>[0,1,2].forEach(k=>palette.set(hex(t[k]??t[0]),i*9+k*3)))}
 
-/* ---- cubes: one per check, five places to be. A tower is a count: the place of a cube in it is drawn at random */
+/* ---- cubes: one per check, six places to be. A tower is a count: the place of a cube in it is drawn at random */
 const CELL=.2,FOOT=4,SIDE=13,TOWER=(FOOT+1.2)*CELL,total=people.reduce((n,p)=>n+p.checks.length,0);
 let r0=7;const rand=()=>(r0=(r0*16807)%2147483647)/2147483647;
 const shuffled=a=>{a=a.slice();for(let i=a.length;i>1;){const j=Math.floor(rand()*i--);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -35,7 +36,7 @@ const cells=[],slots=[];
 for(let i=0;i<SIDE;i++)for(let j=0;j<SIDE;j++)cells.push([i,j]);
 for(let i=0;i<FOOT;i++)for(let j=0;j<FOOT;j++)slots.push([i,j]);
 cells.sort((a,b)=>a[0]+a[1]-b[0]-b[1]||Math.abs(a[0]-a[1])-Math.abs(b[0]-b[1]));
-const L=n=>new Float32Array(total*n),lay={home:L(4),city:L(4),piles:L(4),line:L(4),tiles:L(4)},seed=L(4),lost=[[],[],[],[],[],[]],towers=[];
+const L=n=>new Float32Array(total*n),lay={home:L(4),city:L(4),piles:L(4),line:L(4),tiles:L(4),fixed:L(4)},seed=L(4),lost=[[],[],[],[],[],[]],kept=[],towers=[];
 const set=(a,i,x,y,z,s)=>{a[i*4]=x;a[i*4+1]=y;a[i*4+2]=z;a[i*4+3]=s};
 const inL=()=>{for(;;){const x=rand()*N,y=rand()*N;if(y<W||x>N-W)return[x,y]}};
 const HIGH=Math.ceil(people[0].checks.length/slots.length);
@@ -45,9 +46,9 @@ const HIGH=Math.ceil(people[0].checks.length/slots.length);
  shuffled(checks).forEach((why,k)=>{const f=Math.floor(k/slots.length),[a,b]=slots[k%slots.length],x=ox+(a+.5)*CELL,y=oy+(b+.5)*CELL,z=(f+.5)*CELL;
   const sunk=z-floors*CELL-.3,[hx,hy]=inL(),delay=clamp(f/HIGH*.8+rand()*.2);
   set(lay.home,i,hx,hy,BASE+1.5*PITCH+rand()*H,0);set(lay.city,i,x,y,z,CELL*.985);
-  set(lay.piles,i,x,y,sunk,CELL*.985);set(lay.line,i,x,y,sunk,0);set(lay.tiles,i,x,y,sunk,0);
-  seed.set([delay,rand(),why?1:0,f/Math.max(1,floors-1)],i*4);if(why)lost[why-1].push([delay,i]);i++})})}
-lost.forEach(f=>f.sort((a,b)=>a[0]-b[0]));
+  set(lay.piles,i,x,y,sunk,CELL*.985);set(lay.line,i,x,y,sunk,0);set(lay.tiles,i,x,y,sunk,0);set(lay.fixed,i,x,y,sunk,0);
+  seed.set([delay,rand(),why?1:0,f/Math.max(1,floors-1)],i*4);(why?lost[why-1]:kept).push([delay,i]);i++})})}
+[...lost,kept].forEach(f=>f.sort((a,b)=>a[0]-b[0]));
 
 /* piles stand on a line that is horizontal on screen */
 const PILE=.25,PF=6,GAP=2.5,piles=lost.map((f,k)=>{
@@ -55,6 +56,12 @@ const PILE=.25,PF=6,GAP=2.5,piles=lost.map((f,k)=>{
  f.forEach(([,i],j)=>{const q=j%(PF*PF),a=q%PF,b=Math.floor(q/PF),z=(Math.floor(j/(PF*PF))+.5)*PILE;
   set(lay.piles,i,x+(a-(PF-1)/2)*PILE,y+(b-(PF-1)/2)*PILE,z,PILE*.985)});
  return{n:f.length,x,y,h:Math.ceil(f.length/(PF*PF))*PILE}});
+
+/* the last scene: one cube per session, four on a floor. The last tower is the one of Reflexe, and only its cubes are bricks */
+const BLOCK=.8,APART=3.7,ends=fixed.map((n,k)=>{
+ const from=k===fixed.length-1?lost[0]:kept.filter((_,j)=>j%fixed.length===k),c=(k-(fixed.length-1)/2)*APART/Math.SQRT2,x=AT[0]+c+.9,y=AT[1]-c+.9;
+ for(let j=0;j<n;j++)set(lay.fixed,from[Math.floor(j*from.length/n)][1],x+(j%2-.5)*BLOCK,y+((j>>1)%2-.5)*BLOCK,((j>>2)+.5)*BLOCK,BLOCK*.985);
+ return{x,y,h:Math.ceil(n/4)*BLOCK}});
 
 /* the line that the agent reads, five pixels wide, nine high, two cubes thick, made of the checks that `tail` hid */
 const FONT={n:'0,0,22,25,17,17,17,0,0',p:'0,0,30,17,17,17,30,16,16',m:'0,0,26,21,21,21,21,0,0',t:'8,8,30,8,8,9,6,0,0',
@@ -119,12 +126,14 @@ const POSES=[pose({}),pose({...CITY,spin:.1}),pose({...CITY,spin:-.22,fail:1.25,
  pose({...CITY,at:[AT[0]+.9,AT[1]+.9,1.9],phi:.44,fit:[16.6,9.6],focus:[...AT,12.5,13],fail:1.25,quiet:1,line:-.24}),
  pose({z:SHUT,grow:none,say:none,rods:0,dots:0,arm:0,at:[lx,ly,0],phi:FLAT,fit:[LINE_W+5,60],focus:[lx,ly,LINE_W/2+8,16],far:[5,10,4,8],fail:1.25,line:-.16}),
  pose({fail:1.25,line:0}),layer(1),pose({z:[10.4,6.1,3.7,1.5],dim:[0,0,1,0],grow:[1,1,0,1],say:[1,1,0,1],rods:0}),
- pose({at:[...AT,6.8],phi:Math.asin(.28),z:[24,11.1,6.3,1.5],rods:0,pace:none})];
-const CUBES=['home','city','city','piles','line','tiles'];
+ pose({at:[...AT,6.8],phi:Math.asin(.28),z:[24,11.1,6.3,1.5],rods:0,pace:none}),
+ pose({...CITY,at:[AT[0]+.9,AT[1]+.9,3.4],phi:.44,fit:[16.6,11.4],focus:[...AT,12.5,13],fail:1.25,line:-.24})];
+const CUBES=['home','city','city','piles','line','tiles',null,null,'home','fixed'];
 /* when each part of a pose moves, inside a transition */
 const DEFAULT={cam:[0,1],z:[0,1],up:[0,1],arm:[0,1],grow:[.45,1],say:[.6,1],cubes:[0,1],fail:[0,1]};
-const PLAN=[{say:[0,.14],grow:[0,.26],z:[.08,.42],up:[.34,1],cam:[.16,1],cubes:[.24,1]},{},{},{up:[.55,1],arm:[0,.1]},
- {cam:[0,.82],z:[.3,.86],cubes:[.06,.94],arm:[.985,1],grow:[.84,1],say:[.86,1]},{grow:[0,1],say:[.1,.9]},{grow:[.1,.9]},{grow:[0,.5],say:[0,.5]}];
+const RISE={say:[0,.14],grow:[0,.26],z:[.08,.42],up:[.34,1],cam:[.16,1],cubes:[.24,1],fail:[0,.2]};
+const PLAN=[RISE,{},{},{up:[.55,1],arm:[0,.1]},
+ {cam:[0,.82],z:[.3,.86],cubes:[.06,.94],arm:[.985,1],grow:[.84,1],say:[.86,1]},{grow:[0,1],say:[.1,.9]},{grow:[.1,.9]},{grow:[0,.5],say:[0,.5]},RISE];
 const KEYS={cam:['phi','spin','fit','focus','reach','far','line'],z:['z','dim'],up:['up'],arm:['arm'],grow:['grow','rods','dots'],say:['say','pace'],fail:['fail','quiet']};
 function between(i,u){const a=POSES[i],b=POSES[i+1];if(!b||u<=0)return{...a,cam:0,i,u:0};
  const plan={...DEFAULT,...PLAN[i]},s={i,u,at0:a.at,at1:b.at,fit0:a.fit,fit1:b.fit};
@@ -180,8 +189,9 @@ function words(s,Z){const o=[],up=[0,0,1];for(let k=0;k<4;k++){const a=s.say[k];
   {text:ROLES[k],at:[N+.004,.34,z+.03],u:[0,-1,0],v:up,size:.315,right:true,ink:[...c,a*.92]},
   {text:PACE[k],at:[.3,W+.004,z+.02],u:[1,0,0],v:up,size:.33,ink:[...c,a*s.pace[k]*.92]})}return o}
 const STRINGS=[...NAMES.map(t=>[t,800]),...ROLES.map(t=>[t,500]),...PACE.map(t=>[t,500])];
-function cubes(s){const i=s.i,a=CUBES[i],b=CUBES[i+1]??a;if(!a||(i===0&&s.u<=0)||i===5)return null;const t=s.u>0?s.cubes:0;if(i===4&&t>=1)return null;
- return{a,b:s.u>0?b:a,t,spread:[1.1,0,1.2,-1.6,-1.1][i],lift:[.05,0,.42,.3,.12][i],turns:[1,0,1,1,1][i],
+/* from the eighth scene to the ninth, the cubes leave home as they do from the first to the second: k is the same */
+function cubes(s){const i=s.i,k=i%8,a=CUBES[i],b=CUBES[i+1]??a;if(!a||(k===0&&s.u<=0)||i===5)return null;const t=s.u>0?s.cubes:0;if(i===4&&t>=1)return null;
+ return{a,b:s.u>0?b:a,t,spread:[1.1,0,1.2,-1.6,-1.1][k],lift:[.05,0,.42,.3,.12][k],turns:[1,0,1,1,1][k],
   shape:[i===4?-Math.PI/4:0,i===3?-Math.PI/4:0,1,i===4?H/(N/36):1],fail:s.fail,dim:s.quiet,line:s.line}}
-return{R,M,mix,part,bump,inout,clamp,setTheme,project,pick,between,camera,compose,words,cubes,opening,flight,journey,CUE,towers,piles,CELL,FOOT,
+return{R,M,mix,part,bump,inout,clamp,setTheme,project,pick,between,camera,compose,words,cubes,opening,flight,journey,CUE,towers,piles,ends,CELL,FOOT,
  STRINGS,N,W,H,FLAT,PX,pixels,get theme(){return theme},get palette(){return palette}}}

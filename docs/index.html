@@ -18,77 +18,107 @@
 {const c=document.documentElement.classList;c.remove('flat');if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&!location.hash)c.add('typo','fly')}</script>
 </head>
 <body>
-<nav aria-label="Sections"><div><a href="#top"><img src="film/mark.svg" alt="" width="24" height="28">Reflexe</a><a href="#try">Try it</a><a href="#proof">Proof</a><a href="#limits">Limits</a><a href="docs/">Docs</a><a href="https://github.com/Sekoya88/reflexe">GitHub</a></div></nav>
+<nav aria-label="Sections"><div><a href="#top"><img src="film/mark.svg" alt="" width="24" height="28">Reflexe</a><a href="#try">Try it</a><a class="part" href="#uses">Uses</a><a class="part" href="#proof">Proof</a><a class="part" href="#limits">Limits</a><a href="docs/">Docs</a><a href="https://github.com/Sekoya88/reflexe">GitHub</a></div></nav>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="plate" viewBox="0 0 60 40"><path d="M30 2 58 16 30 30 2 16z" style="fill:var(--top)"/><path d="M2 16 30 30V38L2 24z" style="fill:var(--left)"/><path d="M58 16 30 30V38L58 24z" style="fill:var(--right)"/></symbol></svg>
 <main>
 <div class="film">
 <div class="stage"><canvas aria-hidden="true"></canvas><div class="tags" aria-hidden="true"></div>
 <p class="hint" aria-hidden="true">Drag to turn it. From above, it is a prompt.</p><button class="pause" type="button" hidden>Pause</button>
 <div class="still" aria-hidden="true"><svg viewBox="34.0 33.9 116.2 134.2" aria-hidden="true"><polygon points="34,107.1 92.1,131.5 92.1,121.5 34,97.1" style="fill:light-dark(#bdb7ad,#3b3631)"/><polygon points="34,155.9 63,168.1 63,158.1 34,145.9" style="fill:light-dark(#bdb7ad,#3b3631)"/><polygon points="150.2,131.5 63,168.1 63,158.1 150.2,121.5" style="fill:light-dark(#a39c92,#2b2723)"/><polygon points="63,84.9 150.2,121.5 63,158.1 34,145.9 92.1,121.5 34,97.1" style="fill:light-dark(#d6d1c9,#57514a)"/><polygon points="64.7,85.6 150.2,121.5 64.3,157.5 36.9,146 95,121.6 36.9,97.2" style="fill:light-dark(#0a090842,#0a09084d)"/><polygon points="34,90.1 92.1,114.5 92.1,104.5 34,80.1" style="fill:light-dark(#6a635b,#8d867c)"/><polygon points="34,138.9 63,151.1 63,141.1 34,128.9" style="fill:light-dark(#6a635b,#8d867c)"/><polygon points="150.2,114.5 63,151.1 63,141.1 150.2,104.5" style="fill:light-dark(#57514a,#6a635b)"/><polygon points="63,67.9 150.2,104.5 63,141.1 34,128.9 92.1,104.5 34,80.1" style="fill:light-dark(#8d867c,#b5aea4)"/><polygon points="64.7,68.6 150.2,104.5 64.3,140.5 36.9,129 95,104.6 36.9,80.2" style="fill:light-dark(#0a090842,#0a09084d)"/><polygon points="34,73.1 92.1,97.5 92.1,87.5 34,63.1" style="fill:#c8371e"/><polygon points="34,121.9 63,134.1 63,124.1 34,111.9" style="fill:#c8371e"/><polygon points="150.2,97.5 63,134.1 63,124.1 150.2,87.5" style="fill:#8e2412"/><polygon points="63,50.9 150.2,87.5 63,124.1 34,111.9 92.1,87.5 34,63.1" style="fill:#dd4a2f"/><polygon points="64.7,51.6 150.2,87.5 64.3,123.5 36.9,112 95,87.6 36.9,63.2" style="fill:light-dark(#0a090842,#0a09084d)"/><polygon points="34,56.1 92.1,80.5 92.1,70.5 34,46.1" style="fill:light-dark(#171513,#cbc5bc)"/><polygon points="34,104.9 63,117.1 63,107.1 34,94.9" style="fill:light-dark(#171513,#cbc5bc)"/><polygon points="150.2,80.5 63,117.1 63,107.1 150.2,70.5" style="fill:light-dark(#000,#a39c92)"/><polygon points="63,33.9 150.2,70.5 63,107.1 34,94.9 92.1,70.5 34,46.1" style="fill:light-dark(#3a3530,#f1eee9)"/></svg></div></div>
-<section class="beat hero" id="top"><div>
+<section class="beat hero" id="top" data-name="Start"><div>
 <h1 aria-label="Reflexe slips a layer between your agent and your shell">Reflexe slips a layer <span class="nb">be<span class="lt">t</span><span class="lw">w</span>een</span> your agent and your shell</h1>
 <p>Your coding agent sends its tests through <code>tail</code>. They fail, and the pipe says 0. Reflexe reads the real exit code and tells the agent, in one line.</p>
 <div class="go"><a href="#try">Try it</a><a href="https://github.com/Sekoya88/reflexe">The code, on GitHub</a></div>
 </div></section>
-<section class="beat"><div>
+<section class="beat" id="checks" data-name="3,907 checks"><div>
 <h2>3,907 checks, run by coding agents</h2>
 <p>A check is a test, a type check, a lint or a build: what an agent runs to know if its work holds.</p>
 <p>They come from <a href="research.html#data">fifteen public sets of sessions</a>. One tower for each of the 168 people who ran one, one cube per check.</p>
 </div></section>
-<section class="beat"><div>
+<section class="beat" id="lost" data-name="One in three"><div>
 <h2>1,308 lost their exit code</h2>
 <p>One in three. A pipe returns the code of its last command, so <code class="nb">npm test | tail</code> says 0 when the tests fail, and the program of the agent records a success.</p>
 <p>It depends on the agent: 63.6&nbsp;% of the checks with Claude Code, 0.3&nbsp;% with Codex. The tallest tower belongs to a Codex user: almost no brick.</p>
 </div></section>
-<section class="beat"><div>
+<section class="beat" id="tail" data-name="Who took them"><div>
 <h2><code>tail</code> took most of them</h2>
 <p>Agents cut what they read, to save their context. The code goes with the rest.</p>
 <p>The records are wrong too: of the checks that these sessions call a success, <a href="research.html#the-labels-of-recorded-sessions">20&nbsp;% are failures</a>.</p>
 <table class="readers"><tbody><tr><td>761</td><td><code>| tail</code></td></tr><tr><td>311</td><td><code>| grep</code></td></tr><tr><td>141</td><td><code>| head</code></td></tr><tr><td>43</td><td>another reader</td></tr><tr><td>41</td><td>a command after it</td></tr><tr><td>11</td><td><code>||</code> after it</td></tr></tbody></table>
 </div></section>
-<section class="beat"><div>
+<section class="beat" id="line" data-name="The line"><div>
 <h2>One line tells the agent</h2>
 <p>Same output, same exit code. The agent reads one more line, with the name of the file that holds what <code>tail</code> cut.</p>
 <pre>[reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt</pre>
 </div></section>
-<section class="beat"><div>
+<section class="beat" id="layer" data-name="The layer"><div>
 <h2>That line lives in a layer</h2>
-<p>A few shell files, loaded before each command of the agent. No package, no service, nothing written in your settings.</p>
+<p>A few shell files, loaded before each command of the agent. No dependency, nothing in the background, and your own terminal never loads them.</p>
 <dl><dt>Session</dt><dd>the agent and its shell, unchanged</dd><dt>Reflexe</dt><dd>reads the exit codes of each pipe</dd><dt>Proof</dt><dd>replays old commands in a sealed copy</dd><dt>Past</dt><dd>reads the sessions already on your disk</dd></dl>
 </div></section>
-<section class="beat"><div>
+<section class="beat" id="parts" data-name="Its five parts"><div>
 <h2>Five parts, a few milliseconds</h2>
-<p>It finds the pipe, judges the check, keeps the output, reads the codes and says one line. Your check never runs twice, and no model is called.</p>
+<p>One finds the pipe, one judges the check, one keeps the output, one reads the codes, one says the line. Your check never runs twice, and no model is called.</p>
 <dl><dt>No pipe</dt><dd>it leaves, after about 1 ms</dd><dt>A pipe</dt><dd>2 to 10 ms</dd><dt>Output kept</dt><dd>up to 25 ms, in a file that only you can read, for a day</dd><dt>If it breaks</dt><dd>the command runs as it does without it</dd></dl>
 </div></section>
-<section class="beat"><div>
+<section class="beat" id="day" data-name="By day"><div>
 <h2>By day, a command goes down</h2>
 <ol class="steps"><li>The agent sends <code class="nb">npm test 2>&amp;1 | tail -20</code>.</li><li>The shell runs it. npm returns 1, <code>tail</code> returns 0, and the pipe says 0.</li><li>The layer reads both codes and sees the failure.</li><li>One line goes back up to the agent, under the output.</li><li>The journal keeps the time and the codes, never the command.</li></ol>
 </div></section>
-<section class="beat"><div>
+<section class="beat" id="night" data-name="By night"><div>
 <h2>By night, a&nbsp;patch comes&nbsp;up</h2>
-<ol class="steps"><li>It reads the folders you list, and keeps a failure seen in 3 sessions.</li><li>Names and keys are masked. Claude writes a patch, and a guard checks it.</li><li>Your old commands run again in a sealed copy, with the patch and without.</li><li>3 failures repaired and nothing broken: it waits, with its proof.</li><li>You read it and say yes or no. That is the brick gate.</li><li>It loads with the layer.</li></ol>
+<ol class="steps"><li>It reads the folders you list, and keeps a failure seen in 3 sessions.</li><li>Names and keys are masked. Claude writes a patch, and a guard checks it.</li><li>Your old commands run again in a sealed copy, with the patch and without.</li><li>3 failures repaired and nothing broken: it waits, with its proof.</li><li>You read it and say yes or no: the brick arch, in the picture.</li><li>After a yes, it loads with the layer, before each command.</li></ol>
 <p class="small">You start it, and nothing turns on without your yes. So far it has only read invented sessions.</p>
 </div></section>
+<section class="beat" id="fixed" data-name="The bug is gone"><div>
+<h2>Small models fix the bug 32&nbsp;times in&nbsp;40, not&nbsp;8</h2>
+<p>One line of a project is wrong. One command checks it, and a pipe hides that it fails. We gave this to two agents, then a program ran the tests on what they left.</p>
+<table class="readers"><tbody><tr><td>38</td><td>nothing hides the failure</td></tr><tr><td>8</td><td>a pipe hides it</td></tr><tr><td>13</td><td>a pipe, with <code>pipefail</code></td></tr><tr><td>32</td><td>a pipe, with Reflexe</td></tr></tbody></table>
+<p class="small">One cube is one session where the bug is gone. Two small open models, and a pipe that we imposed. With a large model, nobody knows yet. <a href="numbers.html#is-the-bug-gone-at-the-end">How it was counted</a></p>
+</div></section>
 </div>
-<section class="band pan" id="try"><div class="two">
-<div><h2>See it without an agent</h2>
-<p>An invented suite, with one test that fails. The same line runs without Reflexe, then with it. This is the second half.</p>
+<section class="band pan" id="try"><div>
+<h2>Same command, same output, one more line</h2>
+<div class="two pair">
+<div class="code"><header>Without Reflexe</header><pre><i>$</i> npm test | tail -2
+<i>Time: 2.1 s
+Ran all test suites.</i>
+
+exit code: 0, which means success</pre></div>
+<div class="code"><header>With Reflexe</header><pre><i>$</i> npm test | tail -2
+<i>Time: 2.1 s
+Ran all test suites.</i>
+<span>[reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt</span>
+exit code: 0, which means success</pre></div>
+</div>
+<div class="two">
+<div><h3>See it without an agent</h3>
+<p>An invented suite, with one test that fails. The same line runs twice, as above.</p>
 <div class="code"><header>In any terminal<button type="button" data-copy>Copy</button></header><pre data-text="git clone https://github.com/Sekoya88/reflexe &amp;&amp; cd reflexe
 bin/reflexe demo">git clone https://github.com/Sekoya88/reflexe &amp;&amp; cd reflexe
-bin/reflexe demo
-
-<i>$ npm test | tail -2
-Time: 2.1 s
-Ran all test suites.</i>
-<span>[reflexe] hidden failure: "npm test" failed with exit code 1, and the pipe hid it. What it printed is in the full output: /tmp/reflexe-1000/4711-1.txt</span></pre></div></div>
-<div><h2>Then load it with yours</h2>
+bin/reflexe demo</pre></div>
+<h3>Do you need it?</h3>
+<p>This counts the hidden failures in the past sessions of your agents, on your machine, and sends nothing. Under 5&nbsp;% of checks in a pipe, it tells you that you do not need Reflexe.</p>
+<div class="code"><header>In the clone<button type="button" data-copy>Copy</button></header><pre data-text="bin/reflexe audit">bin/reflexe audit</pre></div></div>
+<div><h3>Load it with your agent</h3>
 <p>One line, once, for these three. The others start through it.</p>
 <div class="code"><header>Claude Code<button type="button" data-copy>Copy</button></header><pre data-text="claude plugin marketplace add Sekoya88/reflexe &amp;&amp; claude plugin install reflexe@sekoya88">claude plugin marketplace add Sekoya88/reflexe &amp;&amp; claude plugin install reflexe@sekoya88</pre></div>
 <div class="code"><header>Pi<button type="button" data-copy>Copy</button></header><pre data-text="pi install git:github.com/Sekoya88/reflexe">pi install git:github.com/Sekoya88/reflexe</pre></div>
-<div class="code"><header>OpenCode<button type="button" data-copy>Copy</button></header><pre data-text="opencode plugin reflexe@Sekoya88/reflexe --global">opencode plugin reflexe@Sekoya88/reflexe --global</pre></div>
+<div class="code"><header>OpenCode: its next start takes about two minutes, once<button type="button" data-copy>Copy</button></header><pre data-text="opencode plugin reflexe@Sekoya88/reflexe --global">opencode plugin reflexe@Sekoya88/reflexe --global</pre></div>
 <div class="code"><header>Codex, and the same with the others<button type="button" data-copy>Copy</button></header><pre data-text="bin/reflexe run -- codex">bin/reflexe run -- codex</pre></div>
-<p class="after">Then ask your agent to run <code class="nb">reflexe canary | tail -1</code>. It must see the line. <a href="https://github.com/Sekoya88/reflexe#install-it">Agent by agent</a></p></div>
-</div></section>
+<p class="after">Then ask your agent to run <code class="nb">reflexe canary | tail -1</code>. It must see the line. <a href="guide.html#your-agent">Agent by agent</a></p></div>
+</div></div></section>
+<section class="zero" id="uses">
+<div><h2>Who reads the wrong&nbsp;0</h2>
+<p>The agent often sees the failure in the text. What reads only the number does not.</p>
+<p class="echo" aria-hidden="true"><code>$ echo $?</code>0</p></div>
+<div><table><thead><tr><td></td><th>With the wrong 0</th><th>With Reflexe</th></tr></thead><tbody>
+<tr><th>The agent</th><td>It knows that something failed, but <code>tail</code> cut the error. Claude Code ran the whole suite again just to read it: 20 sessions of 20.</td><td>The line names the file that holds everything. Claude Code opened it instead: 20 sessions of 20.</td></tr>
+<tr><th><code>&amp;&amp; git commit</code></th><td>The commit is made on a red suite.</td><td><a href="guide.html#make-the-pipe-fail">One empty file</a>, and two pipes in three return the code of the tests: the commit stops.</td></tr>
+<tr><th>A hook</th><td>Claude Code fires <code>PostToolUse</code>, the one for successes.</td><td>With the same file, it fires <code>PostToolUseFailure</code>.</td></tr>
+<tr><th>A saved session</th><td>One recorded success in five is a failure: a wrong label, for whoever trains or grades agents on it.</td><td><a href="guide.html#your-past-sessions"><code>reflexe relabel</code></a> writes the real result of each check, or says that nobody can tell.</td></tr>
+<tr><th>A pull request</th><td>&ldquo;All green&rdquo;, says the agent. When did it run the tests, and what did it edit since?</td><td><a href="guide.html#before-a-pull-request"><code>reflexe receipts</code></a> answers for each check: its result, its time, and what changed after it.</td></tr>
+</tbody></table></div></section>
 <section class="band" id="proof"><div class="two">
 <div><h2>Ten agents, told or not told</h2>
 <p>The tests fail behind <code>| tail</code>. Does the model hear about it?</p>
@@ -102,17 +132,26 @@ Ran all test suites.</i>
 <tr><td>The same, over 64 KB of output</td><td>1.6&nbsp;%</td><td>23.9&nbsp;%</td><td>1.6&nbsp;%</td></tr></tbody></table>
 <p>Use it when you write the command: it costs nothing, and <code>&amp;&amp;</code> stops by itself. It tells only through the exit code, and OpenCode does not show that code to its model. An agent writes <code class="nb">| grep error | head</code>, and a green suite turns red. <code>python3 scripts/bench.py</code> prints this table, from the 50 shapes of pipe that agents write most.</p></div>
 </div></section>
-<section class="band brick"><div><h2>And yours? <code>reflexe audit</code> counts them on your machine. Under 5&nbsp;% of checks in a pipe, it tells you that you do not need Reflexe.</h2></div></section>
 <section class="band black" id="limits"><div>
-<h2>What it does not do</h2>
+<h2>The limits</h2>
 <div class="three">
-<div><h3>It is not proven on large models</h3><p>We have not measured if they finish more tasks with it. In public sessions, agents notice <a href="research.html#2-what-the-agent-believes-next">93&nbsp;% of these failures</a> by themselves, in the text. With small models, behind a pipe that hides the failure, the bug was gone in <a href="research.html#does-the-work-end-better">32 of 40 sessions</a> with Reflexe, in 8 without. Reflexe also repairs what reads the code: hooks, loops, <code>&amp;&amp;</code> and the records.</p></div>
-<div><h3>It is not finished</h3><p>It is young, and an install takes the last commit of <code>main</code>, not a version. No person from outside has reviewed the whole of it. Only Claude Code was seen with a large model, <a href="research.html#other-agents-with-small-open-models">six other agents with small ones</a>.</p></div>
-<div><h3>It does not reach every shell</h3><p>fish, PowerShell, Crush and OpenHands are out of reach today. <a href="spec.html#11-known-limits">The known limits</a> are listed one by one.</p></div>
+<div><h3>Not proven on large models</h3><p>Nobody measured if they finish more tasks with it. In public sessions, agents notice <a href="research.html#2-what-the-agent-believes-next">93&nbsp;% of these failures</a> by themselves, in the text.</p></div>
+<div><h3>Not finished</h3><p>It is young, and an install takes the last commit of <code>main</code>, not a version. No person from outside has reviewed the whole of it. Only Claude Code was seen with a large model, <a href="research.html#other-agents-with-small-open-models">six other agents with small ones</a>.</p></div>
+<div><h3>Not in every shell or agent</h3><p>fish and PowerShell are out of reach today. So are Crush and OpenHands, two agents that do not start one shell per command. <a href="spec.html#11-known-limits">The known limits</a> are listed one by one.</p></div>
 </div></div></section>
+<section class="band" id="read"><div>
+<h2>Find your way</h2>
+<ul class="docs plates">
+<li><a href="guide.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>Guide</b>All that you can do with it, agent by agent, and what to type when something is wrong.</a></li>
+<li><a href="numbers.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>Numbers</b>What it changes, and what nobody knows yet.</a></li>
+<li><a href="spec.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>Specification</b>What it does to a command, its promises and its limits.</a></li>
+<li><a href="research.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>Research notes</b>How each number was counted, and what we got wrong.</a></li>
+<li><a href="rfd/0001-tell-the-agent-what-the-shell-hides.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>RFD 1</b>Why it is built this way, and what was rejected.</a></li>
+<li><a href="plan.html"><svg aria-hidden="true"><use href="#plate"/></svg><b>Plan</b>What is left to do, and what would make us stop.</a></li>
+</ul></div></section>
 </main>
 <footer><div>
-<ul><li><a href="https://github.com/Sekoya88/reflexe">Code</a></li><li><a href="research.html">Research notes</a></li><li><a href="spec.html">Specification</a></li><li><a href="rfd/0001-tell-the-agent-what-the-shell-hides.html">RFD 1</a></li><li><a href="rfd/0002-a-receipt-for-each-check.html">RFD 2</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/CONTRIBUTING.md">Contributing</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/LICENSE">Licence</a></li></ul>
+<ul><li><a href="https://github.com/Sekoya88/reflexe">Code</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/CONTRIBUTING.md">Contributing</a></li><li><a href="https://github.com/Sekoya88/reflexe/blob/main/LICENSE">Licence</a></li></ul>
 <p class="small">This page loads nothing from another site and counts nobody. Its numbers come from the research notes. Typefaces: Schibsted Grotesk and Spline Sans Mono, under the <a href="film/OFL.txt">OFL</a>.</p>
 </div></footer>
 <script src="film/checks.js"></script><script src="film/gl.js"></script><script src="film/film.js"></script><script src="film/page.js"></script>

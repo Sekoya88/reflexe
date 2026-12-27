@@ -20,15 +20,14 @@
 <style>
 .skip{position:absolute;left:-999px}.skip:focus{left:16px;top:8px;z-index:9;padding:8px 14px;background:var(--ink);color:var(--bg)}
 .shelf{display:grid;gap:0 clamp(36px,5vw,72px);padding:0 max(5vw,16px,50vw - 620px) 90px}
-.stack{background:none;color:var(--ink);--top:light-dark(#fbfaf8,#8a8278);--left:light-dark(#d2ccc2,#645d55);--right:light-dark(#a29a8e,#443e38)}
+.stack{background:none;color:var(--ink)}
 .stack ul,.stack ol,.toc ol{list-style:none;margin:0;padding:0}.stack li{position:relative}
 .stack a{display:flex;align-items:center;min-height:42px;font-size:16px;font-weight:500;text-decoration:none}
 .stack a:first-child{gap:14px;margin:0;font-size:16px;font-weight:500}
-.stack svg{flex:none;width:48px;height:32px;overflow:visible;transition:transform .16s var(--out)}
-.stack .here>a{font-weight:800}.stack .here{--top:#dd4a2f;--left:#c8371e;--right:#8e2412}
+.stack svg{flex:none;width:48px;height:32px}.stack .here>a{font-weight:800}
 .stack ol a,.stack ol a:first-child{min-height:30px;padding:3px 0 3px 62px;font-size:14.5px;line-height:1.3;font-weight:400;color:var(--soft)}
 .stack ol .on a{color:var(--ink);font-weight:700}.stack ol{padding-bottom:10px}
-@media(hover:hover){.stack a:hover{text-decoration:underline;text-decoration-color:var(--brick);text-decoration-thickness:2px}.stack a:hover svg{transform:translateY(-4px)}}
+@media(hover:hover){.stack a:hover{text-decoration:underline;text-decoration-color:var(--brick);text-decoration-thickness:2px}}
 main{padding-top:clamp(28px,4vw,52px);font-size:17px;line-height:1.6}
 main h1{font-size:clamp(35px,4.4vw,56px);max-width:17em;margin-bottom:22px}main h1+p{font-size:19px;color:var(--soft)}
 main h2{font-size:clamp(26px,2.5vw,33px);margin:64px 0 16px;scroll-margin-top:24px}main h3{font-size:21px;margin:38px 0 10px;scroll-margin-top:24px}
@@ -47,7 +46,6 @@ pre.highlight{padding:15px 18px 17px;background:var(--coal);color:var(--pale);fo
  .stack>ul>li:last-child::before{bottom:auto;height:21px}.stack ol li::before{display:none}.stack svg{position:relative}}
 @media(max-width:959px){.stack{padding:16px 0 0}.stack ul{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.stack ol{display:none}.stack a,.stack a:first-child{gap:10px;font-size:15px;line-height:1.2}
  .stack svg{width:33px;height:22px}main{font-size:16.5px}.wide table:has(td:nth-child(3)){min-width:36rem}.wide table:has(td:nth-child(4)){min-width:46rem}}
-@media(prefers-reduced-motion:reduce){.stack svg{transition:none}}
 </style>
 </head>
 <body>
@@ -55,7 +53,7 @@ pre.highlight{padding:15px 18px 17px;background:var(--coal);color:var(--pale);fo
 <nav aria-label="Site"><div><a href="{{ '/' | relative_url }}"><img src="{{ '/film/mark.svg' | relative_url }}" alt="" width="24" height="28">Reflexe</a><a href="{{ '/#try' | relative_url }}">Try it</a><a href="{{ '/docs/' | relative_url }}">Docs</a><a href="https://github.com/Sekoya88/reflexe">GitHub</a></div></nav>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="plate" viewBox="0 0 60 40"><path d="M30 2 58 16 30 30 2 16z" style="fill:var(--top)"/><path d="M2 16 30 30V38L2 24z" style="fill:var(--left)"/><path d="M58 16 30 30V38L58 24z" style="fill:var(--right)"/></symbol></svg>
 <div class="shelf">
-<nav class="stack" aria-label="Documentation"><ul>
+<nav class="stack plates" aria-label="Documentation"><ul>
 {%- for doc in site.shelf %}{% assign target = site.pages | where: "path", doc.path | first %}
 <li{% if doc.path == page.path %} class="here"{% endif %}><a href="{{ target.url | relative_url }}"{% if doc.path == page.path %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#plate"/></svg>{{ doc.name }}</a>
 {%- if doc.path == page.path %}<ol>{{ sections }}</ol>{% endif %}</li>

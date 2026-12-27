@@ -1,4 +1,5 @@
 """python3 tests/test_page.py: the page and its film say what docs/research.md counts, and load nothing from another site."""
+import csv
 import re
 import shutil
 import subprocess
@@ -41,7 +42,7 @@ class Page(HTMLParser):
         self.tag = tag
         self.ids.add(given.get("id"))
         self.words.append(given.get("content", ""))
-        self.asked += [given[name] for name in ("src", "href") if name in given and tag != "a"]
+        self.asked += [given[name] for name in ("src", "href") if name in given and tag not in ("a", "use")]
         self.links += [given["href"]] if tag == "a" else []
 
     def handle_endtag(self, tag):
@@ -93,9 +94,19 @@ def test_numbers(page):
     assert not unknown, f"no source for {sorted(unknown)}"
 
 
-def test_readers():
-    cells = re.findall(r"<tr><td>(\d+)</td>", (DOCS / "index.html").read_text(encoding="utf-8"))
-    assert list(map(int, cells)) == list(totals().values())[1:], cells
+def test_counts_of_the_film():
+    """The film builds its piles from these two tables: who took the exit code, then the sessions where the bug is gone."""
+    page = (DOCS / "index.html").read_text(encoding="utf-8")
+    shown = [list(map(int, re.findall(r"<tr><td>(\d+)</td>", table))) for table in re.findall(r'<table class="readers">(.*?)</table>', page, re.S)]
+    with (ROOT / "lab/repair.tsv").open(encoding="utf-8") as file:
+        gone = [row["side"] for row in csv.DictReader(file, delimiter="\t") if row["suite"] == "bug" and row["passes at the end"] == "yes"]
+    assert shown == [list(totals().values())[1:], [gone.count(side) for side in ("no-pipe", "pipe", "pipefail", "layer")]], shown
+
+
+def test_scenes():
+    """The stack on the left is built from these: a scene without an address or a name leaves a plate that leads nowhere."""
+    scenes = re.findall(r'<section class="beat[^>]*>', (DOCS / "index.html").read_text(encoding="utf-8"))
+    assert scenes and all(re.search(r' id="\w+" data-name="[^"]+"', scene) for scene in scenes), scenes
 
 
 def test_checks():
@@ -136,7 +147,8 @@ if __name__ == "__main__":
     test_alone(Page())
     test_links(Page())
     test_numbers(Page())
-    test_readers()
+    test_counts_of_the_film()
+    test_scenes()
     test_checks()
     test_scripts()
     print("page: ok")

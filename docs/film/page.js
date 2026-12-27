@@ -1,16 +1,17 @@
 /* The page: scrolling drives the film, a drag turns it, and the rest of the page only listens. */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],root=document.documentElement;
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),dusk=matchMedia('(prefers-color-scheme:dark)');
-const PILES=3,CLOSE=6,DAY=7,NIGHT=8;
+const PILES=3,CLOSE=6,DAY=7,NIGHT=8,ENDS=9;
 
 /* The five parts of the layer: name, role, then the line that leads to it (x, y, height in px), up or to the left, extra length. */
 const PARTS=[['Pattern','is there a pipe?',1.075,.95,16,'up',21],['Judge','is it a check?',3.575,.95,16,'up',14],
  ['Keep','the whole output',6.075,.95,16,'up',7],['Read','each exit code',8.575,.95,16,'up',0],['Say','one line',8,5.3,10,'left',16]];
-const READERS=['<code>| tail</code>','<code>| grep</code>','<code>| head</code>','another reader','a command after it','<code>||</code> after it'];
+/* The counts of a scene are in its table. The film reads them there, and writes them above the piles. */
+const counts=beat=>$$('.readers tr',beat).map(({cells:[many,who]})=>[+many.textContent,who.innerHTML]);
 
 function film(){
 const stage=$('.stage'),canvas=$('canvas',stage),beats=$$('.beat'),LAST=beats.length-1,hint=$('.hint'),pause=$('.pause'),h1=$('h1'),box=$('.film');
-let F=null;try{F=Film(canvas,CHECKS)}catch(e){console.error(e)}
+let F=null;try{F=Film(canvas,CHECKS,counts(beats[ENDS]).map(([many])=>many))}catch(e){console.error(e)}
 if(!F){root.classList.add('flat');root.classList.remove('typo','fly');return}
 const{clamp,mix,part,inout}=F,HOLD=.1,WIDE=960,scrolled=()=>parseFloat(getComputedStyle(stage).top)-box.getBoundingClientRect().top;
 
@@ -33,16 +34,23 @@ const put=(cls,html)=>{const s=document.createElement('span');s.className=cls;s.
 const group=(i,items)=>{const g=document.createElement('div');items.forEach(q=>g.append(...q.nodes));sets[i]={g,items};tags.append(g)};
 group(CLOSE,PARTS.map(([name,role,x,y,h,way,more])=>{const line=document.createElement('i'),text=put(way,`<b>${name}</b>${role}`);
  return{x,y,h,way,more,line,text,nodes:[line,text]}}));
-group(PILES,F.piles.map((p,k)=>{const n=put('mid',`<b>${p.n}</b>`),t=put('mid',READERS[k]);return{p,n,t,nodes:[n,t]}}));
+for(const[i,feet]of[[PILES,F.piles],[ENDS,F.ends]])group(i,counts(beats[i]).map(([many,who],k)=>{
+ const n=put('mid',`<b>${many}</b>`),t=put('mid',who);return{p:feet[k],n,t,nodes:[n,t]}}));
 tip.className='tip';tags.append(tip);
 const at=(el,x,y,more='')=>{el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${more}`};
 function names(i,cam,Z){
- if(i===PILES){const[o,q]=F.piles,wide=Math.min(104,cam.scale*Math.hypot(q.x-o.x,q.y-o.y)-6);
+ if(i===PILES||i===ENDS){const[{p:o},{p:q}]=sets[i].items,wide=Math.min(i===ENDS?150:104,cam.scale*Math.hypot(q.x-o.x,q.y-o.y)-6);
   for(const{p,n,t}of sets[i].items){const[a,b]=F.project(cam,[p.x,p.y,p.h]),[c,d]=F.project(cam,[p.x+.8,p.y+.8,0]);
    at(n,a-52,b-46);t.style.width=wide+'px';at(t,c-wide/2,d+14)}return}
  const top=Z[1]+F.H;for(const{x,y,h,way,more,line,text}of sets[i].items){const[a,b]=F.project(cam,[x,y,top+h*F.PX]);
   if(way==='up'){const c=F.project(cam,[x,y,top+(104+more)*F.PX])[1];at(line,a,c,` scale(1.4,${Math.max(1,b-c).toFixed(1)})`);at(text,a+8,c-4)}
   else{const c=F.project(cam,[F.N-F.W,y,top+h*F.PX])[0]-14-more;at(line,c,b,` scale(${Math.max(1,a-c).toFixed(1)},1.4)`);at(text,c-8,b-12,' translateX(-100%)')}}}
+
+/* ---- the scenes, as a stack of plates: where you are, and a way to jump */
+const rail=document.createElement('div');rail.className='rail plates';rail.setAttribute('role','navigation');rail.setAttribute('aria-label','Scenes');
+rail.innerHTML=beats.map(b=>`<a href="#${b.id}"><svg aria-hidden="true"><use href="#plate"/></svg><span>${b.dataset.name}</span></a>`).join('');stage.after(rail);
+let scene=-1;const here=n=>{if(n===scene)return;const[off,on]=[rail.children[scene],rail.children[scene=n]];
+ off?.classList.remove('here');off?.removeAttribute('aria-current');on.classList.add('here');on.setAttribute('aria-current','true')};
 
 /* ---- the opening: the text cursor of the title fixes a typo, then leaves the page */
 const title={t:$('.lt'),w:$('.lw')},cursor=document.createElement('i');cursor.className='cur';
@@ -115,7 +123,7 @@ function frame(now){raf=requestAnimationFrame(frame);const ms=now-last,dt=clamp(
  if(still){if(Math.round(goal)!==place.x)cut(Math.round)}
  else if(Math.abs(goal-place.x)>1.45)cut(x=>x);
  else if(opening===Infinity&&!cutting)busy=step(place,goal,.26,1,dt)||busy;
- const p=clamp(place.x,0,LAST),i=Math.min(LAST,Math.floor(p+1e-4)),u=p-i<2e-4?0:p-i,quiet=u===0&&opening===Infinity,near=Math.round(p);
+ const p=clamp(place.x,0,LAST),i=Math.min(LAST,Math.floor(p+1e-4)),u=p-i<2e-4?0:p-i,quiet=u===0&&opening===Infinity,near=Math.round(p);here(near);
  if(!drag){busy=step(turn,0,.62,.78,dt)||busy;busy=step(tilt,0,.62,.84,dt)||busy}
  const hands=mouse&&!drag&&now_cam&&quiet;over=hands&&(i===0||i===CLOSE-1||i>=DAY)?layerAt(mouse):-1;
  const t=hands&&(i===1||i===2)?towerAt(mouse):null;if(t!==tower){tower=t;busy=true}
@@ -133,7 +141,7 @@ function frame(now){raf=requestAnimationFrame(frame);const ms=now-last,dt=clamp(
  const S=F.FOOT*F.CELL/2,mark=tower?[tower.x+S,tower.y+S,tower.h+.12,S,S,.05,F.M.session,F.M.session,0,0,.1]:null;
  const Z=now_Z=F.compose(s,{packet:packet?.size>.01?packet:null,extra:fly===null?null:F.flight(fly,cam,from),hover:lift.map(l=>l.x),mark});
  F.R.render({camera:cam,focus:s.focus,palette:F.palette,...F.theme,reach:s.reach,far:s.far,background,words:F.words(s,Z),cubes:F.cubes(s)});rendered=true;
- for(const k in sets){const on=quiet&&+k===i&&innerWidth>=(+k===PILES?1180:560);sets[k].g.classList.toggle('on',on);if(on)names(i,cam,Z)}
+ for(const k in sets){const on=quiet&&+k===i&&innerWidth>=(+k===CLOSE?560:1180);sets[k].g.classList.toggle('on',on);if(on)names(i,cam,Z)}
  tip.classList.toggle('on',!!tower);
  if(tower){tip.textContent=`${tower.agent}: ${tower.n} checks, ${tower.lost} lost`;const[x,y]=F.project(cam,[tower.x+S,tower.y+S,tower.h]);
   at(tip,clamp(x-80,8,W-230),Math.max(8,y-54))}}
