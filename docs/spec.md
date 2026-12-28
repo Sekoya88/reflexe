@@ -28,7 +28,7 @@ They are all in [one table](README.md#the-words), the same for every file. "Note
 
 ## 3. How the layer is loaded
 
-An agent starts one shell per command. Five doors lead to the same files. The first three reach the
+An agent starts one shell per command. Six doors lead to the same files. The first four reach the
 commands of one agent, and nothing else on the machine.
 
 | Door | Used by | How |
@@ -36,6 +36,7 @@ commands of one agent, and nothing else on the machine.
 | The session file of Claude Code | the plugin | `hooks/session-start` writes one line in `$CLAUDE_ENV_FILE`: load `shell/load`, if it is still there. Claude Code runs this file before each command. A second hook, `hooks/stop`, sleeps (section 13) |
 | An extension of Pi | `pi install` | `hooks/pi.js` puts one line before each command of its `bash` tool: load `shell/load`, if it is still there |
 | A plugin of OpenCode | `opencode plugin` | `hooks/opencode.js` gives the two variables below to each command, not to OpenCode nor to the terminals that a person opens in it |
+| The settings of Codex | `reflexe codex` | It prints the two variables below for `[shell_environment_policy.set]` of `~/.codex/config.toml`: Codex gives them to each command. It prints nothing for a file that has this table already |
 | Two variables | every other agent | `reflexe run -- <agent>` sets `ZDOTDIR` to `shell/zdot` and `BASH_ENV` to `shell/env.bash`, then becomes the agent |
 | A prefix | agents with such a setting | `. <reflexe>/shell/load` |
 
@@ -170,6 +171,7 @@ GNU), `zsh-glob` (a glob without a match).
 | --- | --- | --- |
 | `reflexe demo` | Runs an invented suite that fails behind `tail`, without the layer, then with it. It has a home of its own: nothing enters the journal, and `off` does not silence it | 0, 1 if the layer says nothing |
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
+| `reflexe codex` | Prints the settings of Codex that load the layer (section 3), for a person to add | 0, 1 if they are there already or have to be added by hand |
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Those of the sessions without a single note are counted apart: the layer may not have been loaded there. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then how many commands zsh threw away for a glob without a match, and how many since the patch of this trap is on. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
 | `reflexe receipts [folder] [--days N] [--since SECONDS] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |

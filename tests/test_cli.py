@@ -76,7 +76,7 @@ def test_doctor_then_fix():
         own.unlink()
         assert f"PRESENT, fixed by: {REFLEXE} fix python" in row(text, "python", "bash"), text
         assert f"PRESENT, fixed by: {REFLEXE} fix zsh-glob" in row(text, "zsh-glob", "zsh"), text
-        assert "codex" not in text, text
+        assert "Codex CLI" not in text, text
         for install in ("claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@sekoya88\n",
                         "opencode plugin reflexe@Sekoya88/reflexe --global\n", "pi install git:github.com/Sekoya88/reflexe\n"):
             assert f" {install}" in text and install in (ROOT / "README.md").read_text(), text
@@ -116,6 +116,39 @@ def test_setup():
         code, text = in_terminal(env, "setup")
         assert code == 0 and text.count("to undo: remove") == 1, ("what is on stays as it is", text)
         assert "end check on" in reflexe(env, "doctor")[1]
+
+
+def test_codex():
+    """The settings load the layer, and give a person their own variables back."""
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env = machine(folder)
+        config, own = Path(env["HOME"], ".codex/config.toml"), Path(folder, "own")
+        config.parent.mkdir(), own.mkdir()
+        (own / ".zshenv").write_text("export MINE=yes\n"), (own / "bash").write_text("export MINE=yes\n")
+        env.update(ZDOTDIR=str(own), BASH_ENV=str(own / "bash"))
+        config.write_text('model = "x"')
+        code, text = reflexe(env, "codex")
+        assert code == 0 and config.read_text() == 'model = "x"', "a person adds the lines, the command does not"
+        head, table = text.split("\n[shell_environment_policy.set]\n")
+        assert re.fullmatch(r"\n# Reflexe\. [^\n]+", head), "the first line may land behind the last one of the file"
+        given = dict(re.fullmatch(r"(\w+) = '([^']+)'", one).groups() for one in table.splitlines())
+        assert set(given) == {"ZDOTDIR", "BASH_ENV", "REFLEXE_USER_ZDOTDIR", "REFLEXE_USER_BASH_ENV"}, given
+        for shell in ("zsh", "bash"):
+            if not shutil.which(shell):
+                continue
+            done = subprocess.run([shell, "-c", f"echo $MINE $ZDOTDIR $BASH_ENV; '{REFLEXE}' canary | tail -1"], env={**env, **given},
+                                  capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=SECONDS_MAX)
+            assert done.stdout.startswith(f"yes {own} {own}/bash\n") and "[reflexe] hidden failure" in done.stdout + done.stderr, (shell, done)
+        config.write_text('model = "x"' + text)
+        assert reflexe(env, "codex") == (1, f"reflexe: already in {config}\n")
+        config.write_text("[shell_environment_policy]\ninherit = 'core'\n")
+        code, text = reflexe(env, "codex")
+        assert code == 1 and "yourself:\nZDOTDIR = " in text, "TOML refuses the same table twice"
+        for name in ("_npx/1/reflexe", "it's"):
+            copy = Path(folder, name)
+            shutil.copytree(ROOT / "bin", copy / "bin")
+            done = subprocess.run([copy / "bin/reflexe", "codex"], env=env, capture_output=True, text=True, timeout=SECONDS_MAX)
+            assert done.returncode == 1 and not done.stdout and done.stderr, "nothing may reach the file"
 
 
 def test_fix_refuses():

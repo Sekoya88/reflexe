@@ -29,22 +29,26 @@ To try one command and keep nothing, write `npx github:Sekoya88/reflexe` in its 
 
 ## Your agent
 
-Three agents load it once and for all. Type the line, then start them as usual.
+Four agents load it once and for all. Type the line, then start them as usual.
 
 | Agent | Load it | Update it | Take it out |
 | --- | --- | --- | --- |
 | Claude Code | `claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@sekoya88` | `claude plugin update reflexe@sekoya88` | `claude plugin uninstall reflexe@sekoya88 && claude plugin marketplace remove sekoya88` |
 | Pi | `pi install git:github.com/Sekoya88/reflexe` | `pi update --extensions` | `pi remove git:github.com/Sekoya88/reflexe` |
 | OpenCode | `opencode plugin reflexe@Sekoya88/reflexe --global` | `rm -r ~/.cache/opencode/packages/reflexe@Sekoya88`, then start it again | take `reflexe@Sekoya88/reflexe` out of `plugin` in `~/.config/opencode/opencode.jsonc` (or `.json`), then type the same `rm -r` |
+| Codex CLI | `npm install -g github:Sekoya88/reflexe && reflexe codex >>~/.codex/config.toml` | `npm install -g github:Sekoya88/reflexe` | take the lines under `# Reflexe` out of `~/.codex/config.toml`, **then** type `npm uninstall -g reflexe` |
 
 The next start of OpenCode takes about two minutes, once: with a first plugin, whichever it is, OpenCode installs a package of its own.
+
+`reflexe codex` prints the settings and changes nothing itself. If your file already has a `shell_environment_policy`, it says what to add to
+it. With `nvm`, another version of Node has another folder: type the line again there. To try it without touching your settings, start
+`reflexe run -- codex`.
 
 The others start through [the command](#guide), each time. The line that installed it updates it, and to take it out, start your agent
 without it.
 
 | Agent | Start it with |
 | --- | --- |
-| Codex CLI | `reflexe run -- codex` |
 | Cursor CLI | `reflexe run -- cursor-agent` |
 | Gemini CLI | `reflexe run -- gemini` |
 | Qwen Code | `reflexe run -- qwen` |

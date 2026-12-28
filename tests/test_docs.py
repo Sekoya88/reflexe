@@ -64,7 +64,7 @@ def test_guide():
     for row in (ROOT / "harnesses.tsv").read_text(encoding="utf-8").splitlines()[1:]:
         agent, _, load = row.split("\t")[:3]
         assert agent in text, f"the guide says nothing of {agent}"
-        if re.match(r"(reflexe|claude|pi|opencode) ", load):
+        if re.match(r"(reflexe|claude|pi|opencode|npm) ", load):
             assert load.partition(",")[0] in text, f"{agent}: the guide does not say how to load the layer: {load}"
 
 

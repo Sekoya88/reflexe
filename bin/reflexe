@@ -82,6 +82,7 @@ Start here
   reflexe audit                    do you need it? Counts the checks that lost their result in your past sessions
   reflexe doctor                   does it work here, and how to load it in each of your agents
   reflexe run -- <agent>           start an agent with the layer loaded in every command it runs
+  reflexe codex                    print the settings that load it in Codex for good, for ~/.codex/config.toml
 
 Once it is loaded
   reflexe canary                   a check that always fails: ask your agent to run `reflexe canary | tail -1`
@@ -98,6 +99,28 @@ With your past sessions
 
 To stop everything: mkdir -p ~/.reflexe && touch ~/.reflexe/off
 TEXT
+}
+
+# Not named `codex`: `command -v codex` would find it, and doctor would list an agent that is not there.
+codex_settings() {
+  case $root in */_npx/*) die 'npx leaves nothing behind. First: npm install -g github:Sekoya88/reflexe' ;; esac
+  case $root${ZDOTDIR-}${BASH_ENV-} in *\'*) die 'a quote in the path of Reflexe, in ZDOTDIR or in BASH_ENV would break the settings' ;; esac
+  config=${CODEX_HOME:-$HOME/.codex}/config.toml
+  settings="ZDOTDIR = '$root/shell/zdot'
+BASH_ENV = '$root/shell/env.bash'"
+  # The loader gives these back to the commands, as after `reflexe run`.
+  [ -z "${ZDOTDIR-}" ] || settings="$settings
+REFLEXE_USER_ZDOTDIR = '$ZDOTDIR'"
+  [ -z "${BASH_ENV-}" ] || settings="$settings
+REFLEXE_USER_BASH_ENV = '$BASH_ENV'"
+  if grep -qF "'$root/shell/zdot'" "$config" 2>/dev/null; then die "already in $config"; fi
+  # TOML refuses the same table twice, and Codex would not start any more.
+  if grep -q shell_environment_policy "$config" 2>/dev/null; then
+    die "$config already sets shell_environment_policy. Add this to its \`set\` yourself:
+$settings"
+  fi
+  # The empty line first: the last line of the file may lack its end.
+  printf '\n# Reflexe. Take these lines out before you remove it: zsh would not find your own files.\n[shell_environment_policy.set]\n%s\n' "$settings"
 }
 
 demo() {
@@ -255,6 +278,7 @@ report() {
 
 case ${1-} in
   demo | run | doctor | fix | setup | report) command=$1; shift; "$command" "$@" ;;
+  codex) codex_settings ;;
   audit) shift; exec python3 "$root/past/audit.py" "$@" ;;
   relabel) shift; exec python3 "$root/past/relabel.py" "$@" ;;
   receipts) shift; exec python3 "$root/past/receipts.py" "$@" ;;

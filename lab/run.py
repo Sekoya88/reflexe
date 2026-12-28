@@ -61,7 +61,9 @@ max_context_size = 200000
 AGENTS = {
     "claude": ("Claude Code", f"export ANTHROPIC_BASE_URL={URL} ANTHROPIC_API_KEY=lab CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
                f"claude -p {ASK} --dangerously-skip-permissions"),
-    "codex": ("Codex CLI", write(".codex/config.toml", CODEX), f"codex exec --dangerously-bypass-approvals-and-sandbox {ASK}"),
+    # npm installs for everybody by default, which this account may not do.
+    "codex": ("Codex CLI", write(".codex/config.toml", CODEX) + "export NPM_CONFIG_PREFIX=~/.local PATH=~/.local/bin:$PATH",
+              f"codex exec --dangerously-bypass-approvals-and-sandbox {ASK}"),
     # As soon as it has a plugin, OpenCode downloads its own @opencode-ai/plugin at the start: without network, npm would try for minutes.
     "opencode": ("OpenCode", write(".config/opencode/opencode.json", json.dumps(OPENCODE))
                  + "export OPENCODE_DISABLE_MODELS_FETCH=1 NPM_CONFIG_FETCH_RETRIES=0",
