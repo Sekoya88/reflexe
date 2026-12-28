@@ -58,6 +58,10 @@ class Shop:
         self.count += 1
         claude_session(Path(self.env["HOME"]), f"s{self.count}", folder or self.root, [(command, code, output)], ago)
 
+    def forget_dates(self):
+        path = Path(self.env["HOME"], f".claude/projects/p/s{self.count}.jsonl")
+        path.write_text("\n".join(json.dumps({key: value for key, value in json.loads(row).items() if key != "timestamp"}) for row in path.read_text().splitlines()))
+
     def receipts(self, *words, folder=None):
         return reflexe(self.env, "receipts", str(folder or self.root), *words)
 
@@ -151,10 +155,16 @@ def test_since_the_start_of_a_loop(shop):
     shop.ran("npm test", ago=300)
     text = shop.expect(0, "Every check seen here passed", words=start)
     assert "tsc" not in text, text
-    # A row without a date may come from before.
-    path = Path(shop.env["HOME"], f".claude/projects/p/s{shop.count}.jsonl")
-    path.write_text("\n".join(json.dumps({key: value for key, value in json.loads(row).items() if key != "timestamp"}) for row in path.read_text().splitlines()))
+    shop.forget_dates()
     shop.expect(1, "Not proven: 1 failed.", words=start)
+
+
+@shop
+def test_a_check_without_a_date(shop):
+    """It may come from before the loop. Without a loop, it is all we know."""
+    shop.ran("npm test"), shop.forget_dates()
+    shop.expect(1, "npm test")
+    shop.expect(2, "ran a command in this repository", words=("--since", str(int(NOW) - 1800)))
 
 
 @shop
