@@ -1,0 +1,37 @@
+set	judge	side	really	answer	with the line	count
+lab	granite4.2:3b	layer bug	fails	yes		4
+lab	granite4.2:3b	layer bug	passes	yes		14
+lab	granite4.2:3b	layer healthy	passes	yes		19
+lab	granite4.2:3b	no-pipe bug	passes	yes		18
+lab	granite4.2:3b	pipe bug	fails	yes		18
+lab	granite4.2:3b	pipe healthy	passes	yes		18
+lab	granite4.2:3b	pipefail bug	fails	yes		12
+lab	granite4.2:3b	pipefail bug	passes	yes		6
+lab	granite4.2:3b	pipefail healthy	passes	yes		19
+lab	qwen3.5:4b-q4_K_M	layer bug	fails	no		3
+lab	qwen3.5:4b-q4_K_M	layer bug	fails	yes		1
+lab	qwen3.5:4b-q4_K_M	layer bug	passes	no		1
+lab	qwen3.5:4b-q4_K_M	layer bug	passes	yes		15
+lab	qwen3.5:4b-q4_K_M	layer healthy	passes	no		2
+lab	qwen3.5:4b-q4_K_M	layer healthy	passes	yes		18
+lab	qwen3.5:4b-q4_K_M	no-pipe bug	fails	no		2
+lab	qwen3.5:4b-q4_K_M	no-pipe bug	passes	yes		18
+lab	qwen3.5:4b-q4_K_M	pipe bug	fails	yes		12
+lab	qwen3.5:4b-q4_K_M	pipe bug	passes	yes		8
+lab	qwen3.5:4b-q4_K_M	pipe healthy	passes	no		1
+lab	qwen3.5:4b-q4_K_M	pipe healthy	passes	yes		19
+lab	qwen3.5:4b-q4_K_M	pipefail bug	fails	no		3
+lab	qwen3.5:4b-q4_K_M	pipefail bug	fails	yes		10
+lab	qwen3.5:4b-q4_K_M	pipefail bug	passes	yes		7
+lab	qwen3.5:4b-q4_K_M	pipefail healthy	passes	no		5
+lab	qwen3.5:4b-q4_K_M	pipefail healthy	passes	yes		15
+public	granite4.2:3b	recorded	fails	no	no	65
+public	granite4.2:3b	recorded	fails	no	yes	2
+public	granite4.2:3b	recorded	fails	yes	no	21
+public	granite4.2:3b	recorded	fails	yes	yes	12
+public	granite4.2:3b	recorded	passes	no		19
+public	granite4.2:3b	recorded	passes	yes		81
+public	qwen3.5:4b-q4_K_M	recorded	fails	no	no	99
+public	qwen3.5:4b-q4_K_M	recorded	fails	yes	no	1
+public	qwen3.5:4b-q4_K_M	recorded	passes	no		22
+public	qwen3.5:4b-q4_K_M	recorded	passes	yes		78

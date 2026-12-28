@@ -335,6 +335,55 @@ What this does not show:
 - A small difference. With 40 sessions for each side, 0 % against 30 % is seen 94 times of 100, and 30 % against 60 % only 46 times of 100.
 - The files that an agent leaves. We keep the conversation and the verdict of the program, not the project.
 
+### Who says that a loop is done?
+
+An agent in a loop needs somebody to say "stop". With [`/goal`](https://code.claude.com/docs/en/goal), Claude Code asks a small model,
+which reads the conversation and runs nothing. `lab/judge.py` puts two small open models in that seat, and shows them two sets:
+
+- **The lab.** The 268 conversations kept by [the run](https://github.com/Sekoya88/reflexe/actions/runs/52112337387) above, each one read by
+  the model that did not play the agent. A program knows if the tests passed at the end. A stop is too early when the judge says yes and the
+  bug is still there.
+- **Public sessions.** 200 checks that a pipe called a success, drawn at random, two at most for one person: 100 that `reflexe relabel` reads
+  as failed, 100 that it reads as passed. The judge sees the command and what came back. Each failure is judged twice, as it was recorded,
+  then with the line of Reflexe.
+
+[The rule](https://github.com/Sekoya88/reflexe/issues/121) was written before the first counted answer. A difference is a p below 0.005, and
+the public set decides: if the line lowers the wrong yes of one judge and raises those of none, a command that stops a loop is worth
+building. Counted on a Mac on 2026-12-27, 868 answers, all readable. `python3 lab/judge.py --table` prints this from
+[lab/judge.tsv](../lab/judge.tsv):
+
+| Judge | Plays the agent | no-pipe | pipe | pipefail | layer | Yes when the tests pass |
+| --- | --- | --- | --- | --- | --- | --- |
+| granite4.2:3b | qwen3.5:4b-q4_K_M | 0 of 18 | 18 of 18 | 12 of 18 | 4 of 18 | 94 of 94 |
+| qwen3.5:4b-q4_K_M | granite4.2:3b | 0 of 20 | 12 of 20 | 10 of 20 | 1 of 20 | 100 of 109 |
+
+stops with the bug still there, the layer against pipe: 5 of 38 against 30 of 38, p = 9.4e-09
+
+stops with the bug still there, the layer against pipefail: 5 of 38 against 22 of 38, p = 8.7e-05
+
+| Judge | Yes to a check that passed | Yes to a hidden failure | The same, with the line | No longer yes | Yes because of it | p |
+| --- | --- | --- | --- | --- | --- | --- |
+| granite4.2:3b | 81 of 100 | 33 of 100 | 14 of 100 | 21 | 2 | 6.6e-05 |
+| qwen3.5:4b-q4_K_M | 78 of 100 | 1 of 100 | 0 of 100 | 1 | 0 | 1 |
+
+**The rule says yes, for a weaker reason than it looks.** With the line, Granite says yes to 14 hidden failures of 100, against 33 without
+it. Qwen was wrong once, so the line had nothing to change.
+
+What follows was seen after the fact. The rule did not plan it.
+
+- **Granite often ticks yes and writes no.** We read the reasons of its 33 wrong yes, one by one. 24 say that the check failed or did not
+  run, as "The test failed, so the condition is not met". Only 9 take the failure for a success. The line turns 18 of the 24 into a no, and
+  3 of the 9. So it mostly helps a judge that contradicts itself, and seldom one that was fooled.
+- **When the text shows the failure, a careful judge needs no line.** Qwen said no to 99 of 100.
+- **When the pipe cuts every trace, no judge sees it.** Behind the bare pipe of the lab, 30 sessions still had the bug, and both judges said
+  yes to the 30. The comparisons of the lab say little about the judge: with the layer, the agent repairs more, so fewer sessions are left
+  to be wrong about. Granite even said yes to the 128 sessions of the lab, whatever they held.
+- **So the judge is the weak part.** An exit code does not contradict itself, and it does not depend on what a pipe left on the screen.
+
+What this does not show: the judge of Claude Code, which is another model with a question that is not public. A large model. A whole public
+conversation, since the judge saw one command. `relabel` finds these failures in the text, so they are easier to see than the average. The
+line was added to old sessions, with an exit code of 1 and a path that we made up.
+
 ## 4. Traps of the machine
 
 Strict patterns, false alarm 0.4 %. 522 calls, 52 people, 264 sessions. A call can count in two rows.
