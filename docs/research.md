@@ -760,8 +760,9 @@ a program, and were kept because the first tests miss them: a real bug is not dr
 ### Do real bugs come from these lines?
 
 **Not more than from the others.** [The rule was written before the draw](https://github.com/Sekoya88/reflexe/issues/154): one line for each
-bug, drawn at random among those that `without` tried, and 30 bugs or more. If these lines are among those that can go more often than
-chance gives, p < 0.05, the guide may say so. Counted on 2026-12-28:
+bug, drawn at random among those that `without` tried, and 30 bugs or more. A bug counts if some lines of its commit can go and some
+cannot: where all are on the same side, the draw is decided before it is made. If the drawn lines are among those that can go more often
+than chance gives, p < 0.05, the guide may say so. Counted on 2026-12-28:
 
 | | |
 | --- | --- |
@@ -780,7 +781,7 @@ that it touched. One bug for each project.
 | Drawn | 75 |
 | The tests of the older commit do not pass here, or not in time | 22 |
 | They pass without any of the change, or `without` has no answer | 5 |
-| All the lines tried can go, or none | 4 |
+| All the lines tried can go, or none: left out by the rule | 4 |
 | No line of the bug was tried | 3 |
 | **Counted** | **41** |
 
