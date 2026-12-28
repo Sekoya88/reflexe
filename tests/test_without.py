@@ -214,6 +214,14 @@ def test_several_copies(shop):
 
 
 @shop
+def test_the_name_of_the_folder(shop):
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
+    for name in ("output", "t"):
+        shop.root = shop.root.rename(shop.root.parent / name)
+        shop.expect(1, "stays green without", words=("--copies", "2"))
+
+
+@shop
 def test_cut_in_the_middle(shop):
     """The time is over during a run, or the agent stops the command."""
     shop.write("src/cart.py", AFTER)

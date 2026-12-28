@@ -129,8 +129,8 @@ class Copy:
 
     def __init__(self, root, command, folder, home):
         self.root, self.home, self.running = root, Path(home), None
-        self.home.mkdir(exist_ok=True)
-        self.tree, self.date = self.home / Path(root).name, 0
+        self.tree, self.date = self.home / "tree" / Path(root).name, 0  # A project can be called "output" or "t", as our own files next to it.
+        self.tree.parent.mkdir(parents=True)
         clone = ["-Rpc"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
         said = subprocess.run(["cp", *clone, root, str(self.tree)], stderr=subprocess.PIPE, text=True, errors="replace").stderr.splitlines()
         for line in [line for line in said if "socket" not in line][:1]:
