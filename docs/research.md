@@ -691,8 +691,8 @@ at least.
 
 **Two pairs of commits hold the same code**, seen after the count. Without the second of each pair, something can go in 52 of 68.
 
-Not known: another language, a commit that no agent signed, a suite that needs a network, and whether these parts hide bugs. Most of these
-repositories have no star, and a person who signs commits with Claude is not everyone. The first 32 answers showed a crash and useless
+Not known: another language, a commit that no agent signed, a suite that needs a network. Whether these parts hide bugs is
+[another count](#do-real-bugs-come-from-these-lines). Most of these repositories have no star, and a person who signs commits with Claude is not everyone. The first 32 answers showed a crash and useless
 alarms, on types and versions: the filter changed, and everything was counted again. Of the 49 commits that nobody had looked at before,
 39 have something that can go. One model wrote the tool and read the parts. The list of the commits is not in this repository, because it
 names other people.
@@ -756,3 +756,43 @@ prints, a second turn is played. If not, there is no loop.
 
 Not known: another model, another language, an agent that can run its tests, a second session of the same project. The faults are made by
 a program, and were kept because the first tests miss them: a real bug is not drawn this way.
+
+### Do real bugs come from these lines?
+
+**Not more than from the others.** [The rule was written before the draw](https://github.com/Sekoya88/reflexe/issues/154): one line for each
+bug, drawn at random among those that `without` tried, and 30 bugs or more. A bug counts if some lines of its commit can go and some
+cannot: where all are on the same side, the draw is decided before it is made. If the drawn lines are among those that can go more often
+than chance gives, p < 0.05, the guide may say so. Counted on 2026-12-28:
+
+| | |
+| --- | --- |
+| Bugs that count | 41 |
+| Their line is one that can go | **8** |
+| By chance, from the share of such lines in each commit | 14.4 |
+| p, more often than by chance | 0.998 |
+
+**The draw.** The history of 156 public Python projects, known from the first count and from a short search. In each, a commit of November
+or December 2026, signed by Claude, whose title says that it fixes something, that changes or takes away lines of code, and that touches a
+test. `git blame` gives the commit that wrote most of these lines. `reflexe without` had three minutes on that older commit, with the tests
+that it touched. One bug for each project.
+
+| | Bugs |
+| --- | --- |
+| Drawn | 75 |
+| The tests of the older commit do not pass here, or not in time | 22 |
+| They pass without any of the change, or `without` has no answer | 5 |
+| All the lines tried can go, or none: left out by the rule | 4 |
+| No line of the bug was tried | 3 |
+| **Counted** | **41** |
+
+- **It goes the other way, and we had not asked.** 8 or fewer comes by chance 9 times in 1,000. So lines that a test holds may well be the
+  ones that get fixed. This was seen after the count: it needs its own rule and its own draw before anybody leans on it.
+- With all the lines of these bugs in place of one for each: 69 of 250 can go. A second script, that finds the lines another way, gives the same numbers.
+- **A test that holds a line does not say that the line is right.** It says that somebody would see it go. The 26 wrong values above say the same.
+- So `without` answers one question: what would no test notice? It does not say where the next bug is.
+
+Two things changed before any answer was read. The projects come from their history, because GitHub limits the search of commits. And a test that
+fails on the older commit in our sandbox, with the whole change, is left out: 32 bugs counted before that, 41 after.
+
+Not known: a forgotten case, that has no line of its own to blame. A bug that nobody found, and it may well sit where no test looks. A fix without a
+test. A title is no proof of a bug, and two months are short.
