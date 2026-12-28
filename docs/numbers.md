@@ -9,7 +9,7 @@ What was measured, in plain words, and what it does not show. How each number wa
 | Does the line reach the model? | [In ten agents of ten](#the-line-reaches-the-model-in-ten-agents-out-of-ten) | That the model believes it |
 | Is the bug gone at the end? | [32 times of 40 with Reflexe, 8 without](#is-the-bug-gone-at-the-end) | Another pipe |
 | And with a large model? | [No difference](#and-with-a-large-model): 40 times of 40 with Reflexe, 40 without | A long session, a real project |
-| Do the tests see the change? | [In 44 commits of 70](#green-with-the-change-green-without-it), a part of the code can go and they stay green | That a bug hides there |
+| Do the tests see the change? | [In 44 commits of 70](#green-with-the-change-green-without-it), a part of the code can go and they stay green | [That a bug hides there](research.md#do-real-bugs-come-from-these-lines) |
 | Does it save work? | [Claude Code stops running the suite twice](#claude-code-stops-running-the-suite-twice), just to read the error | A pipe that the agent chose |
 | Why not `pipefail`? | [It tells as much, but it blames healthy tests](#pipefail-tells-as-much-but-it-blames-healthy-tests) | |
 | Does it slow a command down? | About 1 ms, 2 to 10 with a pipe, 4 to 19 when the pipe hides a failure, up to 25 when its output is kept | Your machine: `python3 scripts/cost.py` |

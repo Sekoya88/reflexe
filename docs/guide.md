@@ -186,6 +186,10 @@ more than a quarter of the time, or if they refuse to run side by side. `--copie
 It is not a score to bring to zero: a line for the eyes only, or that starts the program, often has no test, and that is fine. A loop
 that waits for it is not a good idea either, as far as we know: after the tests that a large model wrote, the list showed 3 of the 30 faults
 that they still missed. [The count](research.md#is-the-list-worth-a-loop).
+
+It does not say where the next bug is: a line that it names is not known to break more often than another. Of 41 real bugs, 8 were on
+such a line, and chance gives 14. [The count](research.md#do-real-bugs-come-from-these-lines).
+
 [What it cuts, and what it leaves alone](spec.md#14-without).
 
 **On each pull request.** In GitHub Actions, after the steps that install your project, this line puts the list in the summary of the run. Write
