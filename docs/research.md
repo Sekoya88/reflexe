@@ -1,6 +1,6 @@
 # Research notes
 
-What was measured from 2026-12-25 to 27, how, and what turned out to be wrong. No session, command or name is in this
+What was measured from 2026-12-25 to 28, how, and what turned out to be wrong. No session, command or name is in this
 repository: only counts.
 
 ## Data
@@ -503,6 +503,21 @@ Same sets, read with a wider list of checks (compilers, Git hooks and test scrip
 | A part of the suite only | 890 of 1,957 test runs (45 %) |
 
 After a partial run that passed, 12 of 117 turns speak of all the tests (10 %, 6 to 17).
+
+**A red test that turns green.** Which files did the agent edit between a test run that failed and the next one that passed? 170 such
+pairs with an edit, in 87 sessions of 48 people, known test runners only:
+
+| Edited in between | Pairs | Mean per person |
+| --- | --- | --- |
+| Code only | 102 (60 %) | 46 % |
+| Tests only | 55 (32 %) | 44 % |
+| Both | 12 (7 %) | 7 % |
+| Unknown | 1 (1 %) | 2 % |
+
+- A test changed in 39 % of the pairs (28 to 59). That is no proof of a cheat: in 43 of these 67, the agent had already edited the same
+  test before the failure, so it was often repairing its own work. In the other 24 (14 % of the pairs, 8 to 25), it had not.
+- Nobody read these pairs to say which changes were right. This is why `reflexe receipts --since` names the test and still ends with 0.
+- One person gives 46 of the 170 pairs. The intervals draw the people again, not the pairs.
 
 **Flaky checks.** 61 pairs of the same check with no edit seen in between: 27 changed result. All 27 were read and none is
 flaky: a missing install, a formatter, a sandbox, an edit made elsewhere. With 61 pairs, the true rate can still be 6 %.

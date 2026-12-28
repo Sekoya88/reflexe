@@ -160,7 +160,14 @@ echo "$told"
 not, `$told` names the check that failed or that the agent forgot, and the next turn reads it. The 8 is yours to choose, but keep a
 maximum: a task that cannot be done would never end. When the loop stops at the last turn, the last line says what is not proven.
 
-It believes the checks that ran, whatever they test: an agent that empties a test gets its 0. Read the changes before you merge.
+It believes the checks that ran, whatever they test, and an agent can repair the test instead of the code. So the last line also names
+the tests that were there at the start and are not the same now:
+
+```
+Every check seen here passed, and no file that Git lists changed since. Tests changed since the start: tests/test_shop.py. Read them: a test that changed proves less.
+```
+
+The loop still ends, because changing a test is often the right work. Read these files before you merge.
 
 ## Make the pipe fail
 
