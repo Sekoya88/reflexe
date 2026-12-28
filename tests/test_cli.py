@@ -273,13 +273,13 @@ def test_a_socket_as_input():
             assert code == 0 and "failed with exit code 1, and the pipe hid it" in text, (level, code, text)
 
 
-def session(calls):
+def session(calls, when=None):
     """What Claude Code writes, reduced to what the audit reads. Every value is invented."""
     for number, (command, text, error) in enumerate(calls):
         ask = {"type": "tool_use", "id": f"t{number}", "name": "Bash", "input": {"command": command}}
         answer = {"type": "tool_result", "tool_use_id": f"t{number}", "is_error": error, "content": [{"type": "text", "text": text}]}
-        yield json.dumps({"message": {"content": [ask]}})
-        yield json.dumps({"message": {"content": [answer]}})
+        yield json.dumps({"timestamp": when, "message": {"content": [ask]}})
+        yield json.dumps({"timestamp": when, "message": {"content": [answer]}})
 
 
 def test_audit():
@@ -312,6 +312,30 @@ def test_audit():
             path.write_text("\n".join(session([("mypy . | tail -3; pytest | tail -3", "2 failed", False)])))
         text = reflexe(env, "audit")[1]
         assert "2 checks (100 %)" in text and "the layer announced 0 of these 1 failures" in text, ("one command, two checks", text)
+        assert "zsh" not in text, "nothing to say when no glob was lost"
+
+
+def test_audit_counts_the_globs():
+    """The count that says if the patch works here: the same one, before it and since it."""
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env = machine(folder)
+        project, patch = Path(env["HOME"], ".claude/projects/p"), Path(env["HOME"], ".reflexe/active/zsh-glob.zsh")
+        project.mkdir(parents=True)
+        lost = [("grep -l a src/*.ts *.md | head", "(eval):1: no matches found: *.md", False),
+                ("cat *.log", "Exit code 1\nzsh:3: no matches found: *.log", True),
+                ("pwd; ls *.md | wc -l", "/work\n(eval):1: no matches found: *.md\n0", False),
+                ("rg found", "notes.md: zsh: no matches found: *.md", False)]
+        (project / "before.jsonl").write_text("\n".join(session([*lost, ("ls", "a", False)], "2027-01-01T00:00:00Z")))
+        text = reflexe(env, "audit")[1]
+        assert "zsh threw away 3 commands of 5: a glob matched nothing. 2 of them came back as a success\nreflexe setup repairs it" in text, text
+        patch.parent.mkdir(parents=True)
+        patch.write_text("setopt no_nomatch\n")
+        os.utime(patch, (1798848000, 1798848000))  # 2027-01-02
+        later = "\n".join(session([("ls", "a", False), ("cat *.md", "cat: *.md: No such file or directory", True)], "2027-01-03T00:00:00Z"))
+        (project / "after.jsonl").write_text(later.replace('"t0"', '"t10"').replace('"t1"', '"t11"'))
+        text = reflexe(env, "audit")[1]
+        assert "zsh threw away 3 commands of 7" in text and "since the patch is on: 0 of 2 commands" in text, text
+        assert "repairs it" not in text, "it is on"
 
 
 if __name__ == "__main__":

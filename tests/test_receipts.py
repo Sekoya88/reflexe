@@ -318,16 +318,16 @@ def test_stop(shop):
     code, reason, _ = live.stop(last_assistant_message="Done, all 12 tests pass. Nothing is committed.")
     assert code == 0 and '"npm test" passed' in reason and "and a.py changed" in reason and "\n" not in reason, reason
     assert live.stop() == silent, "once for one state"
-    live.edit("a.py", 31.5)
-    assert "a.py" in live.stop()[1], "another edit of the same file"
     live.bash("sed -i s/1/2/ web/d.ts", 31, **pulled)
     assert "web/d.ts" in live.stop()[1] and not live.stop()[1]
-    live.bash("npm test", 30, path=live.path.with_suffix("") / "subagents/agent-1.jsonl")
+    live.edit("web/d.ts", 30)
+    assert "web/d.ts" in live.stop()[1], "another edit of the same file"
+    live.edit("a.py", 29), live.bash("npm test", 28, path=live.path.with_suffix("") / "subagents/agent-1.jsonl")
     assert live.stop() == silent, "a sub-agent checked it"
-    live.edit("a.py", 29), live.bash("npm test", 28)
+    live.edit("a.py", 27), live.bash("npm test", 26)
     assert live.stop() == silent, "checked again"
 
-    live.edit("a.py", 27)
+    live.edit("a.py", 25)
     whole = receipts.end_of(live.path)
     with mock.patch("receipts.TAIL", 700):
         end = receipts.end_of(live.path)
@@ -344,7 +344,7 @@ def test_stop(shop):
     for text in ("", "{}", "not json", '{"transcript_path": "/nowhere"}'):
         code, reason, error = live.stop(text=text)
         assert code == 1 and not reason and error, (text, code, reason)
-    live.edit("f.py", 26)
+    live.edit("f.py", 24)
     shutil.rmtree(home), home.write_text("")
     code, reason, error = live.stop()
     assert code == 1 and not reason and error, "what cannot be remembered is not said"

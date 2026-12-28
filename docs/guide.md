@@ -12,6 +12,7 @@ What you do with Reflexe once you know what it is: the [README](../README.md) sa
 | Prove that your tests saw the last version of your code | [Before a pull request](#before-a-pull-request) |
 | Stop `&& git commit` after a hidden failure | [Make the pipe fail](#make-the-pipe-fail) |
 | Add a check that it does not know | [Teach it a check](#teach-it-a-check) |
+| Use it with a large model | [With a large model](#with-a-large-model) |
 | Repair what your machine lacks | [Traps](#traps) |
 | Know if it helps you, or correct old sessions | [Your past sessions](#your-past-sessions) |
 | Stop it, for an hour or for good | [Turn it off](#turn-it-off) |
@@ -133,9 +134,8 @@ request. The exit code is 0 only when a test ran, every check passed and nothing
 **Claude Code can hear it before it stops.** With the plugin, [one command](#with-a-large-model) turns this on. When it is about to end a
 turn, and it changed code without running any check after, it reads one sentence, once:
 
-```
-[reflexe] "npm test" passed at 2026-12-28 11:36 +0100, and shop.py changed since it started: run it again, or say that these changes were not checked.
-```
+> "npm test" passed at 2026-12-28 11:36 +0100, and shop.py changed since it started: run it again, or say that these changes were not
+> checked.
 
 It says nothing if the last message already admits it, if a task still runs, or if only a document changed.
 [The rules](spec.md#the-end-of-a-turn).
@@ -207,8 +207,10 @@ bin/reflexe setup
   search at all when there is no `.md` file here, and still returns 0.
 - Claude Code, with the plugin, [hears before it stops](#before-a-pull-request) that it changed code after the last check.
 
-It proves each patch, and says which file to remove to undo it. Do not expect a faster agent: it is there for the few times when
-nothing else would have told.
+It proves each patch, and says which file to remove to undo it. Is the first one worth it here? `bin/reflexe audit` counts the commands
+that zsh threw away in your past sessions, then the same count since the patch is on.
+
+Do not expect a faster agent: it is there for the few times when nothing else would have told.
 
 ## Traps
 

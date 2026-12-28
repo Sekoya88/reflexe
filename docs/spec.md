@@ -167,7 +167,7 @@ GNU), `zsh-glob` (a glob without a match).
 | --- | --- | --- |
 | `reflexe demo` | Runs an invented suite that fails behind `tail`, without the layer, then with it. It has a home of its own: nothing enters the journal, and `off` does not silence it | 0, 1 if the layer says nothing |
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
-| `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Those of the sessions without a single note are counted apart: the layer may not have been loaded there. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then the trial, if there is one | 0 |
+| `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Those of the sessions without a single note are counted apart: the layer may not have been loaded there. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then how many commands zsh threw away for a glob without a match, and how many since the patch of this trap is on. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
 | `reflexe receipts [folder] [--days N] [--since SECONDS] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen. Its canaries do not enter the journal | 0 |
@@ -404,7 +404,7 @@ in no documentation. If it goes away, the edits made in the shell are not seen, 
 
 When it breaks, it ends with 1, which Claude Code shows to the person and which does not hold the agent.
 
-What `receipts` does not see, in its table or at the end of a turn:
+What `receipts` does not see:
 
 | Limit | What happens |
 | --- | --- |
@@ -416,7 +416,7 @@ What `receipts` does not see, in its table or at the end of a turn:
 | A check that a person ran in a terminal | Not seen |
 | An option that sends the check elsewhere: `make -C ../other test` | Counted here |
 | `a && b` that fails | The checks of the chain are all "failed": nothing says which one it was |
-| A person or another agent edits at the same time | Their files count too, and the hook names them |
+| A person or another agent edits at the same time | Their files count too in the table, not at the end of a turn |
 | The layer turned off in the middle of a session where it spoke | Its silence is still read as a success |
 | Another way to make a test pass: a script of `package.json`, a setting of the test runner, a test inside a code file as in Rust | Not named by `--since` |
 | A single test that failed and never ran again | The answer stays "not proven" until it is older than `--days`, or than `--since` |

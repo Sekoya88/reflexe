@@ -16,8 +16,11 @@ import reading
 import sessions
 import trial
 
+HOME = Path(os.environ.get("REFLEXE_HOME") or Path.home() / ".reflexe")
 SHELL = Path(__file__).resolve().parent.parent / "shell"
 NOTE = "[reflexe] hidden failure: "
+# What zsh writes when it throws a command away. A command can print this too, in a log, but not at the start of a line.
+GLOB = re.compile(r"^(?:\(eval\)|(?:\S*/)?zsh)(?::[\w ]*\d+)?: no matches found: ", re.M)
 KINDS = {"test": "tests", "types": "type checks", "lint": "lints", "build": "builds"}
 
 
@@ -28,9 +31,9 @@ def any_check():
 
 
 def keep(found):
-    """Every command of one session file, with its text only when it may hold a check."""
+    """Every command of one session file, with its text only when it may hold a check, and at least what zsh said of a glob."""
     check = any_check()
-    return [call if check.search(call.command) else call._replace(command="", output=None if call.output is None else "")
+    return [call if check.search(call.command) else call._replace(command="", output=call.output and "".join(GLOB.findall(call.output)[:1]))
             for call in sessions.read(*found)]
 
 
@@ -82,6 +85,21 @@ def report(agent, calls, files, days):
     print("You need the layer." if count["pipe"] >= 0.05 * len(checks) else "Under 5 %: you do not need the layer.")
 
 
+def globs(calls):
+    """How often zsh threw a command away, then the same count since the patch is on: did it work here?"""
+    thrown = [call for call in calls if GLOB.search(call.output or "")]
+    patch = HOME / "active/zsh-glob.zsh"
+    if thrown:
+        print(f"\nzsh threw away {len(thrown)} commands of {len(calls)}: a glob matched nothing. "
+              f"{sum(not call.failed for call in thrown)} of them came back as a success")
+    if patch.exists():
+        since = patch.stat().st_mtime
+        after = [call for call in calls if call.time > since]
+        print(f"since the patch is on: {sum(call.time > since for call in thrown)} of {len(after)} commands")
+    elif thrown:
+        print("reflexe setup repairs it")
+
+
 def main():
     parser = argparse.ArgumentParser(prog="reflexe audit", description=__doc__.splitlines()[0])
     parser.add_argument("--days", type=int, default=30, help="how far back to look (default 30)")
@@ -91,7 +109,8 @@ def main():
     for agent in sessions.READERS:
         if files[agent] or agent == "Claude Code":
             report(agent, [call for call in calls if call.agent == agent], files[agent], days)
-    trial.report(Path(os.environ.get("REFLEXE_HOME") or Path.home() / ".reflexe") / "journal.tsv", judge)
+    globs(calls)
+    trial.report(HOME / "journal.tsv", judge)
 
 
 if __name__ == "__main__":
