@@ -241,30 +241,30 @@ def test_the_copy(shop):
 def test_a_large_checkout(shop):
     """What the copies cost is in the time that was asked for. An invented clock: a real one says little on a busy machine."""
     shop.write("src/cart.py", AFTER)
-    clock, made, real = [0.0], [], (without.Copy, without.time, without.shutil, without.AWAY)
+    clock, made, now, real = [0.0], [], SimpleNamespace(), (without.Copy, without.time, without.shutil, without.AWAY)
 
     class Slow(without.Copy):
         def __init__(self, *words):
             super().__init__(*words)
-            clock[0] += cost
+            clock[0] += now.cost
             made.append(self)
 
         def run(self, seconds):
-            clock[0] += max(0, min(seconds, suite))
+            clock[0] += max(0, min(seconds, now.suite))
             (self.home / "output").touch()
-            return None if seconds < suite else "coupon=None" in (self.tree / "src/cart.py").read_text()
+            return None if seconds < now.suite else "coupon=None" in (self.tree / "src/cart.py").read_text()
 
     def rmtree(path, **words):
-        clock[0] += without.AWAY * cost * len(made)
+        clock[0] += without.AWAY * now.cost * len(made)
         real[2].rmtree(path, **words)
     without.Copy, without.time = Slow, SimpleNamespace(monotonic=lambda: clock[0], time=time.time)
     without.shutil, without.AWAY = SimpleNamespace(**{**vars(real[2]), "rmtree": rmtree}), 2  # As on a Mac.
     try:
-        for cost, suite, most, count in ((0, 1, 4, 4), (2, 1, 4, 3), (3, 1, 4, 2), (20, 1, 4, 1), (0, 25, 1, 1), (20, 25, 1, 1), (40, 25, 1, 1), (60, 25, 1, 1)):
+        for now.cost, now.suite, most, count in ((0, 1, 4, 4), (2, 1, 4, 3), (3, 1, 4, 2), (20, 1, 4, 1), (0, 25, 1, 1), (20, 25, 1, 1), (40, 25, 1, 1), (60, 25, 1, 1)):
             clock[0], made[:] = 0.0, []
             without.without(str(shop.root), ["true"], None, 1.5, most)
-            assert len(made) == count, (cost, len(made))
-            assert most > 1 or clock[0] <= max(90, 3 * cost), (cost, clock[0])
+            assert len(made) == count, (now, len(made))
+            assert most > 1 or clock[0] <= max(90, 3 * now.cost), (now, clock[0])
     finally:
         without.Copy, without.time, without.shutil, without.AWAY = real
 

@@ -437,8 +437,8 @@ What `receipts` does not see:
 
 1. **The copy.** The whole checkout, with what Git ignores, in a temporary folder that goes away at the end. Where the disk can, the copy
    shares its blocks. On a Mac, one call to `clonefile` makes a whole folder, three levels down: `cp` needs one for each file. A single call
-   for the checkout would be as fast, and no other program could write until it ends. If the call is refused, `cp` does the work. The path of the checkout is replaced in the command, in the environment, and in the virtual environments that Python
-   put inside. Several copies work at the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine.
+   for the checkout would be as fast, and no other program could write until it ends. If the call is refused, `cp` does the work. The path
+   of the checkout is replaced in the command, in the environment, and in the virtual environments that Python put inside. Several copies work at the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine.
    Each has a temporary folder of its own, the first one has yours. Nothing is written in the checkout. The tests are yours, and run with your rights, as when you type
    them.
 2. **The change.** From the commit where the branch left `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`, the first that
