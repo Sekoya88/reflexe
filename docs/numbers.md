@@ -9,6 +9,7 @@ What was measured, in plain words, and what it does not show. How each number wa
 | Does the line reach the model? | [In ten agents of ten](#the-line-reaches-the-model-in-ten-agents-out-of-ten) | That the model believes it |
 | Is the bug gone at the end? | [32 times of 40 with Reflexe, 8 without](#is-the-bug-gone-at-the-end) | Another pipe |
 | And with a large model? | [No difference](#and-with-a-large-model): 40 times of 40 with Reflexe, 40 without | A long session, a real project |
+| Do the tests see the change? | [In 44 commits of 70](#green-with-the-change-green-without-it), a part of the code can go and they stay green | That a bug hides there |
 | Does it save work? | [Claude Code stops running the suite twice](#claude-code-stops-running-the-suite-twice), just to read the error | A pipe that the agent chose |
 | Why not `pipefail`? | [It tells as much, but it blames healthy tests](#pipefail-tells-as-much-but-it-blames-healthy-tests) | |
 | Does it slow a command down? | About 1 ms, 2 to 10 with a pipe, 4 to 19 when the pipe hides a failure, up to 25 when its output is kept | Your machine: `python3 scripts/cost.py` |
@@ -72,6 +73,21 @@ times in a session, against 4 to 6. For Opus, nothing changed. [How it was count
 
 So the line is not there to make a large model smarter. It is there for what believes an exit code: `&&`, a hook, a script, a loop. And for
 small models.
+
+## Green with the change, green without it
+
+We took 107 public commits signed by Claude, with code and tests in Python. The tests of 70 could run here. `reflexe without` took each part
+of the change away, and ran them again:
+
+- in 44 commits, a part of the code can go and the tests stay green;
+- in 10, the whole change can go. Most of these add tests for older code;
+- in 16, a test holds each part.
+
+Large models do it too: a part can go in 26 commits of the 44 signed by Claude Opus 5.5.
+
+We drew 20 of these parts at random and read them. For 13, a test should have failed: a refusal in production, a rollback, a migration. And
+for more than half of the parts, a report of coverage shows nothing missing: the line ran, and nobody looked at what it did.
+[How it was counted, and what it does not show](research.md#10-green-with-the-change-green-without-it).
 
 ## Claude Code stops running the suite twice
 

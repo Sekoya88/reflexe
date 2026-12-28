@@ -647,3 +647,50 @@ repositories pipe a test program of their own, not read further), and whether on
 read. One repository looks for a single word in its log, in 3 of the 4 steps above: if that word can be missing, the share is
 0.54 % (0.30 to 1.00 %). One model read the alarms, in two sessions, and the second knew the count of the first. No person read
 them. The scripts and the answers of GitHub are not in this repository, because they name other repositories.
+
+## 10. Green with the change, green without it
+
+Agents write the code and its tests together. How often would the tests stay green if a part of the code was not there?
+[A rule was written before the count](https://github.com/Sekoya88/reflexe/issues/139): `reflexe without` is worth building if this is true
+of 30 % of the commits or more, and dropped under 10 %. Counted on 2026-12-28: **77 %.**
+
+**The draw.** Public commits that carry `Co-Authored-By: Claude`, on 14 days of November and December 2026, found with the commit search of
+GitHub, with the word `pytest`. One per repository, no fork, 1 to 8 files of Python code and 5 to 300 lines added there, with tests in the
+same commit: 107. Each one ran in a sandbox without network, with the packages that install without a build. The command is the whole
+suite when it passes in 20 seconds, 47 times, or the test files of the commit, 23 times. `reflexe without` had two minutes for each.
+
+| | Commits |
+| --- | --- |
+| Drawn | 107 |
+| Their tests do not pass here, or not in a copy | 37 |
+| Counted | 70 |
+| **A part can go, and the tests stay green** | **44** |
+| The tests pass without any of the change | 10 |
+| A test holds each part that was tried | 16 |
+
+- 44 commits hold 235 such parts, 4 in the middle one. In the commits that add 20 lines of code or fewer, 8 of 20 have one. In the larger
+  ones, 36 of 50.
+- **Large models do it too.** The signature names the model: a part can go in 26 commits of 44 for Claude Opus 5.5, 12 of 18 for Sonnet 5.5,
+  4 of 5 for Fable 5.2. Nothing says who wrote what in a commit, and the kinds of projects differ: this does not compare the models.
+- The middle answer took 7 seconds. Nine had parts left when the time was over.
+- **A report of coverage would show nothing missing in most of them.** `coverage` knew 203 of these parts. Every line ran in 90. 28 more
+  are inside a statement that ran. Some lines did not run in 54, none in 31.
+
+**Is it code that a test should hold?** 20 parts of the 235 were drawn at random and read one by one.
+
+| | Parts |
+| --- | --- |
+| Yes: a rollback after an error, a refusal of the open login in production, the columns of a migration, an old format still read... | 13 |
+| No: words for the eyes, the look of a table, settings, paths, scripts of the build | 7 |
+
+Four of the 13 can be argued. The rule asked for half.
+
+**The second row is weaker than it looks.** Read one by one, six of these ten commits add tests for older code, and a script beside. Two only
+clean up. One runs its tests with a program of its own, which the bench did not. One is a fix whose test passes without the fix, on macOS
+at least.
+
+Not known: another language, a commit that no agent signed, a suite that needs a network, and whether these parts hide bugs. Most of these
+repositories have no star, and a person who signs commits with Claude is not everyone. The first 32 answers showed a crash and useless
+alarms, on types and versions: the filter changed, and everything was counted again. Of the 49 commits that nobody had looked at before,
+39 have something that can go. One model wrote the tool and read the parts. The list of the commits is not in this repository, because it
+names other people.

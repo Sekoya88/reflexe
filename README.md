@@ -139,6 +139,17 @@ npx github:Sekoya88/reflexe audit
 
 It reads your past sessions, on your machine, and sends nothing. If you do not need Reflexe, it says so.
 
+## Three ways a green can lie
+
+| Your agent says "all green", but | What tells |
+| --- | --- |
+| a pipe hid the failure | The line, by itself |
+| the tests ran before the last edit | [`reflexe receipts`](docs/guide.md#before-a-pull-request), or one sentence before Claude Code stops |
+| they would be green without the change too | [`reflexe without -- npm test`](docs/guide.md#would-a-test-see-it): it takes each part of the change away, in a copy, and names those that no test misses |
+
+The first one hardly matters to a large model that you watch. The third one does: in 26 of the 44 public commits signed by Claude Opus 5.5
+that we could play, a part of the code can go and the tests stay green. [How we counted](docs/numbers.md#green-with-the-change-green-without-it).
+
 ## See it first
 
 No agent needed, nothing to install:
