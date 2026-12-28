@@ -327,10 +327,10 @@ def test_stop(shop):
     assert live.stop() == silent, "a sub-agent checked it"
     live.edit("a.py", 27), live.bash("npm test", 26)
     assert live.stop() == silent, "checked again"
-    live.bash("npm test; sed -i s/1/2/ web/d.ts", 26, took=1, **pulled)
+    live.bash("npm test; sed -i s/1/2/ web/d.ts", 25, took=1, **pulled)
     assert live.stop() == silent, "one command: nobody can say if the edit came before the test"
 
-    live.edit("a.py", 25)
+    live.edit("a.py", 24)
     whole = receipts.end_of(live.path)
     with mock.patch("receipts.TAIL", 700):
         end = receipts.end_of(live.path)
@@ -348,7 +348,7 @@ def test_stop(shop):
     for text in ("", "{}", "not json", '{"transcript_path": "/nowhere"}'):
         code, reason, error = live.stop(text=text)
         assert code == 1 and not reason and error, (text, code, reason)
-    live.edit("f.py", 24)
+    live.edit("f.py", 23)
     shutil.rmtree(home), home.write_text("")
     code, reason, error = live.stop()
     assert code == 1 and not reason and error, "what cannot be remembered is not said"
