@@ -1,0 +1,1 @@
+# npm packs a clean clone, so there is nothing to leave out. Without this file, `npx github:Sekoya88/reflexe` starts with a warning.

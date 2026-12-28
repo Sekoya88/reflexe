@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "past"))
 import oracle  # noqa: E402
@@ -260,6 +261,29 @@ def test_crowd(folder):
     check("a crowded machine does not stop a replay", (done, crowd) == ((0, "fine\n", {}), [0]), (done, crowd))
 
 
+def test_the_four_runs():
+    """The second run of each command is told as well as the first."""
+    real, seen = replay.run, []
+    replay.run = lambda command, *_: seen.append(command) or (0, f"{command} {len(seen)}", {})
+    try:
+        told = replay.prove(None, "old", "new", 0, "")
+    finally:
+        replay.run = real
+    outputs = [run[1] for run in (told["before"], told["after"], told["again"]["after"], told["again"]["before"])]
+    check("the four runs are told", outputs == ["old 1", "new 2", "new 3", "old 4"], told)
+
+
+def test_a_low_limit():
+    """The limit of the person can be under ours, and the system lets nobody raise it."""
+    real, asked = replay.resource, {}
+    replay.resource = SimpleNamespace(**{**vars(real), "getrlimit": lambda _: (7, 7), "setrlimit": asked.__setitem__})
+    try:
+        replay.limits()()
+    finally:
+        replay.resource = real
+    check("a low limit on processes stays", asked[real.RLIMIT_NPROC] == (7, 7), asked)
+
+
 def test_root():
     """No limit on processes holds root: a fork bomb would go on."""
     real, os.getuid, refused = os.getuid, lambda: 0, ""
@@ -273,7 +297,7 @@ def test_root():
 
 
 if __name__ == "__main__":
-    test_oracle(), test_root()
+    test_oracle(), test_root(), test_the_four_runs(), test_a_low_limit()
     try:
         replay.check_sandbox()
     except replay.Refused as reason:

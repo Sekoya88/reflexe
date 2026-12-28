@@ -179,6 +179,16 @@ nobody looked at its result.
 The change is the code that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after
 a minute and a half, because Claude Code waits two for a command, and says what it had no time to try: `--minutes 10` gives it
 more. It ends with 0 only when a test holds each part, so a loop can wait for it: `told=$(reflexe without -- pytest -q) && break`.
+
+**On each pull request.** In GitHub Actions, after the steps that install your project, this line puts the list in the summary of the run. Write
+your own test command in the place of `npm test`:
+
+```yaml
+- run: npx --yes github:Sekoya88/reflexe without --base "origin/$GITHUB_BASE_REF" --minutes 10 -- npm test 2>&1 | sed 's/^/    /' | tee -a "$GITHUB_STEP_SUMMARY" || true
+```
+
+`actions/checkout` needs `fetch-depth: 0`, or there is nothing to compare with. `|| true` is on purpose: some parts of a change need no test, so
+the list is for the person who reviews, and blocks nobody. [Ours](../.github/workflows/without.yml).
 It tries several parts at the same time, each in its own copy: one copy for two processors, four at most. It keeps to one if your tests take
 more than a quarter of the time, or if they refuse to run side by side. `--copies 1` asks for one from the start.
 

@@ -248,6 +248,8 @@ def test_load(shell, machine):
     for _ in range(2):
         code = machine.run(["sh", str(ROOT / "hooks/session-start")], layer=False, **hook)
         check(f"{shell}: the hook is silent", code == (0, b"", b""), code)
+    nowhere = machine.run(["sh", str(ROOT / "hooks/session-start")], layer=False, **{**hook, "CLAUDE_ENV_FILE": ""})
+    check(f"{shell}: the hook does nothing without a session file", nowhere == (0, b"", b""), nowhere)
     load = session.read_text()
     check(f"{shell}: the hook writes one line", load.count("\n") == 1, load)
     failing = "pytest -q 2>&1 | tail -1"

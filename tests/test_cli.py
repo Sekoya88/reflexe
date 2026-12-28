@@ -177,7 +177,7 @@ def test_what_the_night_left():
         patch.write_text(written)
         proof.write_text("cause: greet: unrecognized option\nfailures repaired: 3\nnow: \x1b[2Kerased\n")
         text = reflexe(env, "doctor")[1]
-        assert "reflexe fix greet-loud" in text and "no --loud here" in text and "\x1b" not in text and not ran.exists(), text
+        assert f"{ROOT}/bin/reflexe fix greet-loud" in text and "no --loud here" in text and "\x1b" not in text and not ran.exists(), text
         assert reflexe(env, "fix", "greet-loud")[0] == 1, "an agent has no terminal"
         for path in ("../candidates/greet-loud", "../../.reflexe/candidates/greet-loud"):
             assert "which trap" in in_terminal(env, "fix", path)[1] and not ran.exists(), "a path must not go around the question"
