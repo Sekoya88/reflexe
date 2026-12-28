@@ -39,7 +39,7 @@ class Machine:
             path.mkdir(parents=True)
         self.root = self.folder / "reflexe"
         shutil.copytree(ROOT / "shell", self.root / "shell")
-        for name in ("pytest", "vitest", "npm", "mise", "cargo", "git", "mytool", "cat-nothing"):
+        for name in ("pytest", "vitest", "npm", "mise", "cargo", "blood", "git", "mytool", "cat-nothing"):
             self.tool(name, 'echo "$0: 1 failed" | sed "s#.*/##"\necho end\nexit "${CODE-1}"')
         # As Node does when its reader leaves: a healthy check that fails because of `| head`.
         self.tool("jest", "trap '' PIPE\nseq 50000 2>/dev/null || exit 120")
@@ -151,9 +151,14 @@ SPEAKS = {
     "npm run compile | tail -1": "npm run compile",
     "npm run format:check | tail -1": "npm run format:check",
     "cargo fmt --all -- --check | tail -1": "cargo fmt --all -- --check",
+    "blood test -k sum | tail -1": "blood test -k sum",
+    "blood check | tail -1": "blood check",
+    "blood lint | tail -1": "blood lint",
+    "blood build | tail -1": "blood build",
     "npm run -s dev | tail -1": None,
     "mise run fmt | tail -1": None,
     "cargo fmt | tail -1": None,
+    "blood run main | tail -1": None,
     "if pytest | tail -1; then echo green; fi": "pytest",
     "echo 'a | b' | cat; pytest | tail -1": None,  # Two pipes of the same size: it could be either.
     "echo a | cat | cat; pytest | tail -1": "pytest",
