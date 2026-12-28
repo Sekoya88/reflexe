@@ -443,9 +443,9 @@ What `receipts` does not see:
    tried. If they fail, it is cut: each changed line goes back to the old line it looks like, then each statement goes away with the deeper
    lines that follow it, then the statements inside. The largest first, until the time is over.
 
-It accuses only on a run that ended with 0. A failure, a run three times longer than the first one, or a version that is not code any more
-all count as "a test holds it". Nothing is run for a comment, a type, an import, a line for a log, a version, words in a string of several
-lines, or a new layout: a test has nothing to say about them.
+It accuses only on a run that ended with 0. A failure, a run that lasts three times the first one and ten seconds more, or a version that is
+not code any more all count as "a test holds it". Nothing is run for a comment, a type, an import, a line for a log, a version, a text that
+stands alone, or a new layout: a test has nothing to say about them.
 
 | It does not see | What happens |
 | --- | --- |

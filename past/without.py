@@ -162,7 +162,11 @@ class Copy:
     def run(self, seconds):
         """Does the command pass? None if it did not end in time."""
         with open(self.home / "output", "wb") as output:
-            running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
+            try:
+                running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
+            except OSError as error:
+                output.write(str(error).encode())
+                return False
             try:
                 return running.wait(seconds) == 0
             except subprocess.TimeoutExpired:
@@ -267,30 +271,26 @@ def without(folder, command, asked, minutes):
     if all(alike(name, lines, before[name]) for name, lines in now.items()):
         print(f"reflexe without: no code changed since {base[:7]}, tests, comments and types apart", file=sys.stderr)
         return 2
-    typed, live = shown(" ".join(command)), sys.stderr.isatty()
-
-    def say(text):
-        if live:
-            print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)
+    typed = shown(" ".join(command))
+    say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
     home = tempfile.mkdtemp(prefix="reflexe-without-")
     try:
         copy = Copy(root, command, folder, home)
-        say("the tests, with the whole change")
         start = time.monotonic()
-        whole = copy.run(minutes * 60)
-        if not whole:
+        nothing, whole = None, copy.run(minutes * 60)
+        seconds, ends = 3 * (time.monotonic() - start) + 10, start + minutes * 60
+        if whole:
+            for name, lines in before.items():
+                if lines is not None or now[name] is not None:
+                    copy.write(name, lines)
+            nothing = copy.run(min(seconds, ends - time.monotonic()))
+            for name, lines in now.items():
+                copy.write(name, lines)
+        if not whole or nothing is None and time.monotonic() >= ends:
             said = (copy.home / "output").read_text(errors="replace").splitlines()[-LAST_LINES:]
             why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes: --minutes"
             print("\n".join([f"reflexe without: `{typed}` {why}", *map(shown, said)]), file=sys.stderr)
             return 2
-        seconds, ends = 3 * (time.monotonic() - start) + 10, start + minutes * 60
-        for name, lines in before.items():
-            if lines is not None or now[name] is not None:
-                copy.write(name, lines)
-        say("the tests, without any of it")
-        nothing = copy.run(seconds)
-        for name, lines in now.items():
-            copy.write(name, lines)
         free, left, runs = ([], [], 0) if nothing else search(copy, now, parts, ends, seconds, say)
     finally:
         say("")

@@ -52,7 +52,8 @@ class Shop:
         (self.root / name).write_text(text)
 
     def git(self, *words):
-        subprocess.run(["git", "-c", "user.name=me", "-c", "user.email=me@example.com", "-c", "maintenance.auto=false", "-C", str(self.root), *words], check=True, capture_output=True)
+        subprocess.run(["git", "-c", "user.name=me", "-c", "user.email=me@example.com", "-c", "maintenance.auto=false", "-C", str(self.root), *words], check=True, capture_output=True,
+                       env={"PATH": "/usr/bin:/bin", "GIT_CONFIG_GLOBAL": "/dev/null"})  # A tool of the person can go on in the background.
 
     def commit(self):
         self.git("add", "-A"), self.git("commit", "-q", "-m", "work")
@@ -73,9 +74,8 @@ class Shop:
 
 def gone(pid):
     for _ in range(50):
-        try:
-            os.kill(int(pid), 0)
-        except ProcessLookupError:
+        state = subprocess.run(["ps", "-o", "stat=", "-p", pid], stdout=subprocess.PIPE, text=True).stdout
+        if not state or state.startswith("Z"):  # In a container, a process that ended can keep its number.
             return True
         time.sleep(0.1)
     return False
@@ -155,6 +155,9 @@ def test_what_cannot_be_told(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + "sys.exit('it is broken')\n")
     shop.expect(2, "does not pass in a copy of this checkout", "it is broken")
     shop.expect(2, "did not end in 0.01 minutes", words=("--minutes", "0.01"), tests=("sleep", "30"))
+    shop.expect(2, "does not pass", "No such file", tests=("pytets",))
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD)
+    shop.expect(2, "did not end in 0.05 minutes", words=("--minutes", "0.05"), tests=("sh", "-c", "grep -q coupon=None src/cart.py || sleep 30"))
     shop.expect(2, "in no Git repository", folder=shop.root.parent)
     shop.expect(2, "which tests?", tests=())
 
