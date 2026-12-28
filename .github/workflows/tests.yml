@@ -35,11 +35,11 @@ jobs:
           SOURCE: github:${{ github.event.pull_request.head.repo.full_name || github.repository }}#${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           npx --yes "$SOURCE" demo >said.txt
-          grep 'hidden failure' said.txt
+          grep -F '[reflexe] hidden failure: "npm test" failed with exit code 1' said.txt
           npm install --global "$SOURCE"
           for shell in bash zsh; do
             reflexe run -- "$shell" -c 'reflexe canary | tail -1' >said.txt 2>&1
-            grep 'hidden failure' said.txt
+            grep -F '[reflexe] hidden failure: "reflexe canary" failed with exit code 1' said.txt
           done
   tests:
     # The rule on main waits for one name, whatever the matrix holds. A skipped job would count as passed.
