@@ -437,8 +437,8 @@ What `receipts` does not see:
 
 1. **The copy.** The whole checkout, with what Git ignores, in a temporary folder that goes away at the end. Where the disk can, the copy
    shares its blocks. The path of the checkout is replaced in the command, in the environment, and in the virtual environments that Python
-   put inside. Several copies work at the same time, one for two processors and four at most, or `--copies`. Each has a temporary folder of
-   its own, the first one has yours. Nothing is written in the checkout. The tests are yours, and run with your rights, as when you type
+   put inside. Several copies work at the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine.
+   Each has a temporary folder of its own, the first one has yours. Nothing is written in the checkout. The tests are yours, and run with your rights, as when you type
    them.
 2. **The change.** From the commit where the branch left `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`, the first that
    exists, or from `--base`, to the files on disk. Tests, by [their path](#13-receipts), and files that are not code are left as they are.

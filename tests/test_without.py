@@ -194,20 +194,20 @@ def test_a_run_that_never_ends():
 
 @shop
 def test_several_copies(shop):
-    """The same answer with one copy or four, and with tests that refuse to run side by side."""
-    shop.write("src/cart.py", AFTER)
-    places, lock = shop.root.parent / "places", shop.root.parent / "lock"
+    """The same answer with one copy or four, and with tests that fail in each copy but the first."""
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
+    places = shop.root.parent / "places"
     names = lambda text: [line for line in text.splitlines() if line.startswith("  ")]
-    for script, used in ((f"echo \"$PWD|$TMPDIR\" >>'{places}'; exec '{sys.executable}' test_cart.py", 4),
-                         (f"mkdir '{lock}' || exit 1; pwd >>'{places}'; sleep 0.3; '{sys.executable}' test_cart.py; code=$?; rmdir '{lock}'; exit $code", 1)):
-        shop.write("test_cart.py", HEAD + WEAK)
-        one = names(shop.expect(1, "stays green without", words=("--minutes", MINUTES, "--copies", "1"), tests=("sh", "-c", script)))
-        assert len(set(places.read_text().split("\n"))) == 2, "one copy, and the end of the file"
-        places.unlink()
-        assert one and names(shop.expect(1, "stays green without", words=("--minutes", MINUTES, "--copies", "4"), tests=("sh", "-c", script))) == one
-        seen = places.read_text().splitlines()
-        assert [len(set(column)) for column in zip(*(line.split("|") for line in seen))] == [4, 4] if used == 4 else len(set(seen[-3:])) == 1, seen
-        places.unlink()
+    alone = "case $PWD in */reflexe-without-*/[1-9]/*) exit 1 ;; esac; "
+    for first, used in (("", 4), (alone, 1)):
+        script = f"{first}echo \"$PWD|$TMPDIR\" >>'{places}'; exec '{sys.executable}' test_cart.py"
+        found = {}
+        for asked, count in (("1", 1), ("9", used)):
+            found[asked] = names(shop.expect(1, "stays green without", words=("--copies", asked), tests=("sh", "-c", script)))
+            seen = [line.split("|") for line in places.read_text().splitlines()]
+            assert [len(set(column)) for column in zip(*seen)] == [count, count], seen
+            places.unlink()
+        assert found["1"] and found["1"] == found["9"]
     slow = f"pwd >>'{places}'; grep -q coupon=None src/cart.py || exit 1; sleep 4"
     shop.expect(1, "Not tried, for lack of time: ", words=("--minutes", "0.2", "--copies", "4"), tests=("sh", "-c", slow))
     assert len(set(places.read_text().splitlines())) == 1, "a slow suite has no time to lose"
