@@ -150,6 +150,11 @@ It reads your past sessions, on your machine, and sends nothing. If you do not n
 The first one hardly matters to a large model that you watch. The third one does: in 26 of the 44 public commits signed by Claude Opus 5.5
 that we could play, a part of the code can go and the tests stay green. [How we counted](docs/numbers.md#green-with-the-change-green-without-it).
 
+When it names something, ask your agent for tests of the whole change, not of these lines. In a new session, with the diff of the commit, this
+request did as well as our list:
+
+> Write the tests that are missing, so that a mistake made later in the code of this commit is caught.
+
 ## See it first
 
 No agent needed, nothing to install:

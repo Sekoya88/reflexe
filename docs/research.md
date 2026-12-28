@@ -696,3 +696,30 @@ repositories have no star, and a person who signs commits with Claude is not eve
 alarms, on types and versions: the filter changed, and everything was counted again. Of the 49 commits that nobody had looked at before,
 39 have something that can go. One model wrote the tool and read the parts. The list of the commits is not in this repository, because it
 names other people.
+
+### Does the list help an agent?
+
+We asked Claude Opus 5.6 for the tests that 12 of these commits lack, on 2026-12-28. The rule was written before the first session, and the
+rule for the second line of output before its own.
+
+**The bench.** The projects are drawn at random among those where `without` names a part. A program puts faults in the lines that each
+commit added: a comparison, a boolean, a number, an operation, a condition, a returned value. 215 of them pass the tests of the commits.
+The agent reads and writes files, and has no shell. Each side is one new session per project. It starts with the code that the commit
+changed, as a diff, the names of its test files, and the same request: "Write the tests that are missing, so that a mistake made later in the code of this commit is caught." A test that
+fails on the healthy code is taken out before the count.
+
+| What the agent gets | Faults that its tests catch, of 215 | Against the request alone |
+| --- | --- | --- |
+| The request alone | 185 | |
+| The request, and the output of `without`, that ended with "write one that fails without them" | 162 | better in 0 projects, worse in 8, p = 0.008 |
+| The request, and the output of today | 191 | better in 4, worse in 1, p = 0.4 |
+
+- **Told where to look, the agent looked there only.** On the lines of the list, both sides did the same: 141 and 137 faults of 157. On
+  the others, 44 of 58 for the request alone, and 25 with the list. This split was made after the result.
+- **One sentence repaired it.** The output now says that the tests are too weak for the whole change. Against the old sentence, it does
+  better in 11 projects of 12 and worse in none, p = 0.001.
+- **The list adds nothing that we can see to the request.** So the plugin does not give it to the agent by itself. `without` answers
+  another question: is there something to ask for?
+
+Not known: another model, another language, an agent that can run its tests, a second session of the same project. The faults are made by
+a program, and were kept because the first tests miss them: a real bug is not drawn this way.

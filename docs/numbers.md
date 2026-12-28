@@ -89,6 +89,15 @@ We drew 20 of these parts at random and read them. For 13, a test should have fa
 for more than half of the parts, a report of coverage shows nothing missing: the line ran, and nobody looked at what it did.
 [How it was counted, and what it does not show](research.md#10-green-with-the-change-green-without-it).
 
+**Then, how to get the missing tests?** Ask for them. On 12 of these commits, 215 faults put by a program pass the tests. Claude Opus 5.6
+wrote tests that catch 185 of them, in a new session, with the diff of the commit and this request:
+
+> Write the tests that are missing, so that a mistake made later in the code of this commit is caught.
+
+With the output of `reflexe without` too, it catches 191: the same, as far as we can tell. With our first version of this output, it caught
+162. It said "write one that fails without them", and the agent tested these lines and forgot the others. We changed the sentence.
+[The bench](research.md#does-the-list-help-an-agent).
+
 ## Claude Code stops running the suite twice
 
 This one is live, with a real model, on a pipe that we imposed: [the runs](research.md#3-real-claude-code-with-and-without-the-layer).
