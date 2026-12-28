@@ -173,7 +173,7 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Those of the sessions without a single note are counted apart: the layer may not have been loaded there. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then how many commands zsh threw away for a glob without a match, and how many since the patch of this trap is on. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
 | `reflexe receipts [folder] [--days N] [--since SECONDS] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |
-| `reflexe without [--base COMMIT] [--minutes N] -- <tests>` | Takes each part of the change away, in a copy, and names those without which the tests stay green (section 14) | 0 if a test holds each part that was tried, 1 if not, 2 if it cannot tell |
+| `reflexe without [--base COMMIT] [--minutes N] -- <tests>` | Takes each part of the change away, in a copy, and names those without which the tests stay green (section 14) | 0 if the tests fail without the change and without each part that can be tried, 1 if not, 2 if it cannot tell or had no time to try them all |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen. Its canaries do not enter the journal | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
@@ -443,13 +443,11 @@ What `receipts` does not see:
    tried. If they fail, it is cut: each changed line goes back to the old line it looks like, then each statement goes away with the deeper
    lines that follow it, then the statements inside. The largest first, until the time is over.
 
-It accuses only on a run that ended with 0. A failure, a run three times longer than the first one, or a version that is not code any more
-all count as "a test holds it". Nothing is run for a comment, a type, an import, a line for a log, a version, words in a string of several
-lines, or a new layout: a test has nothing to say about them.
+It accuses only on a run that ended with 0. A failure, a run that lasts three times the first one and ten seconds more, or a version that is
+not code any more all count as "a test holds it". Nothing is run for a comment, a type, an import, a line for a log, a version, a text that
+stands alone, or a new layout: a test has nothing to say about them.
 
-What it does not see:
-
-| Limit | What happens |
+| It does not see | What happens |
 | --- | --- |
 | Two things in one line: `return round(max(sum, 0), 2)` | The line goes as a whole. A test that needs its sum holds the `max` and the `round` too |
 | Lines that the change only took away | They count in the first two runs, and are not tried one by one |
@@ -458,4 +456,3 @@ What it does not see:
 | Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout |
 | Two parts that do the same work | Each one can go alone, so both are named |
 | A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing" |
-| Tests that take half a minute | One part is tried in the time given by default, and the rest is counted. Name the tests that speak of the change, or give more `--minutes` |

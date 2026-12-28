@@ -1,6 +1,7 @@
 """Takes each part of a change away, in a copy of the checkout, and runs the tests again: the parts that no test would miss."""
 import argparse
 import ast
+import contextlib
 import difflib
 import os
 import re
@@ -60,19 +61,16 @@ class Plain(ast.NodeTransformer):
 
 def plain(name, lines):
     text = "".join(lines or ())
-    return ast.dump(Plain().visit(ast.parse(text.encode(errors="surrogateescape")))) if name.endswith(".py") else "".join(text.split())
+    try:
+        return ast.dump(Plain().visit(ast.parse(text.encode(errors="surrogateescape")))) if name.endswith(".py") else "".join(text.split())
+    except (SyntaxError, ValueError):
+        return None
 
 
 def alike(name, lines, others):
     """Do both say the same to the machine? None if the second one is not code any more."""
-    try:
-        now = plain(name, lines)
-    except (SyntaxError, ValueError):
-        return False
-    try:
-        return now == plain(name, others)
-    except (SyntaxError, ValueError):
-        return None
+    now, then = plain(name, lines), plain(name, others)
+    return now is not None and (None if then is None else now == then)
 
 
 def taken(part, lines):
@@ -127,12 +125,13 @@ def hunks(root, base, name):
 class Copy:
     """The checkout as it is now, with what Git ignores: the tests need the packages that are installed."""
 
-    def __init__(self, root, command, folder):
-        self.root, self.home = root, Path(tempfile.mkdtemp(prefix="reflexe-without-"))
+    def __init__(self, root, command, folder, home):
+        self.root, self.home = root, Path(home)
         self.tree, self.date = self.home / Path(root).name, 0
         clone = ["-Rpc"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
-        # A socket cannot be copied. If something else is missing, the first run says so.
-        subprocess.run(["cp", *clone, root, str(self.tree)], stderr=subprocess.DEVNULL)
+        said = subprocess.run(["cp", *clone, root, str(self.tree)], stderr=subprocess.PIPE, text=True, errors="replace").stderr.splitlines()
+        for line in [line for line in said if "socket" not in line][:1]:
+            print(f"reflexe without: the copy is not whole: {shown(line)}", file=sys.stderr)
         self.folder = self.tree / os.path.relpath(folder, root)
         self.command = [self.moved(word) for word in command]
         self.env = {name: self.moved(value) for name, value in os.environ.items()}
@@ -149,11 +148,13 @@ class Copy:
 
     def write(self, name, lines):
         path = self.tree / name
+        path.unlink(missing_ok=True)
         if lines is None:
-            path.unlink()
             return
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes("".join(lines).encode(errors="surrogateescape"))
+        real = Path(self.root, name)
+        path.chmod(real.stat().st_mode & 0o777 if real.is_file() else 0o755 if lines[:1] and lines[0].startswith("#!") else 0o644)
         # A build tool reads dates: each version of a file is newer than the one before.
         self.date = max(int(time.time()), self.date + 1)
         os.utime(path, (self.date, self.date))
@@ -161,16 +162,18 @@ class Copy:
     def run(self, seconds):
         """Does the command pass? None if it did not end in time."""
         with open(self.home / "output", "wb") as output:
-            running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
+            try:
+                running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
+            except OSError as error:
+                output.write(str(error).encode())
+                return False
             try:
                 return running.wait(seconds) == 0
             except subprocess.TimeoutExpired:
                 return None
             finally:
-                try:
+                with contextlib.suppress(ProcessLookupError, PermissionError):
                     os.killpg(running.pid, signal.SIGKILL)
-                except (ProcessLookupError, PermissionError):
-                    pass
                 running.wait()
 
 
@@ -193,11 +196,14 @@ def changed(root, base):
     now, before = {}, {}
     for name in sorted({*git(root, "diff", "--name-only", "--no-renames", "-z", base).split("\0")[:-1], *new}):
         path = Path(root, name)
-        text = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
-        if TEST_FILE.search(name) or path.is_symlink() or not (CODE.search(name) or text[:2] == b"#!"):
+        if TEST_FILE.search(name) or path.is_symlink() or path.is_dir():
             continue
-        old = None if name in new else subprocess.run(["git", "-C", root, "show", f"{base}:{name}"], stdout=subprocess.PIPE, check=True).stdout
-        now[name], before[name] = lines_of(text) if path.is_file() else None, None if old is None else lines_of(old)
+        done = None if name in new else subprocess.run(["git", "-C", root, "show", f"{base}:{name}"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        text, old = path.read_bytes() if path.is_file() else None, done and done.stdout
+        # Git shows no text for a submodule that went away.
+        if done and done.returncode or not (CODE.search(name) or (old if text is None else text)[:2] == b"#!"):
+            continue
+        now[name], before[name] = None if text is None else lines_of(text), None if old is None else lines_of(old)
     return now, before
 
 
@@ -265,33 +271,33 @@ def without(folder, command, asked, minutes):
     if all(alike(name, lines, before[name]) for name, lines in now.items()):
         print(f"reflexe without: no code changed since {base[:7]}, tests, comments and types apart", file=sys.stderr)
         return 2
-    typed, live = shown(" ".join(command)), sys.stderr.isatty()
-
-    def say(text):
-        if live:
-            print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)
-    copy = Copy(root, command, folder)
+    typed = shown(" ".join(command))
+    say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
+    home = tempfile.mkdtemp(prefix="reflexe-without-")
     try:
-        say("the tests, with the whole change")
+        copy = Copy(root, command, folder, home)
         start = time.monotonic()
-        whole = copy.run(minutes * 60)
-        if not whole:
+        nothing, whole = None, copy.run(minutes * 60)
+        seconds, ends = 3 * (time.monotonic() - start) + 10, start + minutes * 60
+        if whole:
+            for name, lines in before.items():
+                if lines is not None or now[name] is not None:
+                    copy.write(name, lines)
+            nothing = copy.run(min(seconds, ends - time.monotonic()))
+            for name, lines in now.items():
+                copy.write(name, lines)
+        if not whole or nothing is None and time.monotonic() >= ends:
             said = (copy.home / "output").read_text(errors="replace").splitlines()[-LAST_LINES:]
             why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes: --minutes"
             print("\n".join([f"reflexe without: `{typed}` {why}", *map(shown, said)]), file=sys.stderr)
             return 2
-        seconds, ends = 3 * (time.monotonic() - start) + 10, start + minutes * 60
-        for name, lines in before.items():
-            if lines is not None or now[name] is not None:
-                copy.write(name, lines)
-        say("the tests, without any of it")
-        nothing = copy.run(seconds)
-        for name, lines in now.items():
-            copy.write(name, lines)
         free, left, runs = ([], [], 0) if nothing else search(copy, now, parts, ends, seconds, say)
     finally:
         say("")
-        shutil.rmtree(copy.home, ignore_errors=True)
+        shutil.rmtree(home, ignore_errors=True)
+        if os.path.exists(home):  # A folder that nobody may write in, as Go makes.
+            subprocess.run(["chmod", "-R", "u+rwX", home], stderr=subprocess.DEVNULL)
+            shutil.rmtree(home, ignore_errors=True)
     spent = f"{runs + 2} runs, {time.monotonic() - start:.0f} s."
     if nothing:
         print(f"`{typed}` passes without any of this change too. It proves nothing about it.\n{spent}")
@@ -310,11 +316,12 @@ def without(folder, command, asked, minutes):
             print(f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}")
         if len(rows) > SHOWN_MAX:
             print(f"  and {len(rows) - SHOWN_MAX} more")
-        print("No test would miss these lines. Write one that fails without them, or delete them if nobody needs them.")
+        # An agent that reads "test these lines" forgets the others: measured.
+        print("The tests are too weak for this change, and these lines only show where it was seen. Write the tests that would catch a mistake anywhere in the change.")
     else:
         print(f"`{typed}` fails without this change" + (", and without any part of it that was tried: a test holds each one." if runs else "."))
     print((f"Not tried, for lack of time: {len(left)}. --minutes gives more. " if left else "") + spent)
-    return int(bool(free))
+    return 1 if free else 2 if left else 0
 
 
 def main():

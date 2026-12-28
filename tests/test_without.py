@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
 import without  # noqa: E402
 
-SECONDS_MAX = 60
+# The Macs of GitHub take seconds to start one Python.
+SECONDS_MAX, MINUTES = 300, "4"
 BEFORE = "def total(prices):\n    return sum(prices)\n"
 AFTER = '''import logging
 
@@ -51,7 +52,8 @@ class Shop:
         (self.root / name).write_text(text)
 
     def git(self, *words):
-        subprocess.run(["git", "-c", "user.name=me", "-c", "user.email=me@example.com", "-c", "maintenance.auto=false", "-C", str(self.root), *words], check=True, capture_output=True)
+        subprocess.run(["git", "-c", "user.name=me", "-c", "user.email=me@example.com", "-c", "maintenance.auto=false", "-C", str(self.root), *words], check=True, capture_output=True,
+                       env={"PATH": "/usr/bin:/bin", "GIT_CONFIG_GLOBAL": "/dev/null"})  # A tool of the person can go on in the background.
 
     def commit(self):
         self.git("add", "-A"), self.git("commit", "-q", "-m", "work")
@@ -59,9 +61,9 @@ class Shop:
     def state(self):
         return {path: (path.read_bytes(), path.stat().st_mtime) for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
 
-    def expect(self, code, *texts, words=(), tests=(sys.executable, "test_cart.py"), folder=None):
+    def expect(self, code, *texts, words=(), tests=(sys.executable, "-S", "test_cart.py"), folder=None):
         old = self.state()
-        done = subprocess.run([str(ROOT / "bin/reflexe"), "without", *words, "--", *tests], cwd=folder or self.root, env={**os.environ, "TMPDIR": str(self.tmp)},
+        done = subprocess.run([str(ROOT / "bin/reflexe"), "without", "--minutes", MINUTES, *words, "--", *tests], cwd=folder or self.root, env={**os.environ, "TMPDIR": str(self.tmp)},
                               capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=SECONDS_MAX)
         said = done.stdout + done.stderr
         assert done.returncode == code and all(text in said for text in texts), (code, texts, done.returncode, said)
@@ -72,7 +74,8 @@ class Shop:
 
 def gone(pid):
     for _ in range(50):
-        if subprocess.run(["kill", "-0", pid], capture_output=True).returncode:
+        state = subprocess.run(["ps", "-o", "stat=", "-p", pid], stdout=subprocess.PIPE, text=True).stdout
+        if not state or state.startswith("Z"):  # In a container, a process that ended can keep its number.
             return True
         time.sleep(0.1)
     return False
@@ -88,7 +91,7 @@ def shop(test):
 @shop
 def test_what_no_test_would_miss(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
-    said = shop.expect(1, "stays green without:\n  src/cart.py:10-11  if coupon and coupon[\"old\"]:\n  src/cart.py:15  return round(sum(prices), 2)\nNo test")
+    said = shop.expect(1, "stays green without:\n  src/cart.py:10-11  if coupon and coupon[\"old\"]:\n  src/cart.py:15  return round(sum(prices), 2)\nThe tests are too weak for this change")
     assert said.count("src/cart.py") == 2, ("no comment, no import, no log and no words of a text", said)
     shop.commit()
     shop.expect(1, "src/cart.py:10-11")
@@ -108,6 +111,19 @@ def test_a_test_that_proves_nothing(shop):
     shop.git("rm", "-q", "src/cart.py")
     shop.write("src/basket.py", AFTER), shop.write("test_cart.py", "import os\nassert os.path.exists('src/cart.py') != os.path.exists('src/basket.py')\n")
     shop.expect(1, "passes without any of this change", "It proves nothing about it.")
+
+
+@shop
+def test_rights_and_programs(shop):
+    """A program stays one when it comes back, a file that nobody may write is written, and a folder that nobody may read is said."""
+    shop.write("tool", "#!/bin/sh\necho old\n"), (shop.root / "tool").chmod(0o755), shop.write("vendor/a.txt", "a\n"), shop.commit()
+    (shop.root / "tool").unlink(), shop.write("new", "#!/bin/sh\necho new\n"), (shop.root / "new").chmod(0o755)
+    shop.write("src/cart.py", AFTER), (shop.root / "src/cart.py").chmod(0o444), (shop.root / "vendor").chmod(0o555), (shop.root / "locked").mkdir(0)
+    try:
+        shop.expect(1, "the copy is not whole: ", "locked", "src/cart.py:", tests=("sh", "-c", 'test "$(./new)" = new'))
+        shop.expect(1, "proves nothing", words=("--base", "HEAD"), tests=("sh", "-c", 'test "$(./new || ./tool)"'))
+    finally:
+        (shop.root / "vendor").chmod(0o755), (shop.root / "locked").chmod(0o755)
 
 
 @shop
@@ -139,6 +155,9 @@ def test_what_cannot_be_told(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + "sys.exit('it is broken')\n")
     shop.expect(2, "does not pass in a copy of this checkout", "it is broken")
     shop.expect(2, "did not end in 0.01 minutes", words=("--minutes", "0.01"), tests=("sleep", "30"))
+    shop.expect(2, "does not pass", "No such file", tests=("pytets",))
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD)
+    shop.expect(2, "did not end in 0.05 minutes", words=("--minutes", "0.05"), tests=("sh", "-c", "grep -q coupon=None src/cart.py || sleep 30"))
     shop.expect(2, "in no Git repository", folder=shop.root.parent)
     shop.expect(2, "which tests?", tests=())
 
@@ -157,7 +176,7 @@ def test_a_virtual_environment(shop):
 def test_a_run_that_never_ends():
     with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         shop = Shop(folder)
-        copy = without.Copy(str(shop.root), ["sh", "-c", "sleep 30 & echo $! >child; wait"], str(shop.root))
+        copy = without.Copy(str(shop.root), ["sh", "-c", "sleep 30 & echo $! >child; wait"], str(shop.root), str(shop.tmp))
         start = time.monotonic()
         assert copy.run(0.5) is None and time.monotonic() - start < 10
         assert gone((copy.tree / "child").read_text().strip()), "its children go with it"
@@ -168,8 +187,10 @@ def test_a_run_that_never_ends():
 @shop
 def test_cut_in_the_middle(shop):
     """The time is over during a run, or the agent stops the command."""
-    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK + "import time\nassert total([0.1, 0.2]) == 0.3 or time.sleep(30)\n")
-    shop.expect(1, "src/cart.py:10-11", "Not tried, for lack of time: ", words=("--minutes", "0.03"))
+    shop.write("src/cart.py", AFTER)
+    slow = "grep -q coupon=None src/cart.py && { grep -q round src/cart.py || sleep 30; }"
+    shop.expect(1, "src/cart.py:10-", "Not tried, for lack of time: ", words=("--minutes", "0.05"), tests=("sh", "-c", slow))
+    shop.expect(2, "that was tried", "Not tried, for lack of time: ", words=("--minutes", "0.05"), tests=("sh", "-c", slow.replace("grep -q round src/cart.py", f"test $(wc -l <src/cart.py) -eq {AFTER.count(chr(10))}")))
     pid = shop.root.parent / "pid"
     shop.write("test_cart.py", HEAD + f"import os, time\nopen({str(pid)!r}, 'w').write(str(os.getpid()))\ntime.sleep(30)\n")
     running = subprocess.Popen([sys.executable, str(ROOT / "past/without.py"), "--", sys.executable, "test_cart.py"], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
