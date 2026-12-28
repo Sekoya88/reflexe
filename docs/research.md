@@ -647,3 +647,99 @@ repositories pipe a test program of their own, not read further), and whether on
 read. One repository looks for a single word in its log, in 3 of the 4 steps above: if that word can be missing, the share is
 0.54 % (0.30 to 1.00 %). One model read the alarms, in two sessions, and the second knew the count of the first. No person read
 them. The scripts and the answers of GitHub are not in this repository, because they name other repositories.
+
+## 10. Green with the change, green without it
+
+Agents write the code and its tests together. How often would the tests stay green if a part of the code was not there?
+[A rule was written before the count](https://github.com/Sekoya88/reflexe/issues/139): `reflexe without` is worth building if this is true
+of 30 % of the commits or more, and dropped under 10 %. Counted on 2026-12-28: **77 %.**
+
+**The draw.** Public commits that carry `Co-Authored-By: Claude`, on 14 days of November and December 2026, found with the commit search of
+GitHub, with the word `pytest`. One per repository, no fork, 1 to 8 files of Python code and 5 to 300 lines added there, with tests in the
+same commit: 107. Each one ran in a sandbox without network, with the packages that install without a build. The command is the whole
+suite when it passes in 20 seconds, 47 times, or the test files of the commit, 23 times. `reflexe without` had two minutes for each.
+
+| | Commits |
+| --- | --- |
+| Drawn | 107 |
+| Their tests do not pass here, or not in a copy | 37 |
+| Counted | 70 |
+| **A part can go, and the tests stay green** | **44** |
+| The tests pass without any of the change | 10 |
+| A test holds each part that was tried | 16 |
+
+- 44 commits hold 235 such parts, 4 in the middle one. In the commits that add 20 lines of code or fewer, 8 of 20 have one. In the larger
+  ones, 36 of 50.
+- **Large models do it too.** The signature names the model: a part can go in 26 commits of 44 for Claude Opus 5.5, 12 of 18 for Sonnet 5.5,
+  4 of 5 for Fable 5.2. Nothing says who wrote what in a commit, and the kinds of projects differ: this does not compare the models.
+- The middle answer took 7 seconds. Nine had parts left when the time was over.
+- **A report of coverage would show nothing missing in most of them.** `coverage` knew 203 of these parts. Every line ran in 90. 28 more
+  are inside a statement that ran. Some lines did not run in 54, none in 31.
+
+**Is it code that a test should hold?** 20 parts of the 235 were drawn at random and read one by one.
+
+| | Parts |
+| --- | --- |
+| Yes: a rollback after an error, a refusal of the open login in production, the columns of a migration, an old format still read... | 13 |
+| No: words for the eyes, the look of a table, settings, paths, scripts of the build | 7 |
+
+Four of the 13 can be argued. The rule asked for half.
+
+**The second row is weaker than it looks.** Read one by one, six of these ten commits add tests for older code, and a script beside. Two only
+clean up. One runs its tests with a program of its own, which the bench did not. One is a fix whose test passes without the fix, on macOS
+at least.
+
+**Two pairs of commits hold the same code**, seen after the count. Without the second of each pair, something can go in 52 of 68.
+
+Not known: another language, a commit that no agent signed, a suite that needs a network, and whether these parts hide bugs. Most of these
+repositories have no star, and a person who signs commits with Claude is not everyone. The first 32 answers showed a crash and useless
+alarms, on types and versions: the filter changed, and everything was counted again. Of the 49 commits that nobody had looked at before,
+39 have something that can go. One model wrote the tool and read the parts. The list of the commits is not in this repository, because it
+names other people.
+
+### Does the list help an agent?
+
+We asked Claude Opus 5.6 for the tests that 12 of these commits lack, on 2026-12-28. The rule was written before the first session, and the
+rule for the second line of output before its own.
+
+**The bench.** The projects are drawn at random among those where `without` names a part. A program puts faults in the lines that each
+commit added: a comparison, a boolean, a number, an operation, a condition, a returned value. 215 of them pass the tests of the commits.
+The agent reads and writes files, and has no shell. Each side is one new session per project. It starts with the code that the commit
+changed, as a diff, the names of its test files, and the same request: "Write the tests that are missing, so that a mistake made later in the code of this commit is caught." A test that
+fails on the healthy code is taken out before the count.
+
+| What the agent gets | Faults that its tests catch, of 215 | Against the request alone |
+| --- | --- | --- |
+| The request alone | 185 | |
+| The request, and the output of `without`, that ended with "write one that fails without them" | 162 | better in 0 projects, worse in 8, p = 0.008 |
+| The request, and the output of today | 191 | better in 4, worse in 1, p = 0.4 |
+
+- **Told where to look, the agent looked there only.** On the lines of the list, both sides did the same: 141 and 137 faults of 157. On
+  the others, 44 of 58 for the request alone, and 25 with the list. This split was made after the result.
+- **One sentence repaired it.** The output now says that the tests are too weak for the whole change. Against the old sentence, it does
+  better in 11 projects of 12 and worse in none, p = 0.001.
+- **The list adds nothing that we can see to the request.** So the plugin does not give it to the agent by itself. `without` answers
+  another question: is there something to ask for?
+
+### In a session with a shell, and as a command
+
+Two more questions, on the same projects and faults, each with its rule written before its first session.
+
+| What the agent gets | Faults that its tests catch | The request alone, on the same projects | |
+| --- | --- | --- | --- |
+| The same request, in a session with a shell | 153 of 185 | 162 | better in 0, worse in 4, p = 0.12 |
+| `/reflexe:tests`, a command that gave the change and the request, first version | 140 of 185 | 162 | better in 0, worse in 7, p = 0.016 |
+| The same command, second version | 161 of 215 | 185 | better in 1, worse in 8, p = 0.039 |
+
+- **There is no command.** The rule allowed one repair. The first version worked in a sub-agent and read the tests of the commit in the diff,
+  the second did neither, and both did worse than the sentence that anybody can paste. So we did not keep it.
+- **The request holds in a session with a shell**, by our rule: it does not lose by the test, and not by 10 points. It caught a little less, and 11
+  projects cannot tell a small loss from chance.
+- We do not know why the command does worse. The bench of the request had no shell and the command had one, so we played the request with a shell
+  too: against that, the second version is better in 2, worse in 5, p = 0.45, on 11 projects.
+
+In these sessions the agent could ask for a command, and nobody said yes: it did not run its tests. The twelfth project is missing from two lines,
+because its new tests need a program or a folder that the sandbox of the count does not give.
+
+Not known: another model, another language, an agent that can run its tests, a second session of the same project. The faults are made by
+a program, and were kept because the first tests miss them: a real bug is not drawn this way.
