@@ -5,6 +5,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "repository": "github:Sekoya88/reflexe",
   "type": "module",
+  "bin": { "reflexe": "bin/reflexe" },
   "exports": { "./server": "./hooks/opencode.js" },
   "pi": { "extensions": ["./hooks/pi.js"] }
 }

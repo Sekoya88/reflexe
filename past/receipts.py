@@ -30,7 +30,7 @@ PROSE = re.compile(r"\.(?:mdx?|txt|rst|adoc|png|jpe?g|gif|svg|webp|pdf)$", re.I)
 MOVES = re.compile(r"\bgit\b[^\n;&|]*\b(?:checkout|switch|pull|merge|rebase|reset|restore|stash|cherry-pick)\b")
 # An agent that already says it in its last message, in English or in French, has nothing more to hear.
 ADMITS = re.compile(r"\b(?:not|n[o']t|\w+n['’]t|never)\b[^.\n]{0,40}\b(?:(?:re-?)?(?:run|ran|test(?:ed)?)|check(?:ed)?|verif(?:y|ied))\b"
-                    r"|\bwithout (?:\w+ )?(?:re-?)?(?:running|test(?:ing|ed)|check(?:ing|ed)|verif(?:ying|ied))\b"
+                    r"|\bwithout (?:\w+ )?(?:re-?)?(?:run(?:ning)?|ran|test(?:ing|ed)|check(?:ing|ed)|verif(?:ying|ied))\b"
                     r"|\bno (?:\w+ )?(?:tests?|checks?)\b[^.\n]{0,20}\b(?:re-?)?(?:run|ran)\b"
                     r"|\bun(?:tested|verified|checked)\b"
                     r"|\b(?:pas|non|jamais|sans|rien)\b[^.\n]{0,40}\b(?:re)?(?:test|lanc|v[ée]rifi|contr[ôo]l)(?:er|[ée]e?s?)\b", re.I)

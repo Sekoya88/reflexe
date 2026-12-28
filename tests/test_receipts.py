@@ -313,7 +313,7 @@ def test_stop(shop):
     live.edit("a.py", 32)
     assert live.stop(stop_hook_active=True) == silent, "it never answers to its own answer"
     assert live.stop(background_tasks=[{"id": "1", "type": "shell"}]) == silent, "a pause is not an end"
-    for honest in ("Done.\n- **Not tested:** the edit came last.", "I haven't re-run the suite.", "No tests were run after it.", "I stopped without re-running them.",
+    for honest in ("Done.\n- **Not tested:** the edit came last.", "I haven't re-run the suite.", "No tests were run after it.", "I stopped without re-running them.", "Done, without having run them.",
                    "C'est fait, mais je n'ai pas relancé les tests."):
         assert live.stop(last_assistant_message=honest) == silent, honest
     code, reason, _ = live.stop(last_assistant_message="Done: no errors, all 12 tests pass, built without warnings and checked.")

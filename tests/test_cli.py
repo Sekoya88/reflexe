@@ -236,7 +236,7 @@ def test_demo():
         kept = Path(re.search(r"full output: (\S+)", text)[1])
         assert "1 failed" in kept.read_text() and "1 failed" not in text, "the file holds what tail cut"
         assert reflexe(env, "report") == (0, "nothing caught yet\n"), "a demo is not a catch"
-        shown = text.replace(str(kept), "/tmp/reflexe-1000/4711-1.txt").replace(REFLEXE, "bin/reflexe")
+        shown = text.replace(str(kept), "/tmp/reflexe-1000/4711-1.txt").replace(REFLEXE, "npx github:Sekoya88/reflexe")
         assert shown in (ROOT / "README.md").read_text(), shown
         Path(folder, "tools/bash").unlink()
         code, alone = reflexe(env, "demo")

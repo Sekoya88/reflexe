@@ -66,14 +66,14 @@ claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@
 Reflexe has no plugin for Codex yet, so it starts it for you.
 
 ```sh
-git clone https://github.com/Sekoya88/reflexe ~/reflexe
-~/reflexe/bin/reflexe run -- codex
+npm install -g github:Sekoya88/reflexe
+reflexe run -- codex
 ```
 
 To keep typing `codex`, add this line to your `~/.zshrc` or `~/.bashrc`:
 
 ```sh
-alias codex='~/reflexe/bin/reflexe run -- codex'
+alias codex='reflexe run -- codex'
 ```
 
 ### OpenCode
@@ -130,10 +130,10 @@ It also depends on what reads the result:
 - **A large model that you watch:** not for the line, it often finds the failure alone. [Two other things](docs/guide.md#with-a-large-model)
   can help it, and `reflexe setup` turns them on.
 
-Do not guess, count yours. In a clone of this repository:
+Do not guess, count yours:
 
 ```sh
-bin/reflexe audit
+npx github:Sekoya88/reflexe audit
 ```
 
 It reads your past sessions, on your machine, and sends nothing. If you do not need Reflexe, it says so.
@@ -143,9 +143,10 @@ It reads your past sessions, on your machine, and sends nothing. If you do not n
 No agent needed, nothing to install:
 
 ```sh
-git clone https://github.com/Sekoya88/reflexe && cd reflexe
-bin/reflexe demo
+npx github:Sekoya88/reflexe demo
 ```
+
+No npm here? [A clone does the same](docs/guide.md#without-npm).
 
 <details>
 <summary>What you will see</summary>
@@ -171,7 +172,7 @@ With Reflexe:
 Same command, same output, same exit code, and one more line:
 your agent knows that the tests failed, and where to read why.
 
-To set it up, run bin/reflexe doctor: it prints the line to type for each of your agents.
+To set it up, run npx github:Sekoya88/reflexe doctor: it prints the line to type for each of your agents.
 ```
 
 </details>

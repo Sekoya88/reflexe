@@ -386,7 +386,7 @@ The last line then names the tests that Git had at this date and whose text is n
 
 The plugin gives Claude Code a `Stop` hook, `hooks/stop`. It sleeps until a person types `reflexe setup`, which writes `end-check`. Then it
 runs `reflexe receipts --stop`, which reads the session that stops and the ones of its sub-agents, from their ends: 16 MB, then more if they
-hold no check, 512 MB at most.
+hold no check, 512 MB at most for each.
 
 It speaks when the session changed code and ran no check after. The agent reads one sentence: the last test (the last check, if no test
 ran), its result, when, and which files changed. The sentence goes out as Claude Code wants it: a JSON that blocks the stop once, with the

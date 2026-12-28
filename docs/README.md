@@ -8,7 +8,7 @@ install it. Then come back when you have a question.
 | Your question | Read |
 | --- | --- |
 | What is it? Do I need it? How do I install it? | [README](../README.md) |
-| Can I see it work? | [The page](https://sekoya88.github.io/reflexe/), or type `bin/reflexe demo` |
+| Can I see it work? | [The page](https://sekoya88.github.io/reflexe/), or type `npx github:Sekoya88/reflexe demo` |
 | How do I use it: update it, turn it off, read what it caught, repair it? | [Guide](guide.md) |
 | What does it change? What does nobody know yet? | [Numbers](numbers.md) |
 | What exactly does it do to a command? What does it promise, and what escapes it? | [Specification](spec.md): its [promises](spec.md#2-promises), its [limits](spec.md#11-known-limits) |
