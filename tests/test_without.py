@@ -229,10 +229,11 @@ def test_cut_in_the_middle(shop):
     cuts = slow.replace("grep -q round src/cart.py", f"test $(wc -l <src/cart.py) -eq {AFTER.count(chr(10))}")
     late = "Not tried, for lack of time: "
     shop.expect(1, "src/cart.py:10-", late, words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", slow % "sleep 30"))
-    shop.expect(2, "that was tried", late, words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", cuts % "sleep 30"))
-    shop.write("src/cart.py", BEFORE + "A = 1\nB = 2\n")  # Nothing smaller to try than the last line.
-    last = "grep -q A src/cart.py && { grep -q B src/cart.py || sleep 30; }"
-    shop.expect(2, late + "1.", words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", last))
+    shop.expect(2, "that was tried", late + "5.", words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", cuts % "sleep 30"))
+    shop.write("src/cart.py", BEFORE + "A = 1\nB = 2\nC = 3\n")  # Two runs that do not end, one after the other or both at once.
+    last = "grep -q A src/cart.py && { grep -q B src/cart.py && grep -q C src/cart.py || sleep 30; }"
+    for copies in ("1", "4"):
+        shop.expect(2, late + "2.", words=("--minutes", "0.05", "--copies", copies), tests=("sh", "-c", last))
     shop.write("src/cart.py", AFTER)
     pids = shop.root.parent / "pids"
     wait = f"{{ echo $$ >>'{pids}'; exec sleep 30; }}"
