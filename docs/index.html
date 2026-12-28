@@ -75,7 +75,7 @@
 <h2>Small models fix the bug 32&nbsp;times in&nbsp;40, not&nbsp;8</h2>
 <p>One line of a project is wrong. One command checks it, and a pipe hides that it fails. We gave this to two agents, then a program ran the tests on what they left.</p>
 <table class="readers"><tbody><tr><td>38</td><td>nothing hides the failure</td></tr><tr><td>8</td><td>a pipe hides it</td></tr><tr><td>13</td><td>a pipe, with <code>pipefail</code></td></tr><tr><td>32</td><td>a pipe, with Reflexe</td></tr></tbody></table>
-<p class="small">One cube is one session where the bug is gone. Two small open models, and a pipe that we imposed. With a large model, nobody knows yet. <a href="numbers.html#is-the-bug-gone-at-the-end">How it was counted</a></p>
+<p class="small">One cube is one session where the bug is gone. Two small open models, and a pipe that we imposed. With Claude Opus and Sonnet 5.6, <a href="numbers.html#and-with-a-large-model">we saw no difference</a>. <a href="numbers.html#is-the-bug-gone-at-the-end">How it was counted</a></p>
 </div></section>
 </div>
 <section class="band pan" id="try"><div>
@@ -136,7 +136,7 @@ bin/reflexe demo</pre></div>
 <section class="band black" id="limits"><div>
 <h2>The limits</h2>
 <div class="three">
-<div><h3>Not proven on large models</h3><p>Nobody measured if they finish more tasks with it. In public sessions, agents notice <a href="research.html#2-what-the-agent-believes-next">93&nbsp;% of these failures</a> by themselves, in the text.</p></div>
+<div><h3>No gain seen on large models</h3><p>Claude Opus and Sonnet 5.6 repaired the bug <a href="numbers.html#and-with-a-large-model">40&nbsp;times in&nbsp;40 without it</a>, and 40 with it. In public sessions, agents notice <a href="research.html#2-what-the-agent-believes-next">93&nbsp;% of these failures</a> by themselves, in the text.</p></div>
 <div><h3>Not finished</h3><p>It is young, and an install takes the last commit of <code>main</code>, not a version. No person from outside has reviewed the whole of it. Only Claude Code was seen with a large model, <a href="research.html#other-agents-with-small-open-models">six other agents with small ones</a>.</p></div>
 <div><h3>Not in every shell or agent</h3><p>fish and PowerShell are out of reach today. So are Crush and OpenHands, two agents that do not start one shell per command. <a href="spec.html#11-known-limits">The known limits</a> are listed one by one.</p></div>
 </div></div></section>

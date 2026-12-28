@@ -114,14 +114,20 @@ We put a bug in a small project, behind a pipe that hides it. Two agents had to 
 
 Without Reflexe, the bug is gone 8 times in 40. With it, 32 times.
 
-These were small models. With a large one, nobody has measured it. And in the public sessions that we read, agents noticed 93 % of these
-failures by themselves, in the text. [All the numbers, and what they do not show](docs/numbers.md).
+These were small models. **With a large one, we saw no difference:** Claude Code on Opus 5.6 and Sonnet 5.6 repaired the bug 40 times in 40
+without Reflexe, and 40 times in 40 with it. They see that the pipe cut something, and look behind it. In the public sessions that we read,
+agents noticed 93 % of these failures by themselves. [All the numbers, and what they do not show](docs/numbers.md).
 
 ## Do I need it?
 
 It depends on your agent. In [public sessions](docs/research.md#1-checks-lose-their-exit-code), Claude Code loses the result of 63.6 % of
-its checks, Pi 37.7 %, OpenCode 22.0 %, Gemini CLI 2.4 %, and Codex 0.3 %. So: with Claude Code, probably. With Codex, it works, but you
-may never see the line.
+its checks, Pi 37.7 %, OpenCode 22.0 %, Gemini CLI 2.4 %, and Codex 0.3 %. With Codex, you may never see the line.
+
+It also depends on what reads the result:
+
+- **A script, `&&`, a hook or a loop:** yes. They believe the exit code, and the pipe says 0.
+- **A small model:** yes, see above.
+- **A large model that you watch:** probably not. It often finds the failure alone.
 
 Do not guess, count yours. In a clone of this repository:
 
