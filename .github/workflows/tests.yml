@@ -30,6 +30,17 @@ jobs:
           sudo apt-get install -qq -y zsh bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: scripts/check
+      - name: The install lines of the README, from GitHub
+        env:
+          SOURCE: github:${{ github.event.pull_request.head.repo.full_name || github.repository }}#${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          npx --yes "$SOURCE" demo >said.txt
+          grep -F '[reflexe] hidden failure: "npm test" failed with exit code 1' said.txt
+          npm install --global "$SOURCE"
+          for shell in bash zsh; do
+            reflexe run -- "$shell" -c 'reflexe canary | tail -1' >said.txt 2>&1
+            grep -F '[reflexe] hidden failure: "reflexe canary" failed with exit code 1' said.txt
+          done
   tests:
     # The rule on main waits for one name, whatever the matrix holds. A skipped job would count as passed.
     needs: suites
