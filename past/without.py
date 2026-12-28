@@ -15,7 +15,7 @@ from typing import NamedTuple
 
 from receipts import TEST_FILE, git, shown, tree_of
 
-# Agents stop a command after two minutes.
+# Claude Code waits two minutes for a command.
 MINUTES, SHOWN_MAX, TEXT_MAX, LIKE_MIN, LAST_LINES = 1.5, 20, 70, 0.6, 10
 CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
 # No test speaks of these: a comment, a type, an import, a line for a log, the version. A part that starts with one is left in peace.
@@ -310,7 +310,7 @@ def without(folder, command, asked, minutes):
             print(f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}")
         if len(rows) > SHOWN_MAX:
             print(f"  and {len(rows) - SHOWN_MAX} more")
-        print("No test would miss these lines: write one that fails without them, or delete them.")
+        print("No test would miss these lines. Write one that fails without them, or delete them if nobody needs them.")
     else:
         print(f"`{typed}` fails without this change" + (", and without any part of it that was tried: a test holds each one." if runs else "."))
     print((f"Not tried, for lack of time: {len(left)}. --minutes gives more. " if left else "") + spent)
