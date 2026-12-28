@@ -91,6 +91,9 @@ Once it is loaded
   reflexe setup                    turn on what also helps a large model: the patches this machine needs, a check before Claude Code stops
   reflexe fix <trap>               turn on the patch of a trap that doctor found, or that the night wrote
 
+With your tests
+  reflexe without -- <tests>       takes each part of your change away and runs the tests again: the parts that no test would miss
+
 With your past sessions
   reflexe relabel [path ...]       the real result of each recorded check, one JSON line per command
   reflexe night [--dry-run]        find the traps of this machine, write a patch, prove it
@@ -281,6 +284,7 @@ case ${1-} in
   codex) codex_settings ;;
   audit) shift; exec python3 "$root/past/audit.py" "$@" ;;
   relabel) shift; exec python3 "$root/past/relabel.py" "$@" ;;
+  without) shift; exec python3 "$root/past/without.py" "$@" ;;
   receipts) shift; exec python3 "$root/past/receipts.py" "$@" ;;
   night) shift; exec python3 "$root/past/night.py" "$@" ;;
   prove) shift; exec python3 "$root/past/replay.py" "$@" ;;

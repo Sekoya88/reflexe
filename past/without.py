@@ -1,0 +1,341 @@
+"""Takes each part of a change away, in a copy of the checkout, and runs the tests again: the parts that no test would miss."""
+import argparse
+import ast
+import contextlib
+import difflib
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import NamedTuple
+
+from receipts import TEST_FILE, git, shown, tree_of
+
+# Claude Code waits two minutes for a command.
+MINUTES, SHOWN_MAX, TEXT_MAX, LIKE_MIN, LAST_LINES = 1.5, 20, 70, 0.6, 10
+CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
+# No test speaks of these: a comment, a type, an import, a line for a log, the version. A part that starts with one is left in peace.
+QUIET = re.compile(r"""\s*(?:$|\#|//|/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
+    |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s
+    |(?:console|log|logger|logging|_logger|\w+\.log|\w+\.logger)\.\w+\(|debugger\b|print(?:ln|f)?\(|echo\s
+    |__\w+__\s*[=:]|if\s+(?:__name__|(?:\w+\.)?TYPE_CHECKING)\b|(?:const\s+)?_?(?:log(?:ger)?|LOG(?:GER)?)\s*=\s)""", re.X)
+MARKS = re.compile(r"""\"{3}|'{3}|(?<!\\)`""")
+# These lines end or go on with the statement above them.
+CLOSES = re.compile(r"\s*(?:[)\]}]|(?:end|else|elif|elsif|except|rescue|catch|finally|ensure|fi|done|esac)\b)")
+
+
+class Part(NamedTuple):
+    name: str
+    start: int  # The lines [start:end] of the file as it is now.
+    end: int
+    old: tuple  # What stood there before.
+
+
+class Plain(ast.NodeTransformer):
+    """Python code without its texts and its types. The fields of a class keep theirs: a data class is made of them."""
+
+    def visit_FunctionDef(self, node):
+        node.returns = None
+        return self.generic_visit(node)
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def visit_ClassDef(self, node):
+        node.body = [new for one in node.body if (new := one if isinstance(one, ast.AnnAssign) else self.visit(one))]
+        return node
+
+    def visit_arg(self, node):
+        node.annotation = None
+        return node
+
+    def visit_AnnAssign(self, node):
+        return ast.Assign([node.target], self.visit(node.value)) if node.value else None
+
+    def visit_Expr(self, node):
+        return None if isinstance(node.value, ast.Constant) else self.generic_visit(node)
+
+
+def plain(name, lines):
+    text = "".join(lines or ())
+    try:
+        return ast.dump(Plain().visit(ast.parse(text.encode(errors="surrogateescape")))) if name.endswith(".py") else "".join(text.split())
+    except (SyntaxError, ValueError):
+        return None
+
+
+def alike(name, lines, others):
+    """Do both say the same to the machine? None if the second one is not code any more."""
+    now, then = plain(name, lines), plain(name, others)
+    return now is not None and (None if then is None else now == then)
+
+
+def taken(part, lines):
+    return [*lines[:part.start], *part.old, *lines[part.end:]]
+
+
+def depth(line):
+    return len(line) - len(line.lstrip())
+
+
+def in_text(lines):
+    """The lines that start inside a string of several lines: they are words, not code."""
+    found, mark = set(), None
+    for index, line in enumerate(lines):
+        if mark:
+            found.add(index)
+        for quote in MARKS.findall(line):
+            mark = None if quote == mark else mark or quote
+    return found
+
+
+def statements(lines, start, end):
+    """A line, the deeper ones that follow it, and what closes them: enough to cut most languages without parsing one."""
+    words = in_text(lines)
+    while start < end:
+        first, start = start, start + 1
+        if not lines[first].strip() or first in words or CLOSES.match(lines[first]):
+            continue
+        while start < end and (not lines[start].strip() or start in words or depth(lines[start]) > depth(lines[first])
+                               or depth(lines[start]) == depth(lines[first]) and CLOSES.match(lines[start])):
+            start += 1
+        last = start
+        while not lines[last - 1].strip():
+            last -= 1
+        yield first, last
+
+
+def hunks(root, base, name):
+    """What changed in one file. A part that only takes lines away has nothing left to take away."""
+    text = subprocess.run(["git", "-C", root, "diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", base, "--", name], stdout=subprocess.PIPE, check=True).stdout
+    found, old = [], []
+    for line in text.decode(errors="surrogateescape").split("\n"):
+        head = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
+        if head:
+            old, start, count = [], int(head[1]) - 1, int(head[2] or 1)
+            found.append((start, start + count, old))
+        elif line.startswith("-") and found:
+            old.append(line[1:] + "\n")
+    return [Part(name, start, end, tuple(old)) for start, end, old in found if end > start]
+
+
+class Copy:
+    """The checkout as it is now, with what Git ignores: the tests need the packages that are installed."""
+
+    def __init__(self, root, command, folder, home):
+        self.root, self.home = root, Path(home)
+        self.tree, self.date = self.home / Path(root).name, 0
+        clone = ["-Rpc"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
+        said = subprocess.run(["cp", *clone, root, str(self.tree)], stderr=subprocess.PIPE, text=True, errors="replace").stderr.splitlines()
+        for line in [line for line in said if "socket" not in line][:1]:
+            print(f"reflexe without: the copy is not whole: {shown(line)}", file=sys.stderr)
+        self.folder = self.tree / os.path.relpath(folder, root)
+        self.command = [self.moved(word) for word in command]
+        self.env = {name: self.moved(value) for name, value in os.environ.items()}
+        # Python trusts the date and the size of a file for its cache. In a worktree, the copy shares the index of the person.
+        self.env.update(PYTHONDONTWRITEBYTECODE="1", GIT_OPTIONAL_LOCKS="0", PWD=str(self.folder))
+        # The programs and the links of a virtual environment hold the path of the checkout: they would test the code of the person.
+        for home in [config.parent for depth in ("", "*/", "*/*/", "*/*/*/") for config in self.tree.glob(f"{depth}pyvenv.cfg")]:
+            for path in [path for name in ("bin/*", "lib/python*/site-packages/*.pth", "lib/python*/site-packages/__editable__*") for path in home.glob(name)]:
+                if path.is_file() and not path.is_symlink() and root.encode() in (text := path.read_bytes()):
+                    path.write_bytes(text.replace(root.encode(), str(self.tree).encode()))
+
+    def moved(self, text):
+        return re.sub(re.escape(self.root) + r"(?=/|:|$)", lambda _: str(self.tree), text)
+
+    def write(self, name, lines):
+        path = self.tree / name
+        path.unlink(missing_ok=True)
+        if lines is None:
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes("".join(lines).encode(errors="surrogateescape"))
+        real = Path(self.root, name)
+        path.chmod(real.stat().st_mode & 0o777 if real.is_file() else 0o755 if lines[:1] and lines[0].startswith("#!") else 0o644)
+        # A build tool reads dates: each version of a file is newer than the one before.
+        self.date = max(int(time.time()), self.date + 1)
+        os.utime(path, (self.date, self.date))
+
+    def run(self, seconds):
+        """Does the command pass? None if it did not end in time."""
+        with open(self.home / "output", "wb") as output:
+            try:
+                running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
+            except OSError as error:
+                output.write(str(error).encode())
+                return False
+            try:
+                return running.wait(seconds) == 0
+            except subprocess.TimeoutExpired:
+                return None
+            finally:
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    os.killpg(running.pid, signal.SIGKILL)
+                running.wait()
+
+
+def lines_of(text):
+    return re.findall(r"[^\n]*\n|[^\n]+", text.decode(errors="surrogateescape"))
+
+
+def base_of(root, asked):
+    for name in [asked] if asked else ["origin/HEAD", "origin/main", "origin/master", "main", "master"]:
+        found = subprocess.run(["git", "-C", root, "merge-base", "HEAD", name], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        if found.returncode == 0:
+            return found.stdout.strip()
+    return None
+
+
+def changed(root, base):
+    """The files of code that changed, without the tests: as they are now, and as they were, None for a new one."""
+    new = set(git(root, "ls-files", "-o", "--exclude-standard", "-z").split("\0")[:-1])
+    new |= set(git(root, "diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", base).split("\0")[:-1])
+    now, before = {}, {}
+    for name in sorted({*git(root, "diff", "--name-only", "--no-renames", "-z", base).split("\0")[:-1], *new}):
+        path = Path(root, name)
+        if TEST_FILE.search(name) or path.is_symlink() or path.is_dir():
+            continue
+        done = None if name in new else subprocess.run(["git", "-C", root, "show", f"{base}:{name}"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        text, old = path.read_bytes() if path.is_file() else None, done and done.stdout
+        # Git shows no text for a submodule that went away.
+        if done and done.returncode or not (CODE.search(name) or (old if text is None else text)[:2] == b"#!"):
+            continue
+        now[name], before[name] = None if text is None else lines_of(text), None if old is None else lines_of(old)
+    return now, before
+
+
+def parts_of(root, base, now, before):
+    found = []
+    for name, lines in now.items():
+        if lines is None:
+            continue
+        for part in hunks(root, base, name) if before[name] is not None else [Part(name, 0, len(lines), ())]:
+            if any(not QUIET.match(lines[start]) for start, _ in statements(lines, part.start, part.end)) and not alike(name, lines, taken(part, lines)):
+                found.append(part)
+    return found
+
+
+def smaller(part, lines):
+    """The parts of a part: each line back to what it was, then each statement away."""
+    inside, found = list(statements(lines, part.start, part.end)), []
+    if len(inside) == 1 and "".join(part.old).strip() in ("", "pass"):
+        inside = list(statements(lines, inside[0][0] + 1, inside[0][1]))
+    at = part.start
+    for old in part.old if part.end - part.start > 1 or len(part.old) > 1 else ():
+        close = [(difflib.SequenceMatcher(None, old, lines[index]).ratio(), -index) for index in range(at, part.end)]
+        ratio, index = max(close, default=(0, 0))
+        if LIKE_MIN <= ratio < 1:
+            found.append(Part(part.name, -index, 1 - index, (old,)))
+            at = 1 - index
+    for start, end in inside:
+        one = Part(part.name, start, end, ())
+        if part.name.endswith(".py") and alike(part.name, lines, taken(one, lines)) is None:
+            one = one._replace(old=(" " * depth(lines[start]) + "pass\n",))  # Python wants something in a block.
+        found.append(one)
+    return [one for one in found if not QUIET.match(lines[one.start]) and not alike(one.name, lines, taken(one, lines))]
+
+
+def search(copy, now, queue, ends, seconds, say):
+    """The parts that can go while the tests stay green, those that nobody had the time to try, and the number of runs."""
+    free, runs = [], 0
+    while queue and time.monotonic() < ends:
+        queue.sort(key=lambda part: part.start - part.end)
+        part = queue.pop(0)
+        lines = now[part.name]
+        say(f"{runs} runs, {len(queue) + 1} parts to try")
+        if alike(part.name, lines, taken(part, lines)) is not None:
+            copy.write(part.name, taken(part, lines))
+            green = copy.run(min(seconds, ends - time.monotonic()))
+            copy.write(part.name, lines)
+            runs += 1
+            if green is None and time.monotonic() >= ends:
+                return free, [part, *queue], runs
+            if green:
+                free.append(part)
+                continue
+        queue += smaller(part, lines)
+    return free, queue, runs
+
+
+def without(folder, command, asked, minutes):
+    root = tree_of(folder)
+    base = base_of(root, asked) if root else None
+    if not base:
+        print("reflexe without: " + ("no commit to compare with: --base <commit>" if root else "this folder is in no Git repository"), file=sys.stderr)
+        return 2
+    now, before = changed(root, base)
+    parts = parts_of(root, base, now, before)
+    if all(alike(name, lines, before[name]) for name, lines in now.items()):
+        print(f"reflexe without: no code changed since {base[:7]}, tests, comments and types apart", file=sys.stderr)
+        return 2
+    typed = shown(" ".join(command))
+    say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
+    home = tempfile.mkdtemp(prefix="reflexe-without-")
+    try:
+        copy = Copy(root, command, folder, home)
+        start = time.monotonic()
+        nothing, whole = None, copy.run(minutes * 60)
+        seconds, ends = 3 * (time.monotonic() - start) + 10, start + minutes * 60
+        if whole:
+            for name, lines in before.items():
+                if lines is not None or now[name] is not None:
+                    copy.write(name, lines)
+            nothing = copy.run(min(seconds, ends - time.monotonic()))
+            for name, lines in now.items():
+                copy.write(name, lines)
+        if not whole or nothing is None and time.monotonic() >= ends:
+            said = (copy.home / "output").read_text(errors="replace").splitlines()[-LAST_LINES:]
+            why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes: --minutes"
+            print("\n".join([f"reflexe without: `{typed}` {why}", *map(shown, said)]), file=sys.stderr)
+            return 2
+        free, left, runs = ([], [], 0) if nothing else search(copy, now, parts, ends, seconds, say)
+    finally:
+        say("")
+        shutil.rmtree(home, ignore_errors=True)
+        if os.path.exists(home):  # A folder that nobody may write in, as Go makes.
+            subprocess.run(["chmod", "-R", "u+rwX", home], stderr=subprocess.DEVNULL)
+            shutil.rmtree(home, ignore_errors=True)
+    spent = f"{runs + 2} runs, {time.monotonic() - start:.0f} s."
+    if nothing:
+        print(f"`{typed}` passes without any of this change too. It proves nothing about it.\n{spent}")
+        return 1
+    if free:
+        print(f"`{typed}` stays green without:")
+        rows = []
+        for part in sorted(free):
+            lines = now[part.name]
+            if rows and rows[-1][0] == part.name and not any(line.strip() for line in lines[rows[-1][2]:part.start]):
+                rows[-1][2] = part.end
+            else:
+                first = next((first for first, _ in statements(lines, part.start, part.end) if not QUIET.match(lines[first])), part.start)
+                rows.append([part.name, part.start, part.end, lines[first].strip()])
+        for name, first, last, text in rows[:SHOWN_MAX]:
+            print(f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}")
+        if len(rows) > SHOWN_MAX:
+            print(f"  and {len(rows) - SHOWN_MAX} more")
+        # An agent that reads "test these lines" forgets the others: measured.
+        print("The tests are too weak for this change, and these lines only show where it was seen. Write the tests that would catch a mistake anywhere in the change.")
+    else:
+        print(f"`{typed}` fails without this change" + (", and without any part of it that was tried: a test holds each one." if runs else "."))
+    print((f"Not tried, for lack of time: {len(left)}. --minutes gives more. " if left else "") + spent)
+    return 1 if free else 2 if left else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="reflexe without", description=__doc__, usage="%(prog)s [--base COMMIT] [--minutes N] -- <test command>")
+    parser.add_argument("--base", metavar="COMMIT", help="what the change starts from (default: where this branch left the main one)")
+    parser.add_argument("--minutes", type=float, default=MINUTES, help=f"when to stop (default {MINUTES})")
+    parser.add_argument("command", nargs=argparse.REMAINDER, help="the tests that speak of this change: the shorter they are, the more parts are tried")
+    asked = parser.parse_args()
+    command = asked.command[1:] if asked.command[:1] == ["--"] else asked.command
+    if not command:
+        parser.error("which tests? reflexe without -- npm test")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # The tests and the copy go away with it.
+    return without(os.path.realpath("."), command, asked.base, asked.minutes)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -49,7 +49,7 @@ Two files disagree? For what the code does, the specification is right. For a nu
 | `bin/reflexe` | The command that you type. `reflexe help` lists what it does |
 | `hooks/`, `.claude-plugin/`, `package.json` | How Claude Code, Pi and OpenCode load the layer |
 | `traps/` | One file for each known trap, with its patch |
-| `past/` | What reads your past sessions: the audit, the receipts, the real results, the night |
+| `past/` | What reads your past sessions: the audit, the receipts, the real results, the night. And `without`, which takes your change apart |
 | `lab/` | Real agents in a container, in front of a fake model or a small open one |
 | `tests/` | One file for each part. `scripts/check` runs them all |
 | `scripts/` | `check`, which runs every test before a push, the benchmark, the charts, and the guard that reads each pull request |
