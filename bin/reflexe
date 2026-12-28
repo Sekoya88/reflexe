@@ -160,6 +160,7 @@ doctor() {
 
   if [ -e "$home/end-check" ]; then echo "  end check on, in Claude Code with the plugin. To stop it, remove $home/end-check"; fi
 
+  me=$(again)
   echo 'traps'
   for patch in "$root"/traps/*.*; do
     name=${patch##*/} command=$(header probe <"$patch")
@@ -167,17 +168,16 @@ doctor() {
       command -v "$shell" >/dev/null || continue
       if [ -e "$home/active/$name" ]; then state='patched'
       elif probe "$shell" "$command"; then state='absent'
-      elif probe "$shell" "$command" "$(cat "$patch")"; then state="PRESENT, fixed by: reflexe fix ${name%.*}"
+      elif probe "$shell" "$command" "$(cat "$patch")"; then state="PRESENT, fixed by: $me fix ${name%.*}"
       else state='PRESENT, no patch works here'; fi
       printf '  %-10s %-5s %s\n' "${name%.*}" "$shell" "$state"
     done
   done
   for patch in "$home"/candidates/*.*sh; do
     # A model wrote it. Its probe waits for a person too.
-    if [ -r "$patch" ]; then name=${patch##*/}; printf '  %s\n    written at night, waits for you: reflexe fix %s\n' "$(header why <"$patch")" "${name%.*}"; fi
+    if [ -r "$patch" ]; then name=${patch##*/}; printf '  %s\n    written at night, waits for you: %s fix %s\n' "$(header why <"$patch")" "$me" "${name%.*}"; fi
   done | cat -v
 
-  me=$(again)
   echo 'agents'
   # Asked all at once: the slowest one sets the time, not their sum.
   sed 1d "$root/harnesses.tsv" | {
