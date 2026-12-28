@@ -1,4 +1,6 @@
 """python3 tests/test_without.py: the parts of a change that no test would miss. Invented repositories, a test command that takes no time."""
+import contextlib
+import io
 import os
 import subprocess
 import sys
@@ -186,6 +188,7 @@ def test_a_run_that_never_ends():
     with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         shop = Shop(folder)
         copy = without.Copy(str(shop.root), ["sh", "-c", "sleep 30 & echo $! >child; wait"], str(shop.root), str(shop.tmp))
+        assert without.Copy(str(shop.root), ["no-such-program"], str(shop.root), str(shop.tmp / "late")).run(0) is None, "nothing starts once the time is over"
         start = time.monotonic()
         assert copy.run(0.5) is None and time.monotonic() - start < 10
         assert gone((copy.tree / "child").read_text().strip()), "its children go with it"
@@ -240,7 +243,7 @@ def test_the_copy(shop):
 @shop
 def test_a_large_checkout(shop):
     """What the copies cost is in the time that was asked for. An invented clock: a real one says little on a busy machine."""
-    shop.write("src/cart.py", AFTER)
+    shop.write("src/cart.py", AFTER + "".join(f"A{number} = {number}\n" for number in range(95)))  # More than the time allows.
     clock, made, now, real = [0.0], [], SimpleNamespace(), (without.Copy, without.time, without.shutil, without.AWAY)
 
     class Slow(without.Copy):
@@ -258,13 +261,18 @@ def test_a_large_checkout(shop):
         clock[0] += without.AWAY * now.cost * len(made)
         real[2].rmtree(path, **words)
     without.Copy, without.time = Slow, SimpleNamespace(monotonic=lambda: clock[0], time=time.time)
-    without.shutil, without.AWAY = SimpleNamespace(**{**vars(real[2]), "rmtree": rmtree}), 2  # As on a Mac.
+    without.shutil = SimpleNamespace(**{**vars(real[2]), "rmtree": rmtree})
+    cases = (0, 1, 4, 4, 4), (2, 1, 4, 3, 4), (3, 1, 4, 2, 3), (20, 1, 4, 1, 1), (20, 25, 1, 1, 1), (40, 25, 1, 1, 1), (60, 25, 1, 1, 1)
     try:
-        for now.cost, now.suite, most, count in ((0, 1, 4, 4), (2, 1, 4, 3), (3, 1, 4, 2), (20, 1, 4, 1), (0, 25, 1, 1), (20, 25, 1, 1), (40, 25, 1, 1), (60, 25, 1, 1)):
-            clock[0], made[:] = 0.0, []
-            without.without(str(shop.root), ["true"], None, 1.5, most)
-            assert len(made) == count, (now, len(made))
-            assert most > 1 or clock[0] <= max(90, 3 * now.cost), (now, clock[0])
+        for now.cost, now.suite, most, *counts in cases:
+            for without.AWAY, count in zip((2, 1), counts):  # A Mac, then the others.
+                clock[0], made[:] = 0.0, []
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as said:
+                    without.without(str(shop.root), ["true"], None, 1.5, most)
+                assert (f"in 1.5 minutes, {now.cost} s of them to copy this checkout" in said.getvalue()) == (now.cost >= 40), said.getvalue()
+                assert len(made) == count, (now, without.AWAY, len(made))
+                # Runs at the same time are counted one after the other here: the last ones can pass the end.
+                assert clock[0] <= max(90, (1 + without.AWAY) * now.cost) + (count - 1) * now.suite, (now, without.AWAY, clock[0])
     finally:
         without.Copy, without.time, without.shutil, without.AWAY = real
 

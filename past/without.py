@@ -186,6 +186,8 @@ class Copy:
     def run(self, seconds):
         """Does the command pass? None if it did not end in time."""
         with open(self.home / "output", "wb") as output:
+            if seconds <= 0:
+                return None
             try:
                 self.running = running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
             except OSError as error:
