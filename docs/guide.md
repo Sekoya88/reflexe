@@ -183,8 +183,9 @@ more. It ends with 0 only when a test holds each part.
 It tries several parts at the same time, each in its own copy: one copy for two processors, four at most. It keeps to one if your tests take
 more than a quarter of the time, or if they refuse to run side by side. `--copies 1` asks for one from the start.
 
-It is not a score to bring to zero: a line for the eyes only, or that starts the program, often has no test, and that is fine. Do not make
-a loop wait for it either: once an agent has written the missing tests, [the list says little about what they still miss](research.md#is-the-list-worth-a-loop).
+It is not a score to bring to zero: a line for the eyes only, or that starts the program, often has no test, and that is fine. A loop
+that waits for it is not a good idea either, as far as we know: after the tests that a large model wrote, the list showed 3 of the 30 faults
+that they still missed. [The count](research.md#is-the-list-worth-a-loop).
 [What it cuts, and what it leaves alone](spec.md#14-without).
 
 **On each pull request.** In GitHub Actions, after the steps that install your project, this line puts the list in the summary of the run. Write
