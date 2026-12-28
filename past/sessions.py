@@ -1,4 +1,5 @@
 """Every shell command of the past sessions of the coding agents of this machine, read from their own files. Nothing is sent."""
+import io
 import json
 import os
 import re
@@ -32,6 +33,7 @@ class Call(NamedTuple):
     output: Optional[str] = None  # None: the session holds no answer.
     edit: bool = False  # A tool that edits files, not a command.
     ended: float = 0  # When the answer was written, 0 when unknown.
+    files: tuple = ()  # What it changed, when Claude Code says so.
 
 
 def seconds(value):
@@ -61,32 +63,36 @@ def ask(session, folder, when, command, tool=None):
     return {"session": session, "folder": folder or "", "time": seconds(when), "command": str(command or ""), "edit": tool in EDIT_TOOLS}
 
 
-def rows(path, wanted=lambda line: True):
-    with open(path, encoding="utf-8", errors="replace") as lines:
-        for line in filter(wanted, lines):
+def rows(path, wanted=lambda line: True, start=0):
+    with open(path, "rb") as raw:
+        raw.seek(start)
+        for line in filter(wanted, io.TextIOWrapper(raw, encoding="utf-8", errors="replace")):
             try:
                 row = json.loads(line)
             except ValueError:
-                continue  # A session that is being written ends with half a line.
+                continue  # Half a line: the end of a session that is being written, or the place where the reading starts.
             if isinstance(row, dict):
                 yield row
 
 
-def claude(path, tools=SHELL_TOOLS):
-    asked, named = set(), re.compile('"(?:%s)"' % "|".join(tools))
+def claude(path, tools=SHELL_TOOLS, start=0):
+    asked, named = {}, re.compile('"(?:%s)"' % "|".join(tools))
     # Parsing every line costs a minute per gigabyte.
     wanted = lambda line: ('"tool_use"' in line and named.search(line)) or (
-        '"tool_result"' in line and not asked.isdisjoint(RESULT_OF.findall(line)))
-    for row in rows(path, wanted):
-        blocks = (row.get("message") or {}).get("content")
+        '"tool_result"' in line and not asked.keys().isdisjoint(RESULT_OF.findall(line)))
+    for row in rows(path, wanted, start):
+        blocks, told = (row.get("message") or {}).get("content"), row.get("toolUseResult")
+        by_command = (told.get("bashEditDiff") if isinstance(told, dict) else None) or {}
         for block in blocks if isinstance(blocks, list) else []:
             if block.get("type") == "tool_use" and block.get("name") in tools:
-                asked.add(block["id"])
+                asked[block["id"]] = [block["input"][key] for key in ("file_path", "notebook_path") if key in block["input"]]
                 yield block["id"], ask(row.get("sessionId") or Path(path).stem, row.get("cwd"), row.get("timestamp"), block["input"].get("command"), block["name"])
             elif block.get("type") == "tool_result":
                 text, failed = text_of(block.get("content")), bool(block.get("is_error"))
                 code = re.match(r"(?:Error: )?Exit code (\d+)\n?", text) if failed else None
-                yield block["tool_use_id"], answer(text[code.end():] if code else text, int(code[1]) if code else None if failed else 0, failed, row.get("timestamp"))
+                files = tuple(asked.get(block["tool_use_id"]) or by_command.get("changedFiles") or ())
+                yield block["tool_use_id"], {"files": files, **answer(
+                    text[code.end():] if code else text, int(code[1]) if code else None if failed else 0, failed, row.get("timestamp"))}
 
 
 def codex(path):

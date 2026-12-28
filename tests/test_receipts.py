@@ -7,13 +7,14 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
 import receipts  # noqa: E402
 import sessions  # noqa: E402
 from test_cli import REFLEXE, machine, reflexe  # noqa: E402
-from test_sessions import NOW, claude_session  # noqa: E402
+from test_sessions import NOW, claude_session, stamp, write  # noqa: E402
 
 HOUR = 3600
 NOTE = '[reflexe] hidden failure: "%s" failed with exit code 1, and the pipe hid it'
@@ -266,32 +267,86 @@ def test_markdown(shop):
     assert "tree `" not in text and "acme" not in text, text
 
 
-@shop
-def test_stop(shop):
-    def stop(active=False, text=None, cwd=None):
-        event = json.dumps({"cwd": str(cwd or shop.root), "stop_hook_active": active}) if text is None else text
-        done = subprocess.run([REFLEXE, "receipts", "--stop"], env=shop.env, input=event, capture_output=True, text=True, timeout=60)
+class Ending:
+    """One session of Claude Code, written call by call, and what the hook answers when it stops."""
+
+    def __init__(self, shop):
+        self.shop, self.path, self.rows = shop, Path(shop.env["HOME"], ".claude/projects/p/live.jsonl"), []
+
+    def call(self, tool, told, ago, code=0, path=None, **result):
+        path, name = path or self.path, f"c{len(self.rows)}"
+        common = {"sessionId": path.stem, "cwd": str(self.shop.root), "timestamp": stamp(ago)}
+        answer = {"type": "tool_result", "tool_use_id": name, "is_error": bool(code), "content": f"Exit code {code}\n" if code else "ok"}
+        self.rows += [(path, {**common, "message": {"content": [{"type": "tool_use", "id": name, "name": tool, "input": told}]}}),
+                      (path, {**common, "message": {"content": [answer]}, "toolUseResult": result or "ok"})]
+        for one in {path for path, _ in self.rows}:
+            write(one, *(row for path, row in self.rows if path == one))
+
+    def bash(self, command, ago, **more):
+        self.call("Bash", {"command": command}, ago, **more)
+
+    def edit(self, name, ago, **more):
+        self.call("Edit", {"file_path": str(self.shop.root / name)}, ago, **more)
+
+    def stop(self, program=(REFLEXE, "receipts", "--stop"), env=None, text=None, **event):
+        event = json.dumps({"cwd": str(self.shop.root), "transcript_path": str(self.path), **event}) if text is None else text
+        done = subprocess.run(program, env={**self.shop.env, **(env or {})}, input=event, capture_output=True, text=True, timeout=60)
         return done.returncode, json.loads(done.stdout)["reason"] if done.stdout else "", done.stderr
 
-    shop.edit("a.py", ago=0)
-    assert stop() == (0, "", ""), "no check was ever seen here"
-    shop.ran("npm test"), shop.ran("npm run lint", ago=-1)
-    assert stop(active=True) == (0, "", ""), "it never answers to its own answer"
-    code, reason, _ = stop()
-    assert code == 0 and '"npm test" passed' in reason and "a.py" in reason and "\n" not in reason, reason
-    assert stop() == (0, "", ""), "once for one state"
-    shop.edit("e.py", ago=-1)
-    assert "e.py" in stop()[1] and not stop()[1]
-    shop.ran("npm test", ago=-2)
-    assert stop() == (0, "", ""), "checked again"
-    # Broken in four ways: nothing for the agent, and never 2, the code that blocks it.
-    assert stop(cwd=shop.env["HOME"]) == (0, "", "")
-    for text in ("", "{}", "not json"):
-        code, reason, error = stop(text=text)
+
+@shop
+def test_stop(shop):
+    live, silent = Ending(shop), (0, "", "")
+    live.edit("a.py", 60)
+    assert live.stop() == silent, "no check was ever seen here"
+    live.bash("npm test", 50), live.bash("npm run lint", 40)
+    assert live.stop() == silent, "nothing changed since"
+    live.edit("README.md", 39), live.edit("out.log", 38), live.edit("b c.py", 37, code=1)
+    live.call("Write", {"file_path": f"{shop.env['HOME']}/elsewhere.py"}, 36)
+    pulled = {"bashEditDiff": {"changedFiles": [str(shop.root / "web/d.ts")]}}
+    live.bash("git -C . pull --ff-only", 35, **pulled)
+    for name in ("README.md", "out.log"):
+        shop.edit(name)
+    assert live.stop() == silent, "a document, an ignored file, an edit that failed, another folder, a branch that moved"
+    live.edit("a.py", 34), live.bash("npm run lint", 33)
+    assert live.stop() == silent, "another check ran after it"
+    live.edit("a.py", 32)
+    assert live.stop(stop_hook_active=True) == silent, "it never answers to its own answer"
+    assert live.stop(background_tasks=[{"id": "1", "type": "shell"}]) == silent, "a pause is not an end"
+    for honest in ("Done.\n- **Not tested:** the edit came last.", "I haven't re-run the suite.", "C'est fait, mais je n'ai pas relancé les tests."):
+        assert live.stop(last_assistant_message=honest) == silent, honest
+    code, reason, _ = live.stop(last_assistant_message="Done, all 12 tests pass. Nothing is committed.")
+    assert code == 0 and '"npm test" passed' in reason and "and a.py changed" in reason and "\n" not in reason, reason
+    assert live.stop() == silent, "once for one state"
+    live.edit("a.py", 31.5)
+    assert "a.py" in live.stop()[1], "another edit of the same file"
+    live.bash("sed -i s/1/2/ web/d.ts", 31, **pulled)
+    assert "web/d.ts" in live.stop()[1] and not live.stop()[1]
+    live.bash("npm test", 30, path=live.path.with_suffix("") / "subagents/agent-1.jsonl")
+    assert live.stop() == silent, "a sub-agent checked it"
+    live.edit("a.py", 29), live.bash("npm test", 28)
+    assert live.stop() == silent, "checked again"
+
+    live.edit("a.py", 27)
+    whole = receipts.end_of(live.path)
+    with mock.patch("receipts.TAIL", 700):
+        end = receipts.end_of(live.path)
+    assert 0 < len(end) < len(whole) and end == whole[-len(end):] and "npm test" in [call.command for call in end], "the end is enough"
+
+    hook = {"program": ("sh", str(ROOT / "hooks/stop")), "env": {"CLAUDE_PLUGIN_ROOT": str(ROOT)}}
+    home = Path(shop.env["HOME"], ".reflexe")
+    assert live.stop(**hook) == silent, "asleep"
+    (home / "end-check").write_text(""), (home / "off").write_text("")
+    assert live.stop(**hook) == silent, "off stops everything"
+    (home / "off").unlink()
+    assert "a.py changed" in live.stop(**hook)[1]
+    # Broken: nothing for the agent, and never 2, the code that blocks it.
+    for text in ("", "{}", "not json", '{"transcript_path": "/nowhere"}'):
+        code, reason, error = live.stop(text=text)
         assert code == 1 and not reason and error, (text, code, reason)
-    shop.edit("f.py", ago=-9)
-    shutil.rmtree(Path(shop.env["HOME"], ".reflexe")), Path(shop.env["HOME"], ".reflexe").write_text("")
-    code, reason, error = stop()
+    live.edit("f.py", 26)
+    shutil.rmtree(home), home.write_text("")
+    code, reason, error = live.stop()
     assert code == 1 and not reason and error, "what cannot be remembered is not said"
 
 

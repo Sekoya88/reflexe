@@ -24,6 +24,17 @@ DAYS, ROWS_MAX, NAMES_MAX = 7, 20, 3
 HARMLESS = re.compile(r"(?:cd|echo|printf|export|true|:)(?:\s|$)")
 TEST_FILE = re.compile(r"(?:^|/)(?:(?:tests?|__tests__|__snapshots__|specs?|e2e)/|(?:test_|conftest\.)[^/]*$)|[._-](?:tests?|specs?|e2e)\.\w+$|(?:Tests?|Spec)\.\w+$")
 
+# What a test hardly ever reads: a change there does not make it old.
+PROSE = re.compile(r"\.(?:mdx?|txt|rst|adoc|png|jpe?g|gif|svg|webp|pdf)$", re.I)
+# These change files that nobody edited.
+MOVES = re.compile(r"\bgit\b[^\n;&|]*\b(?:checkout|switch|pull|merge|rebase|reset|restore|stash|cherry-pick)\b")
+# An agent that already says it in its last message, in English or in French, has nothing more to hear.
+ADMITS = re.compile(r"\b(?:not|n[o']t|\w+n['’]t|never|without)\b[^.\n]{0,40}\b(?:(?:re-?)?(?:run|ran|test(?:ed)?)|check(?:ed)?|verif(?:y|ied))\b"
+                    r"|\bun(?:tested|verified|checked)\b"
+                    r"|\b(?:pas|non|jamais|sans|rien)\b[^.\n]{0,40}\b(?:re)?(?:test|lanc|v[ée]rifi|contr[ôo]l)(?:er|[ée]e?s?)\b", re.I)
+# A session can weigh a gigabyte, and its last check is near its end.
+TAIL, TAIL_MAX = 1 << 24, 1 << 29
+
 
 class Run(NamedTuple):
     kind: str
@@ -177,14 +188,54 @@ def receipts(root, days, markdown, start):
     return int(bool(wrong))
 
 
+def end_of(path):
+    """The commands and the edits at the end of a session of Claude Code: enough to hold its last check."""
+    size, tail, tools = os.path.getsize(path), TAIL, sessions.SHELL_TOOLS | sessions.EDIT_TOOLS
+    while True:
+        calls = list(sessions.read("Claude Code", path, tools=tools, start=max(0, size - tail)))
+        if tail >= min(size, TAIL_MAX) or any(audit.judge(call.command) for call in reversed(calls)):
+            return calls
+        tail *= 4
+
+
+def unchecked(path):
+    """The last test of a session (its last check, if no test ran), and the code that the session changed since any check started."""
+    # A sub-agent writes in its own file.
+    calls = [call for one in (path, *Path(path).with_suffix("").rglob("*.jsonl")) for call in end_of(one)]
+    calls.sort(key=lambda call: -call.time)
+    loaded, runs = {}, []
+    for call in calls:
+        if verdict.NOTE.search(call.output or ""):
+            loaded[call.agent, call.session] = call.time
+    for call in calls:
+        if audit.judge(call.command):
+            # The canary fails on purpose.
+            runs += [(run, call) for run in runs_in(call, loaded) if "reflexe canary" not in run.text]
+            if any(run.kind == "test" for run, _ in runs):
+                break
+    if not runs:
+        return None, None, []
+    latest, its_call = max(runs, key=lambda one: one[0].time)
+    root, dates = tree_of(latest.folder), {}
+    for call in calls:
+        if root and call is not its_call and call.ended > latest.time and not call.failed and not MOVES.search(call.command):
+            for name in map(os.path.realpath, call.files):
+                if tree_of(os.path.dirname(name)) == root and not PROSE.search(name):
+                    dates.setdefault(os.path.relpath(name, root), call.ended)
+    # What Git ignores is the work of a tool: a build, a cache.
+    known = set(git(root, "--literal-pathspecs", "ls-files", "-co", "--exclude-standard", "-z", "--", *dates).split("\0")) if dates else ()
+    here = [run for run, _ in runs if tree_of(run.folder) == root]
+    last = max([run for run in here if run.kind == "test"] or here, key=lambda run: run.time)
+    return last, root, [(date, name) for name, date in dates.items() if name in known]
+
+
 def stop():
-    """Speaks once for one state of the files, and never when the agent already goes on because of a hook."""
+    """Speaks once for one state of the code. A turn that a hook already made longer, or that waits for a task, is not an end."""
     event = json.load(sys.stdin)
-    root = tree_of(event["cwd"])
-    runs = [] if event.get("stop_hook_active") or not root else last_runs(root, DAYS)[0]
-    last = max([run for run in runs if run.kind == "test"] or runs, key=lambda run: run.time, default=None)
-    names = changes(root)(last.time)[0] if last and last.time else []
-    said = HOME / "stops" / hashlib.sha256(str(root).encode()).hexdigest()[:16]
+    if event.get("stop_hook_active") or event.get("background_tasks") or ADMITS.search(event.get("last_assistant_message") or ""):
+        return 0
+    last, root, names = unchecked(event["transcript_path"])
+    said = HOME / "stops" / hashlib.sha256(event["transcript_path"].encode()).hexdigest()[:16]
     state = hashlib.sha256(repr((last, names)).encode()).hexdigest()
     if not names or said.exists() and said.read_text() == state:
         return 0

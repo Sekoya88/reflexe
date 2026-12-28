@@ -97,6 +97,20 @@ def test_doctor_then_fix():
             assert (code, text) == (124, "42\nin time\n"), (shell, code, text)
 
 
+def test_setup():
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        env = machine(folder)
+        home = Path(env["HOME"], ".reflexe")
+        code, text = reflexe(env, "setup")
+        assert code == 1 and "in a terminal" in text and not home.exists(), "an agent has no terminal"
+        code, text = in_terminal(env, "setup")
+        assert code == 0 and text.count("to undo: remove") == 4 and (home / "end-check").exists(), text
+        assert sorted(os.listdir(home / "active")) == ["python.sh", "timeout.sh", "zsh-glob.zsh"], text
+        code, text = in_terminal(env, "setup")
+        assert code == 0 and text.count("to undo: remove") == 1, ("what is on stays as it is", text)
+        assert "end check on" in reflexe(env, "doctor")[1]
+
+
 def test_fix_refuses():
     """A patch that repairs nothing here, and one for a machine without the trap."""
     with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:

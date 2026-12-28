@@ -1,8 +1,11 @@
 {
-  "description": "Loads the status layer in every shell command of the session",
+  "description": "Loads the status layer in every shell command of the session. The check at the end of a turn sleeps until `reflexe setup`",
   "hooks": {
     "SessionStart": [
       { "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start\"", "timeout": 5 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/stop\"", "timeout": 10 }] }
     ]
   }
 }
