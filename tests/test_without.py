@@ -5,6 +5,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
@@ -211,6 +212,38 @@ def test_several_copies(shop):
     slow = f"pwd >>'{places}'; grep -q coupon=None src/cart.py || exit 1; sleep 4"
     shop.expect(1, "Not tried, for lack of time: ", words=("--minutes", "0.2", "--copies", "4"), tests=("sh", "-c", slow))
     assert len(set(places.read_text().splitlines())) == 1, "a slow suite has no time to lose"
+
+
+@shop
+def test_a_large_checkout(shop):
+    """What the copies cost is in the time that was asked for. An invented clock: a real one says little on a busy machine."""
+    shop.write("src/cart.py", AFTER)
+    clock, made, real = [0.0], [], (without.Copy, without.time, without.shutil)
+
+    class Slow(without.Copy):
+        def __init__(self, *words):
+            super().__init__(*words)
+            clock[0] += cost
+            made.append(self)
+
+        def run(self, seconds):
+            clock[0] += max(0, min(seconds, suite))
+            (self.home / "output").touch()
+            return None if seconds < suite else "coupon=None" in (self.tree / "src/cart.py").read_text()
+
+    def rmtree(path, **words):
+        clock[0] += cost * len(made)
+        real[2].rmtree(path, **words)
+    without.Copy, without.time = Slow, SimpleNamespace(monotonic=lambda: clock[0], time=time.time)
+    without.shutil = SimpleNamespace(rmtree=rmtree)
+    try:
+        for cost, suite, most, count in ((0, 1, 4, 4), (3, 1, 4, 3), (5, 1, 4, 2), (20, 1, 4, 1), (0, 25, 1, 1), (20, 25, 1, 1), (40, 25, 1, 1), (60, 25, 1, 1)):
+            clock[0], made[:] = 0.0, []
+            without.without(str(shop.root), ["true"], None, 1.5, most)
+            assert len(made) == count, (cost, len(made))
+            assert most > 1 or clock[0] <= max(90, 2 * cost), (cost, clock[0])
+    finally:
+        without.Copy, without.time, without.shutil = real
 
 
 @shop
