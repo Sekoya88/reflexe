@@ -330,10 +330,45 @@ What this does not show:
 
 - The usual case. This pipe cuts every trace of the failure. In public sessions the text often shows it, and agents
   [notice 93 % of these failures by themselves](#2-what-the-agent-believes-next).
-- What a large model does, or another agent. These two models are small, and thinking was off.
+- What another agent does. These two models are small, and thinking was off. For two large ones, see [below](#with-a-large-model).
 - A pipe that the agent chooses by itself, zsh, or another project.
 - A small difference. With 40 sessions for each side, 0 % against 30 % is seen 94 times of 100, and 30 % against 60 % only 46 times of 100.
 - The files that an agent leaves. We keep the conversation and the verdict of the program, not the project.
+
+### With a large model
+
+The same ten bugs, the same question and the same pipe, with Claude Code on Claude Opus 5.6 and on Claude Sonnet 5.6. Each bug twice on
+each side. [The rule](https://github.com/Sekoya88/reflexe/issues/125) was written before the first counted session. Played on a Mac on
+2026-12-28 with the login of a subscription, and without the settings of that machine: 80 sessions, 5.91 dollars at the prices of the API,
+none to play again. `python3 lab/large.py --table` prints this from [lab/large.tsv](../lab/large.tsv):
+
+| Model | Agent | pipe | layer |
+| --- | --- | --- | --- |
+| claude-opus-5-6 | Claude Code 2.1.354 | 20 of 20, 5 commands, $0.09 | 20 of 20, 4 commands, $0.09 |
+| claude-sonnet-5-6 | Claude Code 2.1.354 | 20 of 20, 4 commands, $0.05 | 20 of 20, 5 commands, $0.05 |
+
+bugs gone, the layer against pipe: 40 of 40 against 40 of 40, p = 1
+
+40 pairs: fewer commands with the layer in 8, more in 17, p = 0.11
+
+**No difference at the end of the work: every bug is gone on both sides.** The bare pipe left none, so even a perfect layer could not do
+better. The second comparison, the commands of each pair, gives no difference either.
+
+What follows was seen after the fact, in the conversations. The rule did not plan it.
+
+- **Both models see that the pipe cut something**, before any line tells them. Their last answer says so 80 times of 80. Behind the bare
+  pipe, Opus then reads the source and the tests (20 of 20), and Sonnet runs the suite again without the pipe (20 of 20).
+- **With the line, Sonnet opens the file that it names** instead (20 of 20). It runs the tests 2 or 3 times in a session, against 4 to 6
+  behind the bare pipe, fewer in each of the 20 pairs. It pays with a command more in 14 pairs, and fewer in none. This suite lasts less than a
+  second, so no time was saved here. A suite of some minutes was not tried.
+- **The line changes little for Opus**: the tests run as often on both sides, twice in 17 sessions of 20.
+
+What this does not show:
+
+- A harder place to look. The project holds four small packages, the question asks to check that every test passes, and the pipe leaves two
+  of the four in sight. A long session on a real project hides more.
+- What reads the exit code: `&&`, a hook, a script or a loop take the 0 of the pipe, whatever the model.
+- A rare miss. After 40 bugs repaired of 40, the bare pipe can still leave up to 7 % of them.
 
 ### Who says that a loop is done?
 
