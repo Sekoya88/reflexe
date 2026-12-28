@@ -254,6 +254,23 @@ def test_load(shell, machine):
         healthy = machine.run([shell, "-c", text], layer=False, REFLEXE_HOME=str(home), CODE="0")
         check(f"{shell}, {route}: silent when healthy", healthy == (0, b"end\n", b""), healthy)
     check(f"{shell}: the journal works from the plugin", len((home / "journal.tsv").read_text().splitlines()) == 2)
+    # An agent can bring its own grep, and the layer keeps it aside. Kept twice, it would call itself without end: look before running it.
+    own = machine.folder / "own"
+    own.write_text('grep() { command grep "$@"; }\nlook() { typeset -f __reflexe_grep; }\n')
+    three = f". {own}; {load.replace(chr(10), '; ') * 3}\n"
+    kept = machine.run([shell, "-c", three + "if false; then pytest | grep end; fi; look"], layer=False, REFLEXE_HOME=str(home))
+    once = b"command grep" in kept[1] and b"__reflexe_reads" not in kept[1]
+    check(f"{shell}: loaded three times, the grep of the agent is kept once", once, kept)
+    for reader in ("tail -1", "grep end") if once else ():
+        for text in (f"pytest -q 2>&1 | {reader}", f"eval {quote(f'pytest -q 2>&1 | {reader}')}"):
+            done = machine.run([shell, "-c", three + text], layer=False, REFLEXE_HOME=str(home))
+            check(f"{shell}: loaded three times, {text}", done[:2] == (0, b"end\n") and len(NOTE.findall(done[2])) == 1 and not NOTE.sub(b"", done[2]), done)
+    # A session that goes on after an update: the lines of the older versions leave, those of the person stay.
+    old, theirs = [load.replace(str(machine.root), f"/old/reflexe/{version}") for version in (1, 2)], load.replace(str(machine.root), "/their/plugin")
+    session.write_text("export A=1\n" + "".join(old) + theirs + "export B=2")
+    for _ in range(2):
+        code = machine.run(["sh", str(ROOT / "hooks/session-start")], layer=False, **hook)
+        check(f"{shell}: one line after an update", (code, session.read_text()) == ((0, b"", b""), "export A=1\n" + theirs + "export B=2\n" + load), session.read_text())
     shutil.rmtree(machine.root)
     done = machine.run([shell, "-c", load + "echo ok"], layer=False)
     check(f"{shell}: a session survives the removal of the plugin", done == (0, b"ok\n", b""), done)

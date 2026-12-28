@@ -471,6 +471,9 @@ Not tested: real sessions. They wait for the person who owns them.
   nothing told a check that had ended from one that had been stopped. A small perl program does both.
 - **"An exact note is a clear note."** It gave the code of each member, `exited with 1, the pipe returned 0 (exit codes: 1 0)`, and never
   said that the check had failed. Small models explained it away. [The words changed](#the-words-of-the-note) on 2026-12-26.
+- **"An update changes nothing for the open sessions."** A session of Claude Code that went on kept the line of each version. The third layer
+  called itself without end: the output of the command was lost, in one of our own sessions, on 2026-12-28.
+  [The way it is loaded](spec.md#3-how-the-layer-is-loaded) changed.
 
 ## 6. What others found
 

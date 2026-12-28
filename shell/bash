@@ -1,5 +1,5 @@
-__reflexe_wrap() { eval() { unset -f eval; __reflexe_text=$1; shift; command eval "$__reflexe_text"$'\n\nreturn "$?"'; }; declare -ft eval; }
-# The same as status.zsh, for bash 3.2 and later. Three things are different here.
+! declare -F __reflexe_look >/dev/null || return 0; __reflexe_wrap() { eval() { unset -f eval; __reflexe_text=$1; shift; command eval "$__reflexe_text"$'\n\nreturn "$?"'; }; declare -ft eval; }
+# The same as status.zsh, for bash 3.2 and later, and one layer in a shell too. Three things are different here.
 # 1. bash forgets PIPESTATUS when an `eval` ends, and some harnesses run `eval '<command>'`: that one `eval` becomes the
 #    function above, where the trap can see it. Line 1 of a file called bash: that is what error messages show.
 # 2. bash 3.2 loses PIPESTATUS after a DEBUG trap: a command that reads it is left alone.
