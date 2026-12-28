@@ -689,6 +689,8 @@ Four of the 13 can be argued. The rule asked for half.
 clean up. One runs its tests with a program of its own, which the bench did not. One is a fix whose test passes without the fix, on macOS
 at least.
 
+**Two pairs of commits hold the same code**, seen after the count. Without the second of each pair, something can go in 52 of 68.
+
 Not known: another language, a commit that no agent signed, a suite that needs a network, and whether these parts hide bugs. Most of these
 repositories have no star, and a person who signs commits with Claude is not everyone. The first 32 answers showed a crash and useless
 alarms, on types and versions: the filter changed, and everything was counted again. Of the 49 commits that nobody had looked at before,

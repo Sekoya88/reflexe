@@ -451,6 +451,7 @@ What it does not see:
 
 | Limit | What happens |
 | --- | --- |
+| Two things in one line: `return round(max(sum, 0), 2)` | The line goes as a whole. A test that needs its sum holds the `max` and the `round` too |
 | Lines that the change only took away | They count in the first two runs, and are not tried one by one |
 | A language that refuses a name nobody uses, as Go | The build fails instead of a test: the part counts as held |
 | Tests that answer at random | A green run by luck names a part that is held. The other way round, a part is missed |
