@@ -81,7 +81,6 @@ def test_past(folder):
     check("past: at today's state the failure is gone, so no proof", not now["proof"] and now["reproduced"] is None, now)
     then = replay.prove(repo, before, after, *recorded, commit=old, symptom=symptom, base=folder)
     check("past: at the commit of then, reproduced and repaired, so proof", then["proof"] and then["reproduced"] == "exact", then)
-    check("past: the four runs are told", then["again"] == {"before": then["before"], "after": then["after"]}, then)
     check("past: the reflog gives the commit of then", git(repo, "rev-parse", f"HEAD@{{{past}}}") == old)
 
     (repo / "hello.sh").write_text("cat missing.txt\n")
@@ -262,6 +261,18 @@ def test_crowd(folder):
     check("a crowded machine does not stop a replay", (done, crowd) == ((0, "fine\n", {}), [0]), (done, crowd))
 
 
+def test_the_four_runs():
+    """The second run of each command is told as well as the first."""
+    real, seen = replay.run, []
+    replay.run = lambda command, *_: seen.append(command) or (0, f"{command} {len(seen)}", {})
+    try:
+        told = replay.prove(None, "old", "new", 0, "")
+    finally:
+        replay.run = real
+    outputs = [run[1] for run in (told["before"], told["after"], told["again"]["after"], told["again"]["before"])]
+    check("the four runs are told", outputs == ["old 1", "new 2", "new 3", "old 4"], told)
+
+
 def test_a_low_limit():
     """The limit of the person can be under ours, and the system lets nobody raise it."""
     real, asked = replay.resource, {}
@@ -286,7 +297,7 @@ def test_root():
 
 
 if __name__ == "__main__":
-    test_oracle(), test_root(), test_a_low_limit()
+    test_oracle(), test_root(), test_the_four_runs(), test_a_low_limit()
     try:
         replay.check_sandbox()
     except replay.Refused as reason:
