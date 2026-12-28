@@ -81,12 +81,13 @@ of the change away, and ran them again:
 
 - in 44 commits, a part of the code can go and the tests stay green;
 - in 10, the whole change can go. Most of these add tests for older code;
-- in 16, a test holds each part.
+- in 16, a test holds each part that was tried.
 
 Large models do it too: a part can go in 26 commits of the 44 signed by Claude Opus 5.5.
 
 We drew 20 of these parts at random and read them. For 13, a test should have failed: a refusal in production, a rollback, a migration. And
-for more than half of the parts, a report of coverage shows nothing missing: the line ran, and nobody looked at what it did.
+for more than half of the parts, a report of coverage shows nothing missing: the line ran, or the statement that holds it, and nobody looked
+at what it did.
 [How it was counted, and what it does not show](research.md#10-green-with-the-change-green-without-it).
 
 **Then, how to get the missing tests?** Ask for them. On 12 of these commits, 215 faults put by a program pass the tests. Claude Opus 5.6
