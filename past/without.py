@@ -316,7 +316,8 @@ def without(folder, command, asked, minutes):
             print(f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}")
         if len(rows) > SHOWN_MAX:
             print(f"  and {len(rows) - SHOWN_MAX} more")
-        print("No test would miss these lines. Write one that fails without them, or delete them if nobody needs them.")
+        # An agent that reads "test these lines" forgets the others: measured.
+        print("The tests are too weak for this change, and these lines only show where it was seen. Write the tests that would catch a mistake anywhere in the change.")
     else:
         print(f"`{typed}` fails without this change" + (", and without any part of it that was tried: a test holds each one." if runs else "."))
     print((f"Not tried, for lack of time: {len(left)}. --minutes gives more. " if left else "") + spent)

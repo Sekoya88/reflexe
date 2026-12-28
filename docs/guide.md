@@ -165,14 +165,15 @@ $ reflexe without -- pytest -q
 `pytest -q` stays green without:
   src/cart.py:3-4  if coupon and coupon["expired"]:
   src/cart.py:7  return round(sum(prices), 2)
-No test would miss these lines. Write one that fails without them, or delete them if nobody needs them.
+The tests are too weak for this change, and these lines only show where it was seen. Write the tests that would catch a mistake anywhere
+in the change.
 ```
 
 Here the agent wrote that an expired coupon is refused, and no test tries one. A report of coverage can call line 7 covered: it ran, and
 nobody looked at its result.
 
 The change is the code that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after
-a minute and a half, because Claude Code waits two for a command, and says how many parts it had no time to try: `--minutes 10` gives it
+a minute and a half, because Claude Code waits two for a command, and says what it had no time to try: `--minutes 10` gives it
 more. It ends with 0 only when a test holds each part, so a loop can wait for it: `told=$(reflexe without -- pytest -q) && break`.
 It is not a score to bring to zero: a line for the eyes only, or that starts the program, often has no test, and that is fine.
 [What it cuts, and what it leaves alone](spec.md#14-without).

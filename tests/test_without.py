@@ -91,7 +91,7 @@ def shop(test):
 @shop
 def test_what_no_test_would_miss(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
-    said = shop.expect(1, "stays green without:\n  src/cart.py:10-11  if coupon and coupon[\"old\"]:\n  src/cart.py:15  return round(sum(prices), 2)\nNo test")
+    said = shop.expect(1, "stays green without:\n  src/cart.py:10-11  if coupon and coupon[\"old\"]:\n  src/cart.py:15  return round(sum(prices), 2)\nThe tests are too weak for this change")
     assert said.count("src/cart.py") == 2, ("no comment, no import, no log and no words of a text", said)
     shop.commit()
     shop.expect(1, "src/cart.py:10-11")
