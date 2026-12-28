@@ -24,11 +24,16 @@ COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of t
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
 CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
-# No test speaks of these: a comment, a type, an import, a line for a log, the version. A part that starts with one is left in peace.
-QUIET = re.compile(r"""\s*(?:$|\#|//|/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
+# No test speaks of these: a comment, a type, an import, a line for a log, the version, a field of words. A part that starts with one is left in peace.
+QUIET = re.compile(r"""\s*(?:$|\#|//|\{?/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
     |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s
     |(?:console|log|logger|logging|_logger|\w+\.log|\w+\.logger)\.\w+\(|debugger\b|print(?:ln|f)?\(|echo\s
+    |(?!default\b)(?:readonly\s+)?(?:[\w$]+|\[[^\]]*\]|"[^"]*"|'[^']*')\??:\s(?:[^=(){}]|=>|\([^()]*\)|\{[^{}]*\})*;\s*$
+    |["']?(?:\w*[dD]escription|desc|title|label|placeholder|tooltip|help|hint|caption)["']?\s*[:=]\s*["'`](?!.*\$\{)
     |__\w+__\s*[=:]|if\s+(?:__name__|(?:\w+\.)?TYPE_CHECKING)\b|(?:const\s+)?_?(?:log(?:ger)?|LOG(?:GER)?)\s*=\s)""", re.X)
+# What stands deeper than one of these is a type too, or a name.
+TYPES = re.compile(r"\s*(?:export\s+)?(?:declare\s+)?(?:(?:type|interface)\s+\w|import\s*(?:type\s*)?\{)")
+STYLE = re.compile(r"""\bclass(?:Name)?=(?:"[^"]*"|\{[^{}]*\})""")
 MARKS = re.compile(r"""\"{3}|'{3}|(?<!\\)`""")
 # These lines end or go on with the statement above them.
 CLOSES = re.compile(r"\s*(?:[)\]}]|(?:end|else|elif|elsif|except|rescue|catch|finally|ensure|fi|done|esac)\b)")
@@ -67,7 +72,7 @@ class Plain(ast.NodeTransformer):
 def plain(name, lines):
     text = "".join(lines or ())
     try:
-        return ast.dump(Plain().visit(ast.parse(text.encode(errors="surrogateescape")))) if name.endswith(".py") else "".join(text.split())
+        return ast.dump(Plain().visit(ast.parse(text.encode(errors="surrogateescape")))) if name.endswith(".py") else "".join(STYLE.sub("", text).split())
     except (SyntaxError, ValueError):
         return None
 
@@ -84,6 +89,20 @@ def taken(part, lines):
 
 def depth(line):
     return len(line) - len(line.lstrip())
+
+
+def quiet(lines, index):
+    if QUIET.match(lines[index]):
+        return True
+    deep = depth(lines[index])
+    for above in range(index - 1, -1, -1):
+        if not deep:
+            break
+        if lines[above].strip() and depth(lines[above]) < deep:
+            if TYPES.match(lines[above]):
+                return True
+            deep = depth(lines[above])
+    return False
 
 
 def in_text(lines):
@@ -251,7 +270,7 @@ def parts_of(root, base, now, before):
         if lines is None:
             continue
         for part in hunks(root, base, name) if before[name] is not None else [Part(name, 0, len(lines), ())]:
-            if any(not QUIET.match(lines[start]) for start, _ in statements(lines, part.start, part.end)) and not alike(name, lines, taken(part, lines)):
+            if any(not quiet(lines, start) for start, _ in statements(lines, part.start, part.end)) and not alike(name, lines, taken(part, lines)):
                 found.append(part)
     return found
 
@@ -273,7 +292,7 @@ def smaller(part, lines):
         if part.name.endswith(".py") and alike(part.name, lines, taken(one, lines)) is None:
             one = one._replace(old=(" " * depth(lines[start]) + "pass\n",))  # Python wants something in a block.
         found.append(one)
-    return [one for one in found if not QUIET.match(lines[one.start]) and not alike(one.name, lines, taken(one, lines))]
+    return [one for one in found if not quiet(lines, one.start) and not alike(one.name, lines, taken(one, lines))]
 
 
 def search(pool, copies, now, queue, ends, seconds, say):
@@ -314,7 +333,7 @@ def without(folder, command, asked, minutes, most):
     now, before = changed(root, base)
     parts = parts_of(root, base, now, before)
     if all(alike(name, lines, before[name]) for name, lines in now.items()):
-        print(f"reflexe without: no code changed since {base[:7]}, tests, comments and types apart", file=sys.stderr)
+        print(f"reflexe without: no code changed since {base[:7]}, tests, comments, types and styles apart", file=sys.stderr)
         return 2
     typed = shown(" ".join(command))
     say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
@@ -373,7 +392,7 @@ def without(folder, command, asked, minutes, most):
             if rows and rows[-1][0] == part.name and not any(line.strip() for line in lines[rows[-1][2]:part.start]):
                 rows[-1][2] = max(rows[-1][2], part.end)
             else:
-                first = next((first for first, _ in statements(lines, part.start, part.end) if not QUIET.match(lines[first])), part.start)
+                first = next((first for first, _ in statements(lines, part.start, part.end) if not quiet(lines, first)), part.start)
                 rows.append([part.name, part.start, part.end, lines[first].strip()])
         for name, first, last, text in rows[:SHOWN_MAX]:
             print(f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}")

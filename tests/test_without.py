@@ -137,7 +137,7 @@ def test_what_changes_nothing(shop):
     shop.write("src/cart.py", '"""A cart."""\n__version__ = "2"\nlogger = print\n' + typed), shop.write("page.js", "f(\n  a,\n  b)\n")
     assert "2 runs" in shop.expect(1, "passes without any of this change too"), "a version is not a part"
     shop.write("src/cart.py", typed)
-    shop.expect(2, "tests, comments and types apart", words=("--base", "HEAD"))
+    shop.expect(2, "tests, comments, types and styles apart", words=("--base", "HEAD"))
     shop.write("src/cart.py", typed + "class Coupon:\n    old: bool\n")
     shop.write("test_cart.py", HEAD + "import cart\nassert cart.Coupon\n")
     shop.expect(1, "src/cart.py:5  old: bool", words=("--base", "HEAD"))
@@ -327,6 +327,49 @@ def test_statements():
     assert cut("const a = `\nwords\n`;\nb();\n") == [(1, 3), (4, 4)]
     assert cut("}\n  a\n") == [(2, 2)]
     assert without.lines_of("a\r\nb\x0cc\u2028d".encode()) == ["a\r\n", "b\x0cc\u2028d"], "as Git counts lines"
+
+
+def test_quiet():
+    """Each line marked with < is a type, a comment or words, and each other one is code."""
+    text = """import {<
+  total,<
+} from './cart'
+export interface Cart {<
+  coupon?: {<
+    old: boolean<
+  }
+  prices: number[]<
+}
+type State =<
+  | 'open'<
+  | 'paid'<
+async function pay(options: {
+  cart: Cart;<
+  done: (state: State) => void;<
+  how: { card: string; code: number };<
+  first = 3;
+}, retry?: number) {
+  const plan = {
+    description: "Pay the cart",<
+    title: `${retry} times`,
+    label: names.pay,
+    price: 1, when: () => { go(); } };
+  switch (plan.price) {
+    default: return ask(cart,
+      retry: 2);
+  }
+  type Local = Cart<
+  {/* the total */}<
+  { /a/.test(b) }
+}
+""".splitlines(keepends=True)
+    code = [line.replace("<\n", "\n") for line in text]
+    closes = [line for line in code if without.CLOSES.match(line)]
+    wrong = [line for line, marked in zip(code, text) if line not in closes and without.quiet(code, code.index(line)) != marked.endswith("<\n")]
+    assert not wrong, wrong
+    old, new = '<p class="a">{total}</p>', '<p\n  class="b c"\n>{total}</p>'
+    assert without.alike("cart.vue", [new], [old]) and without.alike("cart.tsx", [new.replace("class", "className")], ["<p className={big(a)}>{total}</p>"])
+    assert not without.alike("cart.tsx", [new], [old.replace("total", "price")])
 
 
 if __name__ == "__main__":
