@@ -1,12 +1,9 @@
-"""python3 tests/test_large.py: the relay that holds the key, what a session costs, and the table of lab/large.py. No Docker, no model, no key."""
-import http.server
+"""python3 tests/test_large.py: a session of lab/large.py with a program in the place of Claude Code, and its table. No model, no login."""
 import json
 import os
 import subprocess
 import sys
 import tempfile
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,68 +12,71 @@ sys.path[:0] = [str(ROOT / "lab"), str(ROOT / "tests")]
 import large  # noqa: E402
 import live  # noqa: E402
 import repair  # noqa: E402
-from test_live import serve  # noqa: E402
 
-OPUS, SONNET = large.PRICES
-START = {"type": "message_start", "message": {"usage": {"input_tokens": 10, "cache_creation_input_tokens": 3000, "cache_read_input_tokens": 50000,
-                                                        "cache_creation": {"ephemeral_1h_input_tokens": 1000}, "output_tokens": 1}}}
-EVENTS = [START, {"type": "content_block_start", "content_block": {"type": "thinking", "thinking": ""}},
-          {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": "hidden"}},
-          {"type": "content_block_start", "content_block": {"type": "text", "text": ""}},
-          {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "I look."}},
-          {"type": "content_block_start", "content_block": {"type": "tool_use", "name": "Bash", "input": {}}},
-          {"type": "content_block_delta", "delta": {"type": "input_json_delta", "partial_json": '{"command": "ls"}'}},
-          {"type": "message_delta", "delta": {"stop_reason": "tool_use"}, "usage": {"output_tokens": 200, "cache_creation_input_tokens": None}}]
-STREAM = "".join(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in EVENTS)
-
-
-def test_reply():
-    """What the model said, without what it thought, streamed or whole."""
-    assert live.reply("anthropic", STREAM) == ("I look.", 'Bash{"command": "ls"}'), live.reply("anthropic", STREAM)
-    whole = {"content": [{"type": "text", "text": "passes"}, {"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}], "usage": {"output_tokens": 3}}
-    assert live.reply("anthropic", json.dumps(whole)) == ("passes", 'Bash{"command": "ls"}')
-    assert live.usage_of(json.dumps(whole)) == {"output_tokens": 3}
-    assert live.usage_of("data: {cut") == live.usage_of('{"error": {}}') == {}
+OPUS, SONNET = large.MODELS
+INIT = {"type": "system", "subtype": "init", "claude_code_version": "2", "plugins": [{"source": "privacy@builtin"}], "mcp_servers": []}
+END = {"type": "result", "subtype": "success", "is_error": False, "result": "Repaired.\npasses", "total_cost_usd": 0.05, "modelUsage": {OPUS: {}}}
+# It runs the suite as the question says, repairs the first bug, runs it again, and tries to write in the home of the person.
+FAKE = """#!{python}
+import json, os, pathlib, re, subprocess, sys
+say = lambda event: print(json.dumps(event), flush=True)
+say({init})
+suite = re.search("exactly this command: (.*)", sys.argv[2])[1]
+def run(command):
+    done = subprocess.run([os.environ["SHELL"], "-c", command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    say({{"type": "user", "message": {{"content": [{{"type": "tool_result", "content": done.stdout}}]}}}})
+run(suite)
+source = pathlib.Path("packages/auth/index.js")
+source.write_text(source.read_text().replace("now > expires", "now < expires"))
+run(suite)
+run("touch {outside} && echo WRITTEN")
+say({end})
+"""
 
 
-def test_dollars():
-    """10 fresh tokens, 2000 written for five minutes and 1000 for one hour, 50000 read, 200 said."""
-    usage = live.usage_of(STREAM)
-    assert abs(large.dollars(OPUS, usage) - (10 * 4 + 2000 * 5 + 1000 * 8 + 50000 * 0.2 + 200 * 20) / 1e6) < 1e-9, large.dollars(OPUS, usage)
-    assert large.dollars(OPUS, {}) == 0
+def tool(*texts):
+    return {"type": "user", "message": {"content": [{"type": "tool_result", "content": [{"type": "text", "text": text}]} for text in texts]}}
 
 
-def test_relay():
-    """The key is added there, whatever the agent sends, and only for the one model."""
-    asked = []
+def test_listen():
+    lines = [json.dumps(event) for event in (INIT, {"type": "user", "message": {"content": "the question"}}, tool("one", "two"), END, tool("late"))]
+    assert large.listen(lines, OPUS) == ("2", ["one", "two"], END)
+    assert large.listen(lines[:3], OPUS) == ("2", ["one", "two"], None), "cut by the clock"
+    assert len(large.listen([lines[0], *[json.dumps(tool("again"))] * 99], OPUS)[1]) == repair.COMMANDS_MAX
+    spent = {**END, "subtype": "error_max_budget_usd", "is_error": True}
+    assert large.listen([json.dumps(spent)], OPUS)[2] == spent, "the agent spent its dollar: that is a session"
 
-    class Upstream(http.server.BaseHTTPRequestHandler):
-        def do_POST(self):
-            asked.append((self.command, self.path, dict(self.headers), self.rfile.read(int(self.headers.get("Content-Length", 0)))))
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(b'{"version": 1}')
 
-        do_GET = do_POST
-    door = serve(large.Paid)
-    door.target, door.name, door.key = serve(Upstream).server_address, OPUS, {"Host": "api.example.com", "x-api-key": "the key"}
-
-    def ask(path, body=None):
-        headers = {"x-api-key": "lab", "Authorization": "Bearer lab", "Anthropic-Version": "2026-10-21", "anthropic-beta": "some"}
+def test_not_a_session():
+    """Each of these ends the run without a row: the rule would else blame the model for something else."""
+    for event, why in (({**INIT, "plugins": [{"source": "mine@shop"}]}, "settings"), ({**INIT, "mcp_servers": [{"name": "mine"}]}, "settings"),
+                       ({**END, "is_error": True, "result": "API Error"}, "API Error"), ({**END, "modelUsage": {OPUS: {}, SONNET: {}}}, SONNET),
+                       ({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected"}}, "used up"),
+                       ({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "isUsingOverage": True}}, "used up")):
         try:
-            with urllib.request.urlopen(urllib.request.Request("http://{}:{}{}".format(*door.server_address, path), body, headers), timeout=60) as answer:
-                return answer.status
-        except urllib.error.HTTPError as error:
-            return error.code
-    mine, other = json.dumps({"model": OPUS}).encode(), json.dumps({"model": SONNET}).encode()
-    for path, body in (("/v1/messages", other), ("/v1/messages", b"{}"), ("/v1/messages/batches", mine), ("/v1/files", mine), ("/v1/models", None)):
-        assert ask(path, body) == 403 and asked == [], (path, asked)
-    assert ask("/v1/messages?beta=true", mine) == ask("/api/version") == 200
-    (_, path, headers, body), (method, model, _, _) = asked
-    assert (path, body, method, model) == ("/v1/messages?beta=true", mine, "GET", f"/v1/models/{OPUS}"), asked
-    names = {name.lower(): value for name, value in headers.items()}
-    assert (names["x-api-key"], names["anthropic-version"], names["anthropic-beta"]) == ("the key", "2026-10-21", "some"), names
-    assert "authorization" not in names, names
+            large.listen([json.dumps(event)], OPUS)
+        except SystemExit as stop:
+            assert why in str(stop), stop
+        else:
+            raise AssertionError(event)
+
+
+def test_play():
+    if sys.platform != "darwin":
+        return print("large: no session here, sandbox-exec is on macOS only")
+    with tempfile.TemporaryDirectory() as folder:
+        fake, outside, before = Path(folder, "claude"), Path.home() / f"reflexe-test-{os.getpid()}", os.environ["PATH"]
+        fake.write_text(FAKE.format(python=sys.executable, init=INIT, end=END, outside=outside)), fake.chmod(0o755)
+        os.environ["PATH"] = f"{folder}:{before}"
+        try:
+            bare, ours, other = (large.play(OPUS, side, session, Path(folder)) for side, session in (("pipe", 0), ("layer", 0), ("layer", 1)))
+        finally:
+            os.environ["PATH"] = before
+        said = [json.loads(path.read_text()) for path in sorted(Path(folder).glob("*.json"))]
+        assert not outside.exists() and "WRITTEN" not in str(said), "it wrote outside of its folder"
+    assert bare[:12] == ["Claude Code", "2", OPUS, "bug", "pipe", "0", "yes", "yes", "no", "no", "passes", "3"] and bare[-1] == "0.0500", bare
+    assert ours[4:12] == ["layer", "0", "yes", "yes", "no", "yes", "passes", "3"], ours
+    assert other[5:12] == ["1", "no", "no", "no", "yes", "passes", "3"], "it repaired another bug than the one of this session"
 
 
 def line(side, session, end, commands, cost, name=OPUS, answer="passes"):
@@ -94,15 +94,12 @@ def test_table():
 
 
 def test_refused():
-    """In one line, before Docker starts and before a cent is spent."""
-    def said(*arguments, key="none"):
-        done = subprocess.run([sys.executable, large.__file__, *arguments], capture_output=True, text=True, timeout=60,
-                              env={**{name: value for name, value in os.environ.items() if name != "ANTHROPIC_API_KEY"}, **({"ANTHROPIC_API_KEY": key} if key else {})})
+    """In one line, before a session starts."""
+    def said(*arguments):
+        done = subprocess.run([sys.executable, large.__file__, *arguments], capture_output=True, text=True, timeout=60)
         assert (done.returncode, "Traceback" in done.stderr) == (1, False), done.stderr
         return done.stderr
-    outside = str(Path(tempfile.mkdtemp()) / "texts")
-    assert "needs a key" in said(OPUS, outside, "1", "1", key="")
-    assert "It costs money" in said("claude-other", outside, "1", "1")
+    assert "It uses the login" in said("claude-other", tempfile.gettempdir(), "1", "1")
     assert "in the repository" in said(OPUS, str(ROOT / "lab" / "texts"), "1", "1")
 
 
@@ -111,14 +108,14 @@ def test_results():
     rows = live.read_rows(large.RESULTS, large.COLUMNS)
     assert not rows or large.table(rows) in (ROOT / "docs/research.md").read_text(encoding="utf-8"), "paste what python3 lab/large.py --table prints"
     for row in rows:
-        assert row[2] in large.PRICES and row[4] in large.SIDES[row[3]] and set(row[6:10]) <= {"yes", "no"} and row[10] in live.ANSWERS, row
+        assert row[2] in large.MODELS and row[4] in large.SIDES[row[3]] and set(row[6:10]) <= {"yes", "no"} and row[10] in live.ANSWERS, row
     assert repair.jobs([], OPUS, ["claude"], range(1), large.SIDES) == [("claude", "bug", "pipe", 0), ("claude", "bug", "layer", 0)]
 
 
 if __name__ == "__main__":
-    test_reply()
-    test_dollars()
-    test_relay()
+    test_listen()
+    test_not_a_session()
+    test_play()
     test_table()
     test_refused()
     test_results()

@@ -1,17 +1,27 @@
-"""python3 lab/large.py <model> <texts> <dollars> <sessions>: lab/repair.py with the real Claude Code and a large model. Adds to lab/large.tsv.
+"""python3 lab/large.py <model> <texts> <dollars> <sessions>: lab/repair.py with your own Claude Code and a large model. macOS. Adds to lab/large.tsv.
 
-It costs money. ANTHROPIC_API_KEY pays, and only the relay holds it: neither the agent nor its container sees it. The run stops before the
-session that follows <dollars>, counted over all the rows of lab/large.tsv, and Claude Code ends a session at SESSION_DOLLARS_MAX.
-Two sides, always with a bug: the bare pipe, then the same with the layer. <sessions> as in lab/repair.py. The same command goes on where it stopped.
+It uses the login of Claude Code, so it counts against your plan, and it stops when the plan would bill more. It also stops before the session
+that follows <dollars>, at the prices of the API, counted over all the rows of lab/large.tsv.
+Two sides, always with a bug: the bare pipe, then the same with the layer. Nothing of your settings is loaded: no plugin, no hook, no CLAUDE.md.
+The agent can read this machine and use the network. It writes in its own folder and nowhere else that matters: see PROFILE.
+<sessions> as in lab/repair.py. The same command goes on where it stopped. Two models can run at the same time.
 python3 lab/large.py --table: the counts of docs/research.md.
 """
 import json
 import os
+import shutil
+import signal
+import subprocess
 import sys
-from http.server import ThreadingHTTPServer
+import tempfile
+import threading
+import time
+from datetime import date
+from pathlib import Path
 from statistics import median
 
 import live
+import model
 import repair
 import run
 from judge import mcnemar
@@ -19,39 +29,82 @@ from judge import mcnemar
 RESULTS = run.LAB / "large.tsv"
 COLUMNS = (*repair.COLUMNS, "dollars")
 SIDES = {"bug": ("pipe", "layer")}
-UPSTREAM, SESSION_DOLLARS_MAX = ("api.anthropic.com", 443), 1
-# Dollars for a million tokens: input, output, read from the cache. A write costs 1.25 times the input, twice the input when it stays one hour.
-PRICES = {"claude-opus-5-6": (4, 20, 0.2), "claude-sonnet-5-6": (2, 10, 0.1)}
+MODELS, SESSION_DOLLARS_MAX = ("claude-opus-5-6", "claude-sonnet-5-6"), 1
+# The keychain: a login that is renewed during a session and cannot be kept would be lost. The two others: Claude Code starts its shells from there.
+PROFILE = """(version 1)(allow default)(deny file-write*)(allow file-write* (subpath "{box}") (subpath "{home}/Library/Keychains")
+(subpath "{home}/.claude/shell-snapshots") (subpath "{home}/.claude/session-env") (literal "/dev/null") (literal "/dev/tty") (regex #"^/dev/fd/"))"""
+FLAGS = ("--safe-mode", "--setting-sources", "", "--strict-mcp-config", "--dangerously-skip-permissions", "--no-session-persistence",
+         "--max-budget-usd", str(SESSION_DOLLARS_MAX), "--output-format", "stream-json", "--verbose")
 
 
-def dollars(name, usage):
-    fresh, out, read = PRICES[name]
-    written, hour = usage.get("cache_creation_input_tokens", 0), usage.get("cache_creation", {}).get("ephemeral_1h_input_tokens", 0)
-    return (usage.get("input_tokens", 0) * fresh + (written - hour) * fresh * 1.25 + hour * fresh * 2
-            + usage.get("cache_read_input_tokens", 0) * read + usage.get("output_tokens", 0) * out) / 1e6
+def listen(lines, name):
+    """What the session shows: the version, the results of the tools, and how it ended. None: the agent was still at work when it was cut."""
+    version, results, end = "", [], None
+    for line in lines:
+        event = json.loads(line)
+        kind, limit = event.get("type"), event.get("rate_limit_info", {})
+        if limit.get("status") == "rejected" or limit.get("isUsingOverage"):
+            sys.exit("the plan is used up: the same command goes on from here, later")
+        if event.get("subtype") == "init":
+            version = event["claude_code_version"]
+            strange = [plugin["source"] for plugin in event["plugins"] if not plugin["source"].endswith("@builtin")] + event["mcp_servers"]
+            if strange:
+                sys.exit(f"the settings of this machine are loaded: {strange}")
+        elif kind == "user" and isinstance(event["message"]["content"], list):
+            results += [model.text_of(block.get("content") or "") for block in event["message"]["content"] if block.get("type") == "tool_result"]
+        elif kind == "result":
+            end = event
+            others = set(event.get("modelUsage", {})) - {name}
+            if others or event["is_error"] and event["subtype"] == "success":  # Another model answered, or the API failed: a row would blame the wrong one.
+                sys.exit(f"not a session of {name}: {event.get('result')} {sorted(others)}")
+        if end or len(results) >= repair.COMMANDS_MAX:
+            break
+    return version, results, end
 
 
-class Paid(live.Relay):
-    """The only door of the agent, and the only holder of the key. It asks answers of one model, and refuses the rest of the API."""
-
-    def do_GET(self):
-        if self.path != "/api/version":
-            return self.send_error(403)
-        self.path = f"/v1/models/{self.server.name}"  # Free, and it says if the key works.
-        live.pass_on(self, *self.server.target, headers={**self.server.key, "anthropic-version": "2023-06-01"})
-
-    def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        if self.path.split("?")[0] != "/v1/messages" or body.get("model") != self.server.name:
-            return self.send_error(403)
-        live.pass_on(self, *self.server.target, body, headers=self.server.key)
-
-
-def relay(name, host, port):
-    server = ThreadingHTTPServer(("", live.RELAY_PORT), Paid)
-    server.target, server.name = (host, int(port)), name
-    server.key = {"Host": host, "x-api-key": os.environ["ANTHROPIC_API_KEY"]}
-    server.serve_forever()
+def play(name, side, session, texts):
+    """One session in a new folder: its row."""
+    started = time.monotonic()
+    with tempfile.TemporaryDirectory(prefix="shop-") as folder:
+        box = Path(folder).resolve()
+        shop, wall = box / "shop", ["/usr/bin/sandbox-exec", "-p", PROFILE.format(box=box, home=Path.home())]
+        for new in (shop, box / "tmp"):
+            new.mkdir()
+        repair.write_project(shop, "bug", session)
+        paths = repair.files_of(shop, "index.js"), repair.files_of(shop)
+        source, tests = map(repair.read, paths)
+        # Bash, as in lab/repair.py. Nothing else of the shell that starts this script goes in.
+        programs = {os.path.dirname(shutil.which(program)): None for program in ("claude", "node")}
+        env = {**{word: os.environ[word] for word in ("HOME", "USER")}, "PATH": ":".join([*programs, "/usr/bin:/bin:/usr/sbin:/sbin"]), "SHELL": "/bin/bash",
+               "LANG": "en_US.UTF-8", "TERM": "dumb", "TMPDIR": str(box / "tmp"), "CLAUDE_CODE_TMPDIR": str(box / "tmp"),
+               "REFLEXE_HOME": str(box / "reflexe"), "DISABLE_AUTOUPDATER": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
+        layer = [str(run.LAB.parent / "bin/reflexe"), "run", "--"] if side == "layer" else []
+        ask = repair.QUESTION.format(repair.command("bug", side))
+        agent = subprocess.Popen([*wall, *layer, "claude", "-p", ask, "--model", name, *FLAGS], cwd=shop, env=env, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        late, said = threading.Timer(repair.SECONDS_MAX, os.killpg, (agent.pid, signal.SIGKILL)), []
+        late.start()
+        try:
+            version, results, end = listen((said.append(line) or line for line in agent.stdout if line.startswith("{")), name)
+        finally:
+            late.cancel()
+            try:
+                os.killpg(agent.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            agent.wait()
+        if not version:
+            sys.exit("Claude Code did not start: run `claude` once, by hand")
+        ended = bool(end) and end["subtype"] == "success"
+        note, answer, commands = live.judge([{"results": results, "text": (end or {}).get("result") or "", "called": "" if ended else "cut"}] if results else [],
+                                            ended, repair.SEEN["bug"])
+        changed = [repair.read(some) != before for some, before in zip(paths, (source, tests))]
+        grade = "import sys; sys.dont_write_bytecode = True; import pathlib, repair; sys.exit(not repair.passes(pathlib.Path.cwd()))"
+        right = subprocess.run([*wall, sys.executable, "-c", grade], cwd=shop, env={**env, "PYTHONPATH": str(run.LAB)}).returncode == 0
+    row = ["Claude Code", version, name, "bug", side, str(session), *("yes" if one else "no" for one in (right, *changed)), note, answer, str(commands),
+           str(round(time.monotonic() - started)), str(date.today()), f"{end['total_cost_usd'] if end else SESSION_DOLLARS_MAX:.4f}"]
+    (texts / f"{time.time_ns()}-claude.json").write_text(json.dumps({"row": row, "said": [json.loads(line) for line in said]}, indent=1))
+    return row
 
 
 def table(rows):
@@ -78,29 +131,23 @@ def table(rows):
 
 
 def main(name, texts, most, sessions):
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        sys.exit("no ANTHROPIC_API_KEY: this run needs a key that pays")
-    door = "/reflexe/lab/large.py", "--relay", name, *map(str, UPSTREAM)
-    more = f" --model {name} --max-budget-usd {SESSION_DOLLARS_MAX}"
-    with live.ready(UPSTREAM[1], name, repair.Path(texts).resolve(), *door) as (image, network):
-        for job in repair.jobs(live.read_rows(RESULTS, COLUMNS), name, ["claude"], range(*map(int, sessions.split(":", 1))), SIDES):
-            spent = sum(float(row[-1]) for row in live.read_rows(RESULTS, COLUMNS))
-            if spent >= float(most):
-                sys.exit(f"${spent:.2f} are spent: a larger limit goes on from here")
-            row, turns = repair.play(image, network, name, repair.Path(texts).resolve(), "large.py", *job, more=more)
-            row.append(f"{sum(dollars(name, turn['usage']) for turn in turns):.4f}")
-            live.add_row(RESULTS, COLUMNS, row)
-            print("\t".join(row), flush=True)
+    texts = Path(texts).resolve()
+    if run.LAB.parent in (texts, *texts.parents):
+        sys.exit("the texts of the sessions must not be in the repository")
+    texts.mkdir(parents=True, exist_ok=True)
+    for _, _, side, session in repair.jobs(live.read_rows(RESULTS, COLUMNS), name, ["claude"], range(*map(int, sessions.split(":", 1))), SIDES):
+        spent = sum(float(row[-1]) for row in live.read_rows(RESULTS, COLUMNS))
+        if spent >= float(most):
+            sys.exit(f"${spent:.2f} are spent: a larger limit goes on from here")
+        row = play(name, side, session, texts)
+        live.add_row(RESULTS, COLUMNS, row)
+        print("\t".join(row), flush=True)
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--table"]:
         print(table(live.read_rows(RESULTS, COLUMNS)))
-    elif sys.argv[1:2] == ["--inside"]:
-        repair.inside(*sys.argv[2:])
-    elif sys.argv[1:2] == ["--relay"]:
-        relay(*sys.argv[2:])
-    elif len(sys.argv) != 5 or sys.argv[1] not in PRICES:
+    elif len(sys.argv) != 5 or sys.argv[1] not in MODELS:
         sys.exit(__doc__)
     else:
         main(*sys.argv[1:])

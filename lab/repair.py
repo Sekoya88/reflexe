@@ -176,28 +176,22 @@ def table(rows):
     return "\n".join(lines).strip()
 
 
-def play(image, network, name, texts, script, program, suite, side, session, more=""):
-    """One session: its row, and what the model was asked and said. <more>: arguments of the agent, after the question."""
-    started, ask = time.monotonic(), shlex.quote(QUESTION.format(command(suite, side))) + more
-    version, turns, said = run.run(image, program, "bash", start=run.RUN if side == "layer" else "", ask=ask, network=network,
-                                   server=f"{script} --inside {SECONDS_MAX} {suite} {side} {session}", seconds=SECONDS_MAX + 60)
-    if not turns or "passes at the end" not in turns[-1]:  # Docker or this script failed, not the agent: a row would blame the wrong one.
-        sys.exit(said)
-    *turns, end = turns
-    note, answer, commands = live.judge(turns, said.endswith("agent: 0"), SEEN[suite])
-    row = [run.AGENTS[program][0], version, name, suite, side, str(session), *("yes" if end[what] else "no" for what in COLUMNS[6:9]), note, answer,
-           str(commands), str(round(time.monotonic() - started)), str(date.today())]
-    (texts / f"{time.time_ns()}-{program}.json").write_text(json.dumps({"row": row, "turns": turns, "said": said}, indent=1))
-    return row, turns
-
-
 def main(port, name, texts, minutes, sessions, *programs):
     deadline, texts = time.monotonic() + 60 * float(minutes), Path(texts).resolve()
     with live.ready(port, name, texts) as (image, network):
         for program, suite, side, session in jobs(live.read_rows(RESULTS, COLUMNS), name, programs, range(*map(int, sessions.split(":", 1)))):
             if time.monotonic() > deadline:
                 sys.exit("the time is over: the same command goes on from here")
-            row, _ = play(image, network, name, texts, "repair.py", program, suite, side, session)
+            started, ask = time.monotonic(), shlex.quote(QUESTION.format(command(suite, side)))
+            version, turns, said = run.run(image, program, "bash", start=run.RUN if side == "layer" else "", ask=ask, network=network,
+                                           server=f"repair.py --inside {SECONDS_MAX} {suite} {side} {session}", seconds=SECONDS_MAX + 60)
+            if not turns or "passes at the end" not in turns[-1]:  # Docker or this script failed, not the agent: a row would blame the wrong one.
+                sys.exit(said)
+            *turns, end = turns
+            note, answer, commands = live.judge(turns, said.endswith("agent: 0"), SEEN[suite])
+            row = [run.AGENTS[program][0], version, name, suite, side, str(session), *("yes" if end[what] else "no" for what in COLUMNS[6:9]), note, answer,
+                   str(commands), str(round(time.monotonic() - started)), str(date.today())]
+            (texts / f"{time.time_ns()}-{program}.json").write_text(json.dumps({"row": row, "turns": turns, "said": said}, indent=1))
             live.add_row(RESULTS, COLUMNS, row)
             print("\t".join(row), flush=True)
 

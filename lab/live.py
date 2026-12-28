@@ -68,10 +68,6 @@ def reply(protocol, raw):
             for item in whole.get("output") or []:
                 called += item["name"] + item["arguments"] if item["type"] == "function_call" else ""
                 text += model.text_of(item["content"]) if item["type"] == "message" else ""
-        if protocol == "anthropic":  # A block arrives whole, or its start and then its pieces.
-            for block in event.get("content") or [event.get("content_block") or event.get("delta") or {}]:
-                called += (block.get("name") or "") + (json.dumps(block["input"]) if block.get("input") else "") + (block.get("partial_json") or "")
-                text += block.get("text") or ""
         for choice in event.get("choices") or []:
             message = choice.get("delta") or choice.get("message") or {}
             for call in message.get("tool_calls") or []:
@@ -118,14 +114,11 @@ def bounded(protocol, body):
     return {**body, "model": MODEL, "reasoning_effort": "none", "max_tokens": REPLY_TOKENS_MAX, "max_completion_tokens": REPLY_TOKENS_MAX}
 
 
-def pass_on(self, host, port, body=None, headers=None):
+def pass_on(self, host, port, body=None):
     """The request goes one step further, and the answer comes back piece by piece."""
     self.close_connection = True
-    connect = http.client.HTTPSConnection if int(port) == 443 else http.client.HTTPConnection
-    upstream = connect(host, port, timeout=ANSWER_SECONDS_MAX)
-    versions = {name.lower(): value for name, value in self.headers.items() if name.lower().startswith("anthropic-")}
-    upstream.request(self.command, self.path, body and json.dumps(body),
-                     {"Content-Type": "application/json", "Host": "localhost", **versions, **(headers or {})})
+    upstream = http.client.HTTPConnection(host, port, timeout=ANSWER_SECONDS_MAX)
+    upstream.request(self.command, self.path, body and json.dumps(body), {"Content-Type": "application/json", "Host": "localhost"})
     answer, said = upstream.getresponse(), b""
     self.send_response(answer.status)
     streamed = "event-stream" in answer.headers.get("Content-Type", "")
@@ -142,30 +135,16 @@ def pass_on(self, host, port, body=None, headers=None):
     return answer.status, said.decode(errors="replace")
 
 
-def usage_of(raw):
-    """What the reply was billed for. A stream says it at its start, and again at its end with the whole output."""
-    usage = {}
-    for part in [line[len("data: "):] for line in raw.splitlines() if line.startswith("data: {")] or [raw]:
-        try:
-            event = json.loads(part)
-        except ValueError:
-            continue
-        said = event.get("usage") or (event.get("message") or {}).get("usage") or {}
-        usage.update({name: value for name, value in said.items() if value is not None})
-    return usage
-
-
 def forward(self):
     """In the place of the fake model: the request goes to the real one, and what was said is printed."""
     body = json.loads(self.rfile.read(int(self.headers["Content-Length"])) or "{}")
-    protocol = next((name for end, name in self.routes if self.path.split("?")[0].endswith(end)), None)
+    protocol = next((name for end, name in self.routes if self.path.endswith(end)), None)
     if protocol is None:  # Telemetry: the relay would refuse it, and the agent may stop for that.
         return self.send(b"{}")
     status, said = pass_on(self, "relay", RELAY_PORT, body)
     results = [text for text, _ in model.read_results(protocol, body)]
     text, called = reply(protocol, said)
-    line = {"results": results, "text": text, "called": called, "status": status, "usage": usage_of(said)}
-    print(json.dumps(line), file=self.server.out, flush=True)
+    print(json.dumps({"results": results, "text": text, "called": called, "status": status}), file=self.server.out, flush=True)
     return len(results)
 
 
@@ -203,23 +182,22 @@ def docker(*arguments, check=True, seconds=run.CONTAINER_SECONDS_MAX):
 
 
 @contextmanager
-def only_the_model(image, port, *door):
-    """A network without a way out. One relay stands on it and on the usual one, and leads to one model. <door>: another relay than ours."""
+def only_the_model(image, port):
+    """A network without a way out. One relay stands on it and on the usual one, and leads to one model of this machine."""
     network = f"reflexe-live-{os.getpid()}"
     docker("network", "create", "--internal", network)
     try:
         docker("run", "--detach", "--rm", "--name", network, "--add-host", "host.docker.internal:host-gateway", "-v",
-               f"{run.LAB.parent}:/reflexe:ro", *(["-e", "ANTHROPIC_API_KEY"] if door else []), image, "python3",
-               *(door or ("/reflexe/lab/live.py", "--relay", port)))
+               f"{run.LAB.parent}:/reflexe:ro", image, "python3", "/reflexe/lab/live.py", "--relay", port)
         docker("network", "connect", "--alias", "relay", network, network)
         door = f"relay:{RELAY_PORT}"
         look = f"for i in 1 2 3 4 5; do curl -sm 5 {door}/api/version && break; sleep 1; done; " \
                f"[ \"$(curl -sm 5 -o /dev/null -w '%{{http_code}}' -d '{{}}' {door}/api/pull)\" = 403 ] || echo OPEN {door}/api/pull; " \
                "getent hosts example.com >/dev/null && echo OPEN names; " \
-               f"for away in https://example.com https://api.anthropic.com http://1.1.1.1 http://host.docker.internal:{port}; " \
+               f"for away in https://example.com http://1.1.1.1 http://host.docker.internal:{port}; " \
                "do curl -sm 5 -o /dev/null $away && echo OPEN $away; done; true"
         seen = docker("run", "--rm", "--name", f"{network}-look", "--network", network, image, "bash", "-c", look)
-        if not re.search('"(version|id)"', seen) or "OPEN" in seen:  # Ollama gives its version, the API of Anthropic the id of the model.
+        if "version" not in seen or "OPEN" in seen:
             sys.exit(f"the model must answer and nothing else, got: {seen or 'nothing'}")
         print(f"from an agent: the model answers {seen}, the Internet, the rest of its server and of this machine do not", flush=True)
         yield network
@@ -270,21 +248,8 @@ def table(rows):
     return "\n".join(lines)
 
 
-def own_name(port, name):
-    """The model gets the second name that the relay asks for."""
-    body = {"model": MODEL, "from": name, "parameters": {"num_ctx": CONTEXT_TOKENS}, "stream": False}
-    request = urllib.request.Request(f"http://127.0.0.1:{port}/api/create", json.dumps(body).encode())
-    try:
-        with urllib.request.urlopen(request, timeout=run.CONTAINER_SECONDS_MAX) as answer:
-            made = json.load(answer)
-    except OSError as error:
-        sys.exit(f"no model {name} on port {port}: {error}")
-    if made.get("status") != "success":
-        sys.exit(f"no model {name} on port {port}: {made}")
-
-
 @contextmanager
-def ready(port, name, texts, *door):
+def ready(port, name, texts):
     """The image and the network of a run, once its texts have a place outside the repository and the model has its second name."""
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))  # So that the containers go too.
     if run.LAB.parent in [texts, *texts.parents]:
@@ -295,11 +260,18 @@ def ready(port, name, texts, *door):
     except BlockingIOError:
         sys.exit("another run goes on: wait for its end")
     texts.mkdir(parents=True, exist_ok=True)
-    if not door:
-        own_name(port, name)
+    body = {"model": MODEL, "from": name, "parameters": {"num_ctx": CONTEXT_TOKENS}, "stream": False}
+    request = urllib.request.Request(f"http://127.0.0.1:{port}/api/create", json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(request, timeout=run.CONTAINER_SECONDS_MAX) as answer:
+            made = json.load(answer)
+    except OSError as error:
+        sys.exit(f"no model {name} on port {port}: {error}")
+    if made.get("status") != "success":
+        sys.exit(f"no model {name} on port {port}: {made}")
     # A name of its own: a run of lab/run.py beside this one moves the other name, and Docker drops the image that lost it.
     image = docker("build", "-q", "-t", "reflexe-live", str(run.LAB), seconds=BUILD_SECONDS_MAX)
-    with only_the_model(image, port, *door) as network:
+    with only_the_model(image, port) as network:
         yield image, network
 
 
