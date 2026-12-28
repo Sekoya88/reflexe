@@ -102,7 +102,7 @@ def test_what_no_test_would_miss(shop):
 @shop
 def test_a_test_holds_each_part(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + STRONG)
-    shop.expect(0, "a test holds each one")
+    shop.expect(0, "a test holds each one", "\n12 runs, ")  # None for what is not code any more.
 
 
 @shop
@@ -230,6 +230,10 @@ def test_cut_in_the_middle(shop):
     late = "Not tried, for lack of time: "
     shop.expect(1, "src/cart.py:10-", late, words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", slow % "sleep 30"))
     shop.expect(2, "that was tried", late, words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", cuts % "sleep 30"))
+    shop.write("src/cart.py", BEFORE + "A = 1\nB = 2\n")  # Nothing smaller to try than the last line.
+    last = "grep -q A src/cart.py && { grep -q B src/cart.py || sleep 30; }"
+    shop.expect(2, late + "1.", words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", last))
+    shop.write("src/cart.py", AFTER)
     pids = shop.root.parent / "pids"
     wait = f"{{ echo $$ >>'{pids}'; exec sleep 30; }}"
     for script, count in ((wait, 1), (cuts % wait, 2)):  # During the first run, then with several copies at work.
@@ -240,7 +244,8 @@ def test_cut_in_the_middle(shop):
                 break
             time.sleep(0.1)
         running.terminate()
-        assert running.wait(10) == 143 and not list(shop.tmp.iterdir()), "nothing stays behind"
+        # Ten seconds are too many: a run ends by itself then.
+        assert running.wait(5) == 143 and not list(shop.tmp.iterdir()), "nothing stays behind"
         found = pids.read_text().splitlines()
         assert len(found) >= count and all(map(gone, found)), found
 
