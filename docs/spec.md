@@ -374,6 +374,9 @@ failure if one of them failed.
    A commit moves `HEAD` and changes no file: it is shown, and the check still counts.
 
 `--since SECONDS` forgets what ran before this date, and the commands without a date: [the end of a loop](guide.md#end-a-loop).
+The last line then names the tests that Git had at this date and whose text is not the same now. A test is known by its path: a folder
+`test`, `tests`, `spec`, `specs`, `e2e`, `__tests__` or `__snapshots__`, or a name such as `test_shop.py`, `shop.test.ts`, `shop_test.go`,
+`ShopTest.java` or `conftest.py`. It is a fact, not a verdict: the exit code stays the same, and a new test is not named.
 
 `--markdown` prints a table to paste in a pull request. It hides keys, long quoted texts and your private words, as the night does. Read it before you paste it.
 
@@ -398,4 +401,5 @@ the person and which does not hold the agent.
 | `a && b` that fails | The checks of the chain are all "failed": nothing says which one it was |
 | A person or another agent edits at the same time | Their files count too, and the hook names them |
 | The layer turned off in the middle of a session where it spoke | Its silence is still read as a success |
+| Another way to make a test pass: a script of `package.json`, a setting of the test runner, a test inside a code file as in Rust | Not named by `--since` |
 | A single test that failed and never ran again | The answer stays "not proven" until it is older than `--days`, or than `--since` |

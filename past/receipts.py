@@ -22,6 +22,7 @@ from verdict import kind_of
 DAYS, ROWS_MAX, NAMES_MAX = 7, 20, 3
 # In a chain of `&&`, a code other than 0 hardly ever comes from one of these.
 HARMLESS = re.compile(r"(?:cd|echo|printf|export|true|:)(?:\s|$)")
+TEST_FILE = re.compile(r"(?:^|/)(?:(?:tests?|__tests__|__snapshots__|specs?|e2e)/|(?:test_|conftest\.)[^/]*$)|[._-](?:tests?|specs?|e2e)\.\w+$|(?:Tests?|Spec)\.\w+$")
 
 
 class Run(NamedTuple):
@@ -87,7 +88,7 @@ def git(root, *words):
 
 
 def changes(root):
-    """Gives since(start): the files that changed after it as (date, name), last first, and whether HEAD moved."""
+    """Gives since(start): the files that changed after it as (date, name), last first, and the commit of that time if HEAD left it."""
     def date(name):
         path, gone = os.path.join(root, name), ""
         while True:
@@ -112,8 +113,16 @@ def changes(root):
             head, old = git(root, "rev-parse", "HEAD", f"HEAD@{{{int(start)}}}").split()
         if old != head:  # Git no longer lists the files that the other commit had.
             left = git(root, "diff", "--name-only", "--no-renames", "--diff-filter=D", "-z", old, head).split("\0")[:-1]
-        return sorted((one for one in files.union(map(date, left)) if one[0] > start), reverse=True), old != head
+        return sorted((one for one in files.union(map(date, left)) if one[0] > start), reverse=True), old if old != head else ""
     return since
+
+
+def changed_tests(root, files, old):
+    """The tests that Git had at the start and that are not the same now. A new test is more work, not another rule."""
+    names = {name.removesuffix(" (deleted)") for _, name in files}
+    old = old or git(root, "rev-parse", "--revs-only", "HEAD").strip()  # Empty before the first commit.
+    other = git(root, "diff", "--name-only", "--no-renames", "--diff-filter=MDT", "-z", old).split("\0") if old else []
+    return [name for name in other if name in names and TEST_FILE.search(name)]
 
 
 def few(names):
@@ -149,6 +158,9 @@ def receipts(root, days, markdown, start):
     others = sorted(map(os.path.basename, trees & family - {root}))
     if not runs:
         text = "No check was seen in this checkout." + (f" Agents also worked in another worktree: {few(others)}." if others else "")
+    tests = changed_tests(root, *since(start)) if start else []
+    if tests:
+        text += f" Tests changed since the start: {few([(mask if markdown else shown)(name) for name in tests])}. Read them: a test that changed proves less."
     table = [["Check", "Result", "When", "Changed since"], *([shown(cell) for cell in row] for row in rows[:ROWS_MAX])] if rows else []
     if markdown:
         safe = [[cell.replace("|", "\\|").replace("`", "'") for cell in row] for row in table]

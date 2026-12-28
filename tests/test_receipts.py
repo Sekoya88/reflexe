@@ -157,6 +157,38 @@ def test_since_the_start_of_a_loop(shop):
 
 
 @shop
+def test_a_test_that_the_loop_changed(shop):
+    """The agent can repair the test instead of the code. The answer names the test, and still ends the loop: the change can be the task."""
+    for name in ("tests/test_shop.py", "web/d.spec.ts", "tests/old.py"):
+        shop.edit(name)
+    shop.commit(), shop.age(shop.root)
+    start = "--since", str(int(NOW) - 1800)
+    shop.edit("a.py", ago=900), shop.edit("tests/test_new.py", ago=900), shop.ran("npm test", ago=600)
+    text = shop.expect(0, "Every check seen here passed", words=start)
+    assert "test_new" not in text and "Tests changed" not in text, "a new test is more work, not another rule"
+    shop.edit("tests/test_shop.py", ago=900), shop.edit("web/d.spec.ts", ago=900)
+    shop.expect(0, "Every check seen here passed", "Tests changed since the start: tests/test_shop.py, web/d.spec.ts.", words=start)
+    assert "Tests changed" not in shop.expect(0), "without a start, nothing to compare with"
+    # A commit during the loop hides nothing, and neither does a test that is gone.
+    shop.git("rm", "-q", "tests/old.py"), shop.commit(ago=800), shop.age(shop.root / "tests", ago=700)
+    shop.expect(0, "Tests changed since the start: tests/old.py, tests/test_shop.py, web/d.spec.ts.", words=start)
+
+
+@shop
+def test_a_test_that_only_looks_changed(shop):
+    start = "--since", str(int(NOW) - 1800)
+    shop.edit("tests/test_shop.py"), shop.commit(), shop.age(shop.root)
+    os.utime(shop.root / "tests/test_shop.py", (NOW - 900,) * 2)
+    shop.ran("npm test", ago=600)
+    assert "Tests changed" not in shop.expect(0, words=start), "a new date, the same text"
+    shop.edit("tests/test_shop.py", ago=2400)
+    assert "Tests changed" not in shop.expect(0, words=start), "changed before the loop, by somebody else"
+    # No commit yet: every test is new.
+    shutil.rmtree(shop.root / ".git"), shop.git("init", "-q"), shop.edit("tests/test_shop.py", ago=900)
+    assert "Tests changed" not in shop.expect(0, "Every check", words=start)
+
+
+@shop
 def test_no_test_and_no_session(shop):
     shop.expect(2, "no session")
     assert reflexe(shop.env, "receipts", shop.env["HOME"])[0] == 2, "not a repository"
