@@ -269,7 +269,8 @@ def test_a_large_checkout(shop):
                 clock[0], made[:] = 0.0, []
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as said:
                     without.without(str(shop.root), ["true"], None, 1.5, most)
-                assert now.cost < 60 or "in 1.5 minutes, 60 s of them to copy this checkout: " in said.getvalue(), said.getvalue()
+                late, named = "did not end in" in said.getvalue(), f"in 1.5 minutes, {now.cost} s of them to copy this checkout: " in said.getvalue()
+                assert (late or now.cost < 40) and late == named, (now, without.AWAY, said.getvalue())
                 assert len(made) == count, (now, without.AWAY, len(made))
                 # Runs at the same time are counted one after the other here: the last ones can pass the end.
                 assert clock[0] <= max(90, (1 + without.AWAY) * now.cost) + (count - 1) * now.suite, (now, without.AWAY, clock[0])
