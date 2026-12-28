@@ -181,7 +181,7 @@ def test_table():
 
 def test_doors():
     """An agent has one line per way to load the layer, and a picture that only counts agents."""
-    assert set(run.installs()) == {"claude", "opencode", "pi"}, run.installs()
+    assert set(run.installs()) == {"claude", "codex", "opencode", "pi"}, run.installs()
     rows = [line(), line(door="codex install x && codex"), line(door=f"codex install x && {run.RUN}codex")]
     names = ["Codex CLI", "Codex CLI, installed", "Codex CLI, installed and reflexe run"]
     assert [run.name(one) for one in rows] == names

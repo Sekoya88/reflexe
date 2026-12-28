@@ -64,18 +64,13 @@ claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@
 
 ### Codex
 
-Reflexe has no plugin for Codex yet, so it starts it for you.
+Once. Then start it as usual.
 
 ```sh
-npm install -g github:Sekoya88/reflexe
-reflexe run -- codex
+npm install -g github:Sekoya88/reflexe && reflexe codex >>~/.codex/config.toml
 ```
 
-To keep typing `codex`, add this line to your `~/.zshrc` or `~/.bashrc`:
-
-```sh
-alias codex='reflexe run -- codex'
-```
+This adds a few lines to the settings of Codex. Take them out [before you remove Reflexe](docs/guide.md#your-agent).
 
 ### OpenCode
 
@@ -95,7 +90,15 @@ pi install git:github.com/Sekoya88/reflexe
 
 ### Gemini CLI, Qwen Code, Kimi Code, Goose, Cline, Copilot CLI
 
-Do as for Codex, with the name of your agent at the end: `gemini`, `qwen`, `kimi`, `goose`, `cline` or `copilot --bash-env`.
+Reflexe has no plugin for them yet, so it starts them for you.
+
+```sh
+npm install -g github:Sekoya88/reflexe
+reflexe run -- gemini
+```
+
+The last word is the name of your agent: `gemini`, `qwen`, `kimi`, `goose`, `cline` or `copilot --bash-env`.
+To keep typing `gemini`, add `alias gemini='reflexe run -- gemini'` to your `~/.zshrc` or `~/.bashrc`.
 [The guide has the line of each](docs/guide.md#your-agent), and of Cursor CLI, which we have not seen at work yet.
 
 ### Is it on?
