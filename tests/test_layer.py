@@ -266,10 +266,11 @@ def test_load(shell, machine):
             done = machine.run([shell, "-c", three + text], layer=False, REFLEXE_HOME=str(home))
             check(f"{shell}: loaded three times, {text}", done[:2] == (0, b"end\n") and len(NOTE.findall(done[2])) == 1 and not NOTE.sub(b"", done[2]), done)
     # A session that goes on after an update: the lines of the older versions leave, those of the person stay.
-    session.write_text("export A=1\n" + load.replace(str(machine.root), "/old/reflexe/1") + load.replace(str(machine.root), "/old/reflexe/2") + "export B=2\n")
+    old, theirs = [load.replace(str(machine.root), f"/old/reflexe/{version}") for version in (1, 2)], load.replace(str(machine.root), "/their/plugin")
+    session.write_text("export A=1\n" + "".join(old) + theirs + "export B=2")
     for _ in range(2):
         code = machine.run(["sh", str(ROOT / "hooks/session-start")], layer=False, **hook)
-        check(f"{shell}: one line after an update", (code, session.read_text()) == ((0, b"", b""), "export A=1\nexport B=2\n" + load), session.read_text())
+        check(f"{shell}: one line after an update", (code, session.read_text()) == ((0, b"", b""), "export A=1\n" + theirs + "export B=2\n" + load), session.read_text())
     shutil.rmtree(machine.root)
     done = machine.run([shell, "-c", load + "echo ok"], layer=False)
     check(f"{shell}: a session survives the removal of the plugin", done == (0, b"ok\n", b""), done)

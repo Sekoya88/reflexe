@@ -39,8 +39,8 @@ commands of one agent, and nothing else on the machine.
 | Two variables | every other agent | `reflexe run -- <agent>` sets `ZDOTDIR` to `shell/zdot` and `BASH_ENV` to `shell/env.bash`, then becomes the agent |
 | A prefix | agents with such a setting | `. <reflexe>/shell/load` |
 
-A shell loads the layer once: the first door wins, and the next one does nothing. The hook of the plugin also takes out the lines that
-older versions left in the session file, because a session can live through several updates.
+While the layer watches a command, the next door does nothing: a second layer would wrap the first one. The hook of the plugin also takes
+out the lines that older versions left in the session file, because a session can live through several updates.
 
 `package.json` tells Pi and OpenCode which file to load. It has no dependency and nothing to build. The commands that install, update
 and remove each door are in the [guide](guide.md#your-agent).
