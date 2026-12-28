@@ -98,6 +98,10 @@ With the output of `reflexe without` too, it catches 191: the same, as far as we
 162. It said "write one that fails without them", and the agent tested these lines and forgot the others. We changed the sentence.
 [The bench](research.md#does-the-list-help-an-agent).
 
+These sessions had no shell. With one, the same request caught 153 faults of 185, against 162 on the same projects: 11 projects cannot tell
+this from chance. We also made a command of it, `/reflexe:tests`. It caught fewer than the sentence, twice, so we did not keep it:
+[paste the sentence](research.md#in-a-session-with-a-shell-and-as-a-command).
+
 ## Claude Code stops running the suite twice
 
 This one is live, with a real model, on a pipe that we imposed: [the runs](research.md#3-real-claude-code-with-and-without-the-layer).

@@ -721,5 +721,25 @@ fails on the healthy code is taken out before the count.
 - **The list adds nothing that we can see to the request.** So the plugin does not give it to the agent by itself. `without` answers
   another question: is there something to ask for?
 
+### In a session with a shell, and as a command
+
+Two more questions, on the same projects and faults, each with its rule written before its first session.
+
+| What the agent gets | Faults that its tests catch | The request alone, on the same projects | |
+| --- | --- | --- | --- |
+| The same request, in a session with a shell | 153 of 185 | 162 | better in 0, worse in 4, p = 0.12 |
+| `/reflexe:tests`, a command that gave the change and the request, first version | 140 of 185 | 162 | better in 0, worse in 7, p = 0.016 |
+| The same command, second version | 161 of 215 | 185 | better in 1, worse in 8, p = 0.039 |
+
+- **There is no command.** The rule allowed one repair. The first version worked in a sub-agent and read the tests of the commit in the diff,
+  the second did neither, and both did worse than the sentence that anybody can paste. So we did not keep it.
+- **The request holds in a session with a shell**, by our rule: it does not lose by the test, and not by 10 points. It caught a little less, and 11
+  projects cannot tell a small loss from chance.
+- We do not know why the command does worse. The bench of the request had no shell and the command had one, so we played the request with a shell
+  too: against that, the second version is better in 2, worse in 5, p = 0.45, on 11 projects.
+
+In these sessions the agent could ask for a command, and nobody said yes: it did not run its tests. The twelfth project is missing from two lines,
+because its new tests need a program or a folder that the sandbox of the count does not give.
+
 Not known: another model, another language, an agent that can run its tests, a second session of the same project. The faults are made by
 a program, and were kept because the first tests miss them: a real bug is not drawn this way.
