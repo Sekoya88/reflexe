@@ -215,10 +215,33 @@ def test_several_copies(shop):
 
 
 @shop
+def test_the_copy(shop):
+    """The same as with `cp`, whatever the way: links, rights, dates, a folder that nobody may write in, a file that is none."""
+    place = shop.root / "node_modules"
+    for name in ("a/b/c/d/e.js", "a/.hidden", "odd \u00e9 \n name", "run"):
+        shop.write(f"node_modules/{name}", name)
+    (place / "empty/one").mkdir(parents=True), (place / "run").chmod(0o755), os.mkfifo(place / "a/pipe")
+    (place / "link").symlink_to("a/b"), (place / "nowhere").symlink_to("not/there"), os.utime(place / "a/b/c/d/e.js", (1, 1)), os.utime(place / "a/b", (2, 2))
+    (place / "a/b/c").chmod(0o555)
+
+    def tree(root):
+        paths = sorted(root.rglob("*"))
+        return [(str(path.relative_to(root)), (at := path.lstat()).st_mode, path.is_symlink() or int(at.st_mtime), os.readlink(path) if path.is_symlink() else path.is_file() and path.read_bytes()) for path in paths]
+    try:
+        assert without.copied(str(shop.root), str(shop.tmp / "one")) == [] and len(tree(shop.root)) > 40
+        assert tree(shop.tmp / "one") == tree(shop.root)
+        (shop.tmp / "one/node_modules/run").write_text("changed")
+        assert (place / "run").read_text() == "run", "a copy, not the same file"
+    finally:
+        for root in (shop.root, shop.tmp / "one"):
+            (root / "node_modules/a/b/c").chmod(0o755)
+
+
+@shop
 def test_a_large_checkout(shop):
     """What the copies cost is in the time that was asked for. An invented clock: a real one says little on a busy machine."""
     shop.write("src/cart.py", AFTER)
-    clock, made, real = [0.0], [], (without.Copy, without.time, without.shutil)
+    clock, made, real = [0.0], [], (without.Copy, without.time, without.shutil, without.AWAY)
 
     class Slow(without.Copy):
         def __init__(self, *words):
@@ -232,18 +255,18 @@ def test_a_large_checkout(shop):
             return None if seconds < suite else "coupon=None" in (self.tree / "src/cart.py").read_text()
 
     def rmtree(path, **words):
-        clock[0] += cost * len(made)
+        clock[0] += without.AWAY * cost * len(made)
         real[2].rmtree(path, **words)
     without.Copy, without.time = Slow, SimpleNamespace(monotonic=lambda: clock[0], time=time.time)
-    without.shutil = SimpleNamespace(rmtree=rmtree)
+    without.shutil, without.AWAY = SimpleNamespace(**{**vars(real[2]), "rmtree": rmtree}), 2  # As on a Mac.
     try:
-        for cost, suite, most, count in ((0, 1, 4, 4), (3, 1, 4, 3), (5, 1, 4, 2), (20, 1, 4, 1), (0, 25, 1, 1), (20, 25, 1, 1), (40, 25, 1, 1), (60, 25, 1, 1)):
+        for cost, suite, most, count in ((0, 1, 4, 4), (2, 1, 4, 3), (3, 1, 4, 2), (20, 1, 4, 1), (0, 25, 1, 1), (20, 25, 1, 1), (40, 25, 1, 1), (60, 25, 1, 1)):
             clock[0], made[:] = 0.0, []
             without.without(str(shop.root), ["true"], None, 1.5, most)
             assert len(made) == count, (cost, len(made))
-            assert most > 1 or clock[0] <= max(90, 2 * cost), (cost, clock[0])
+            assert most > 1 or clock[0] <= max(90, 3 * cost), (cost, clock[0])
     finally:
-        without.Copy, without.time, without.shutil = real
+        without.Copy, without.time, without.shutil, without.AWAY = real
 
 
 @shop

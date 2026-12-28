@@ -436,7 +436,8 @@ What `receipts` does not see:
 `reflexe without -- <tests>` asks one question of each part of a change: does a test fail when it is gone?
 
 1. **The copy.** The whole checkout, with what Git ignores, in a temporary folder that goes away at the end. Where the disk can, the copy
-   shares its blocks. The path of the checkout is replaced in the command, in the environment, and in the virtual environments that Python
+   shares its blocks. On a Mac, one call to `clonefile` makes a whole folder, three levels down: `cp` needs one for each file. A single call
+   for the checkout would be as fast, and no other program could write until it ends. If the call is refused, `cp` does the work. The path of the checkout is replaced in the command, in the environment, and in the virtual environments that Python
    put inside. Several copies work at the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine.
    Each has a temporary folder of its own, the first one has yours. Nothing is written in the checkout. The tests are yours, and run with your rights, as when you type
    them.
@@ -445,10 +446,12 @@ What `receipts` does not see:
 3. **Two runs first.** With the whole change, the tests must pass: if not, nothing can be told, and the answer is 2. Without any of it, they
    must fail: if not, they prove nothing about the change, and the answer is 1. While the second one runs in the first copy, the others
    play the whole change again, side by side. If one of them fails, or takes more than twice the time and two seconds, the tests disturb each
-   other, and a single copy does the rest. There are no others when the first run took more than a quarter of the time.
+   other, and a single copy does the rest. There are no others when the first run took more than a quarter of the time, or when making
+   and throwing away the copies would.
 4. **The parts.** Each block of lines that Git shows goes back to what it was. If the tests stay green, it is named, and nothing inside it is
    tried. If they fail, it is cut: each changed line goes back to the old line it looks like, then each statement goes away with the deeper
-   lines that follow it, then the statements inside. The largest first, until the time is over.
+   lines that follow it, then the statements inside. The largest first, until the time is over. The copies are in that time: the first one is
+   measured, and what it takes to throw them away is kept aside.
 
 It accuses only on a run that ended with 0. A failure, a run that lasts three times the first one and ten seconds more, or a version that is
 not code any more all count as "a test holds it". Nothing is run for a comment, a type, an import, a line for a log, a version, a text that
