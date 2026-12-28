@@ -385,7 +385,8 @@ The last line then names the tests that Git had at this date and whose text is n
 ### The end of a turn
 
 The plugin gives Claude Code a `Stop` hook, `hooks/stop`. It sleeps until a person types `reflexe setup`, which writes `end-check`. Then it
-runs `reflexe receipts --stop`, which reads the session that stops and no other one, from its end: 16 MB, then more if they hold no check.
+runs `reflexe receipts --stop`, which reads the session that stops and the ones of its sub-agents, from their ends: 16 MB, then more if they
+hold no check, 512 MB at most.
 
 It speaks when the session changed code and ran no check after. The agent reads one sentence: the last test (the last check, if no test
 ran), its result, when, and which files changed. The sentence goes out as Claude Code wants it: a JSON that blocks the stop once, with the
@@ -398,6 +399,8 @@ It is silent:
 - when a task still runs in the background, when a hook already made the turn longer, and when it said the same before;
 - for a document, a picture, a file that Git ignores or that is in another checkout, and what `git pull`, `switch` or another command that
   moves a branch brought.
+
+It is silent too when it cannot know the order: an edit in the same command as the last check, or in the same command as a `git pull`.
 
 The changed files are those that Claude Code names itself: the file of an edit, and `bashEditDiff` for a shell command. This second field is
 in no documentation. If it goes away, the edits made in the shell are not seen, and the hook says less.

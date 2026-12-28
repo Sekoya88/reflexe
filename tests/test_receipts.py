@@ -273,12 +273,12 @@ class Ending:
     def __init__(self, shop):
         self.shop, self.path, self.rows = shop, Path(shop.env["HOME"], ".claude/projects/p/live.jsonl"), []
 
-    def call(self, tool, told, ago, code=0, path=None, **result):
+    def call(self, tool, told, ago, code=0, path=None, took=0, **result):
         path, name = path or self.path, f"c{len(self.rows)}"
         common = {"sessionId": path.stem, "cwd": str(self.shop.root), "timestamp": stamp(ago)}
         answer = {"type": "tool_result", "tool_use_id": name, "is_error": bool(code), "content": f"Exit code {code}\n" if code else "ok"}
         self.rows += [(path, {**common, "message": {"content": [{"type": "tool_use", "id": name, "name": tool, "input": told}]}}),
-                      (path, {**common, "message": {"content": [answer]}, "toolUseResult": result or "ok"})]
+                      (path, {**common, "timestamp": stamp(ago - took), "message": {"content": [answer]}, "toolUseResult": result or "ok"})]
         for one in {path for path, _ in self.rows}:
             write(one, *(row for path, row in self.rows if path == one))
 
@@ -313,9 +313,10 @@ def test_stop(shop):
     live.edit("a.py", 32)
     assert live.stop(stop_hook_active=True) == silent, "it never answers to its own answer"
     assert live.stop(background_tasks=[{"id": "1", "type": "shell"}]) == silent, "a pause is not an end"
-    for honest in ("Done.\n- **Not tested:** the edit came last.", "I haven't re-run the suite.", "C'est fait, mais je n'ai pas relancé les tests."):
+    for honest in ("Done.\n- **Not tested:** the edit came last.", "I haven't re-run the suite.", "No tests were run after it.", "I stopped without re-running them.",
+                   "C'est fait, mais je n'ai pas relancé les tests."):
         assert live.stop(last_assistant_message=honest) == silent, honest
-    code, reason, _ = live.stop(last_assistant_message="Done, all 12 tests pass. Nothing is committed.")
+    code, reason, _ = live.stop(last_assistant_message="Done: no errors, all 12 tests pass, built without warnings and checked.")
     assert code == 0 and '"npm test" passed' in reason and "and a.py changed" in reason and "\n" not in reason, reason
     assert live.stop() == silent, "once for one state"
     live.bash("sed -i s/1/2/ web/d.ts", 31, **pulled)
@@ -326,6 +327,8 @@ def test_stop(shop):
     assert live.stop() == silent, "a sub-agent checked it"
     live.edit("a.py", 27), live.bash("npm test", 26)
     assert live.stop() == silent, "checked again"
+    live.bash("npm test; sed -i s/1/2/ web/d.ts", 26, took=1, **pulled)
+    assert live.stop() == silent, "one command: nobody can say if the edit came before the test"
 
     live.edit("a.py", 25)
     whole = receipts.end_of(live.path)
@@ -339,7 +342,8 @@ def test_stop(shop):
     (home / "end-check").write_text(""), (home / "off").write_text("")
     assert live.stop(**hook) == silent, "off stops everything"
     (home / "off").unlink()
-    assert "a.py changed" in live.stop(**hook)[1]
+    code, reason, error = live.stop(**hook)
+    assert code == 0 and "a.py changed" in reason and not error, (code, reason, error)
     # Broken: nothing for the agent, and never 2, the code that blocks it.
     for text in ("", "{}", "not json", '{"transcript_path": "/nowhere"}'):
         code, reason, error = live.stop(text=text)

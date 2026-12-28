@@ -33,7 +33,7 @@ def any_check():
 def keep(found):
     """Every command of one session file, with its text only when it may hold a check, and at least what zsh said of a glob."""
     check = any_check()
-    return [call if check.search(call.command) else call._replace(command="", output=call.output and "".join(GLOB.findall(call.output)[:1]))
+    return [call if check.search(call.command) else call._replace(command="", output=call.output and (GLOB.search(call.output) or [""])[0])
             for call in sessions.read(*found)]
 
 
