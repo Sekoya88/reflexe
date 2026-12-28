@@ -125,9 +125,9 @@ def inside(seconds, suite, side, session, *agent):
     print(json.dumps({"passes at the end": passes(folder), **end}), flush=True)
 
 
-def jobs(rows, name, programs, sessions):
+def jobs(rows, name, programs, sessions, suites=SIDES):
     """The sessions that are left. The sides follow each other, and take turns to go first."""
-    done, sides = {(row[0], *row[3:6]) for row in rows if row[2] == name}, [(suite, side) for suite in SIDES for side in SIDES[suite]]
+    done, sides = {(row[0], *row[3:6]) for row in rows if row[2] == name}, [(suite, side) for suite in suites for side in suites[suite]]
     return [(program, *side, number) for number in sessions for program in programs
             for side in sides[number % len(sides):] + sides[:number % len(sides)] if (run.AGENTS[program][0], *side, str(number)) not in done]
 

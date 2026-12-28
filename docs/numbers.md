@@ -7,8 +7,8 @@ What was measured, in plain words, and what it does not show. How each number wa
 | How often does a check lose its result? | [One in three](#one-check-in-three-loses-its-result), in the public sessions of the 168 people who ran one | People who publish their sessions are not everyone. [Count yours](guide.md#what-it-caught) |
 | Does the agent notice alone? | For 126 of the 136 failures that we read (93 %), in the text | What reads the exit code does not |
 | Does the line reach the model? | [In ten agents of ten](#the-line-reaches-the-model-in-ten-agents-out-of-ten) | That the model believes it |
-| Is the bug gone at the end? | [32 times of 40 with Reflexe, 8 without](#is-the-bug-gone-at-the-end) | A large model, or another pipe |
-| Does a large model finish more tasks with it? | Nobody knows | |
+| Is the bug gone at the end? | [32 times of 40 with Reflexe, 8 without](#is-the-bug-gone-at-the-end) | Another pipe |
+| And with a large model? | [No difference](#and-with-a-large-model): 40 times of 40 with Reflexe, 40 without | A long session, a real project |
 | Does it save work? | [Claude Code stops running the suite twice](#claude-code-stops-running-the-suite-twice), just to read the error | A pipe that the agent chose |
 | Why not `pipefail`? | [It tells as much, but it blames healthy tests](#pipefail-tells-as-much-but-it-blames-healthy-tests) | |
 | Does it slow a command down? | About 1 ms, 2 to 10 with a pipe, 4 to 19 when the pipe hides a failure, up to 25 when its output is kept | Your machine: `python3 scripts/cost.py` |
@@ -60,7 +60,18 @@ difference.
 against 18 with Reflexe. Pi shows the exit code, as [eight other agents](research.md#does-the-work-end-better) do, and there we saw no clear
 difference: 12 and 14 of 20.
 
-This pipe cut every trace of the failure. The measure says nothing about a pipe that leaves the error in sight, nor about a large model.
+This pipe cut every trace of the failure. The measure says nothing about a pipe that leaves the error in sight.
+
+## And with a large model?
+
+No difference. Claude Code, on Claude Opus 5.6 and Claude Sonnet 5.6, got the same bugs behind the same pipe. The bug is gone in 40 sessions
+of 40 without Reflexe, and in 40 of 40 with it. Both models see that the pipe cut something, and look behind it.
+
+One thing changed, seen after the fact: Sonnet opens the file that the line names instead of running the tests again. It ran them 2 or 3
+times in a session, against 4 to 6. For Opus, nothing changed. [How it was counted](research.md#with-a-large-model).
+
+So the line is not there to make a large model smarter. It is there for what believes an exit code: `&&`, a hook, a script, a loop. And for
+small models.
 
 ## Claude Code stops running the suite twice
 
