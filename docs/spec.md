@@ -457,4 +457,4 @@ What it does not see:
 | Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout |
 | Two parts that do the same work | Each one can go alone, so both are named |
 | A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing" |
-| Tests that take a minute | Three parts in five minutes, and the rest is counted as not tried. Name the tests that speak of the change |
+| Tests that take half a minute | One part is tried in the time given by default, and the rest is counted. Name the tests that speak of the change, or give more `--minutes` |

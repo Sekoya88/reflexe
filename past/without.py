@@ -15,13 +15,14 @@ from typing import NamedTuple
 
 from receipts import TEST_FILE, git, shown, tree_of
 
-MINUTES, SHOWN_MAX, TEXT_MAX, LIKE_MIN, LAST_LINES = 5, 20, 70, 0.6, 10
+# Agents stop a command after two minutes.
+MINUTES, SHOWN_MAX, TEXT_MAX, LIKE_MIN, LAST_LINES = 1.5, 20, 70, 0.6, 10
 CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
 # No test speaks of these: a comment, a type, an import, a line for a log, the version. A part that starts with one is left in peace.
 QUIET = re.compile(r"""\s*(?:$|\#|//|/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
     |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s
     |(?:console|log|logger|logging|_logger|\w+\.log|\w+\.logger)\.\w+\(|debugger\b|print(?:ln|f)?\(|echo\s
-    |__\w+__\s*[=:]|if\s+__name__\b|(?:const\s+)?_?(?:log(?:ger)?|LOG(?:GER)?)\s*=\s)""", re.X)
+    |__\w+__\s*[=:]|if\s+(?:__name__|(?:\w+\.)?TYPE_CHECKING)\b|(?:const\s+)?_?(?:log(?:ger)?|LOG(?:GER)?)\s*=\s)""", re.X)
 MARKS = re.compile(r"""\"{3}|'{3}|(?<!\\)`""")
 # These lines end or go on with the statement above them.
 CLOSES = re.compile(r"\s*(?:[)\]}]|(?:end|else|elif|elsif|except|rescue|catch|finally|ensure|fi|done|esac)\b)")
@@ -241,9 +242,11 @@ def search(copy, now, queue, ends, seconds, say):
         say(f"{runs} runs, {len(queue) + 1} parts to try")
         if alike(part.name, lines, taken(part, lines)) is not None:
             copy.write(part.name, taken(part, lines))
-            green = copy.run(seconds)
+            green = copy.run(min(seconds, ends - time.monotonic()))
             copy.write(part.name, lines)
             runs += 1
+            if green is None and time.monotonic() >= ends:
+                return free, [part, *queue], runs
             if green:
                 free.append(part)
                 continue
@@ -309,7 +312,7 @@ def without(folder, command, asked, minutes):
             print(f"  and {len(rows) - SHOWN_MAX} more")
         print("No test would miss these lines: write one that fails without them, or delete them.")
     else:
-        print(f"`{typed}` fails without " + ("any part that was tried: a test holds each of them." if runs else "this change. No part of it can be tried alone."))
+        print(f"`{typed}` fails without this change" + (", and without any part of it that was tried: a test holds each one." if runs else "."))
     print((f"Not tried, for lack of time: {len(left)}. --minutes gives more. " if left else "") + spent)
     return int(bool(free))
 
@@ -323,6 +326,7 @@ def main():
     command = asked.command[1:] if asked.command[:1] == ["--"] else asked.command
     if not command:
         parser.error("which tests? reflexe without -- npm test")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # The tests and the copy go away with it.
     return without(os.path.realpath("."), command, asked.base, asked.minutes)
 
 

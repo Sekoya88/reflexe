@@ -171,8 +171,8 @@ No test would miss these lines: write one that fails without them, or delete the
 Here the agent wrote that an expired coupon is refused, and no test tries one. A report of coverage can call line 7 covered: it ran, and
 nobody looked at its result.
 
-The change is all that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after 5
-minutes, or `--minutes`, and says how many parts it had no time to try. It ends with 0 when a test holds each part, so a loop can wait for
+The change is all that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after a
+minute and a half, because agents cut a command after two, and says how many parts it had no time to try. `--minutes 10` gives it more. It ends with 0 when a test holds each part, so a loop can wait for
 it: `told=$(reflexe without -- pytest -q) && break`.
 
 It is not a score to bring to zero: a line for the eyes only, or that starts the program, often has no test, and that is fine.

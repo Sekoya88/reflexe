@@ -70,6 +70,14 @@ class Shop:
         return said
 
 
+def gone(pid):
+    for _ in range(50):
+        if subprocess.run(["kill", "-0", pid], capture_output=True).returncode:
+            return True
+        time.sleep(0.1)
+    return False
+
+
 def shop(test):
     def run():
         with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
@@ -91,7 +99,7 @@ def test_what_no_test_would_miss(shop):
 @shop
 def test_a_test_holds_each_part(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + STRONG)
-    shop.expect(0, "a test holds each of them")
+    shop.expect(0, "a test holds each one")
 
 
 @shop
@@ -120,7 +128,7 @@ def test_what_changes_nothing(shop):
 def test_lines_that_only_go_away(shop):
     shop.write("src/cart.py", BEFORE.replace("    return", "    prices = prices[1:]\n    return")), shop.commit()
     shop.write("src/cart.py", BEFORE), shop.write("test_cart.py", HEAD + "assert total([1, 2]) == 3\n")
-    shop.expect(0, "fails without this change. No part", words=("--base", "HEAD"))
+    shop.expect(0, "fails without this change.\n2 runs", words=("--base", "HEAD"))
 
 
 @shop
@@ -152,15 +160,26 @@ def test_a_run_that_never_ends():
         copy = without.Copy(str(shop.root), ["sh", "-c", "sleep 30 & echo $! >child; wait"], str(shop.root))
         start = time.monotonic()
         assert copy.run(0.5) is None and time.monotonic() - start < 10
-        child = int((copy.tree / "child").read_text())
-        for _ in range(50):
-            if subprocess.run(["kill", "-0", str(child)], capture_output=True).returncode:
-                break
-            time.sleep(0.1)
-        else:
-            raise AssertionError("its children go with it")
+        assert gone((copy.tree / "child").read_text().strip()), "its children go with it"
         part = without.Part("src/cart.py", 0, 2, ())
         assert without.search(copy, {"src/cart.py": ["a\n", "b\n"]}, [part], 0, 1, print) == ([], [part], 0), "what was not tried is counted"
+
+
+@shop
+def test_cut_in_the_middle(shop):
+    """The time is over during a run, or the agent stops the command."""
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK + "import time\nassert total([0.1, 0.2]) == 0.3 or time.sleep(30)\n")
+    shop.expect(1, "src/cart.py:10-11", "Not tried, for lack of time: ", words=("--minutes", "0.03"))
+    pid = shop.root.parent / "pid"
+    shop.write("test_cart.py", HEAD + f"import os, time\nopen({str(pid)!r}, 'w').write(str(os.getpid()))\ntime.sleep(30)\n")
+    running = subprocess.Popen([sys.executable, str(ROOT / "past/without.py"), "--", sys.executable, "test_cart.py"], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
+    for _ in range(100):
+        if pid.exists() and pid.read_text():
+            break
+        time.sleep(0.1)
+    running.terminate()
+    assert running.wait(10) == 143 and not list(shop.tmp.iterdir()), "nothing stays behind"
+    assert gone(pid.read_text())
 
 
 def test_statements():
