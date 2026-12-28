@@ -10,6 +10,7 @@ What you do with Reflexe once you know what it is: the [README](../README.md) sa
 | Understand what your agent reads | [The line](#the-line) |
 | See what it caught | [What it caught](#what-it-caught) |
 | Prove that your tests saw the last version of your code | [Before a pull request](#before-a-pull-request) |
+| Find the part of a change that no test would miss | [Would a test see it?](#would-a-test-see-it) |
 | Stop `&& git commit` after a hidden failure | [Make the pipe fail](#make-the-pipe-fail) |
 | Add a check that it does not know | [Teach it a check](#teach-it-a-check) |
 | Use it with a large model | [With a large model](#with-a-large-model) |
@@ -165,16 +166,14 @@ $ reflexe without -- pytest -q
   src/cart.py:3-4  if coupon and coupon["expired"]:
   src/cart.py:7  return round(sum(prices), 2)
 No test would miss these lines. Write one that fails without them, or delete them if nobody needs them.
-10 runs, 4 s.
 ```
 
 Here the agent wrote that an expired coupon is refused, and no test tries one. A report of coverage can call line 7 covered: it ran, and
 nobody looked at its result.
 
-The change is all that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after a
-minute and a half, because Claude Code waits two for a command, and says how many parts it had no time to try: `--minutes 10` gives it
-more. It ends with 0 when a test holds each part, so a loop can wait for it: `told=$(reflexe without -- pytest -q) && break`.
-
+The change is the code that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after
+a minute and a half, because Claude Code waits two for a command, and says how many parts it had no time to try: `--minutes 10` gives it
+more. It ends with 0 only when a test holds each part, so a loop can wait for it: `told=$(reflexe without -- pytest -q) && break`.
 It is not a score to bring to zero: a line for the eyes only, or that starts the program, often has no test, and that is fine.
 [What it cuts, and what it leaves alone](spec.md#14-without).
 
