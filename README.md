@@ -51,7 +51,8 @@ Now it knows that the tests failed, and which file to open to see why. The rest 
 
 ## Install it
 
-It needs bash or zsh, on macOS or Linux. No account, no other package. Find your agent, and type what follows it.
+It needs bash or zsh, on macOS or Linux. No account, no other package. Find your agent, and type what follows it. The lines with `npm`
+and `npx` have a twin for a machine [without npm](docs/guide.md#without-npm).
 
 ### Claude Code
 
