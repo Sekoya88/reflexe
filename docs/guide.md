@@ -41,8 +41,8 @@ Four agents load it once and for all. Type the line, then start them as usual.
 The next start of OpenCode takes about two minutes, once: with a first plugin, whichever it is, OpenCode installs a package of its own.
 
 `reflexe codex` prints the settings and changes nothing itself. If your file already has a `shell_environment_policy`, it says what to add to
-it. With `nvm`, another version of Node has another folder: type the line again there. To try it without touching your settings, start
-`reflexe run -- codex`.
+it. If you set `CODEX_HOME`, the file is in that folder, not in `~/.codex`. With `nvm`, another version of Node has another folder: put the
+two paths that `reflexe codex` prints there in place of the old ones. To try it without touching your settings, start `reflexe run -- codex`.
 
 The others start through [the command](#guide), each time. The line that installed it updates it, and to take it out, start your agent
 without it.
