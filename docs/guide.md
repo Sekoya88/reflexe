@@ -12,6 +12,7 @@ What you do with Reflexe once you know what it is: the [README](../README.md) sa
 | Prove that your tests saw the last version of your code | [Before a pull request](#before-a-pull-request) |
 | Stop `&& git commit` after a hidden failure | [Make the pipe fail](#make-the-pipe-fail) |
 | Add a check that it does not know | [Teach it a check](#teach-it-a-check) |
+| Use it with a large model | [With a large model](#with-a-large-model) |
 | Repair what your machine lacks | [Traps](#traps) |
 | Know if it helps you, or correct old sessions | [Your past sessions](#your-past-sessions) |
 | Stop it, for an hour or for good | [Turn it off](#turn-it-off) |
@@ -130,14 +131,14 @@ Not proven: 1 unknown, 2 passed before the last change.
 It runs nothing: it reads your sessions of the last 7 days and the dates of your files. `--markdown` prints a table to paste in the pull
 request. The exit code is 0 only when a test ran, every check passed and nothing changed since. [The rules](spec.md#13-receipts).
 
-**Claude Code can hear it before it stops.** Add this to its settings, with the path of your clone. When files changed since the last test,
-it reads one sentence, once, then runs the tests again or says that it did not:
+**Claude Code can hear it before it stops.** With the plugin, [one command](#with-a-large-model) turns this on. When it is about to end a
+turn, and it changed code without running any check after, it reads one sentence, once:
 
-```json
-{ "hooks": { "Stop": [{ "hooks": [
-  { "type": "command", "command": "~/reflexe/bin/reflexe receipts --stop", "timeout": 10 }
-] }] } }
-```
+> "npm test" passed at 2026-12-28 11:36 +0100, and shop.py changed since it started: run it again, or say that these changes were not
+> checked.
+
+It says nothing if the last message already admits it, if a task still runs, or if only a document changed.
+[The rules](spec.md#the-end-of-a-turn).
 
 ## End a loop
 
@@ -192,6 +193,24 @@ mkdir -p ~/.reflexe && printf 'test\tjust (test|check)\n' >> ~/.reflexe/checks.t
 
 Many people use it? [Send it to us](../CONTRIBUTING.md#what-you-can-add): it is one word in the list that everybody gets, and that the audit
 reads too.
+
+## With a large model
+
+A large model finds most hidden failures alone, so [the line changes little](numbers.md#and-with-a-large-model). Two other things can still
+help it. Type this yourself, in a terminal and in a [clone](../README.md#see-it-first):
+
+```sh
+bin/reflexe setup
+```
+
+- It repairs [the traps](#traps) that this machine has. The one that comes back most with zsh: `grep -l price src/*.ts *.md | head` does not
+  search at all when there is no `.md` file here, and still returns 0.
+- Claude Code, with the plugin, [hears before it stops](#before-a-pull-request) that it changed code after the last check.
+
+It proves each patch, and says which file to remove to undo it. Is the first one worth it here? `bin/reflexe audit` counts the commands
+that zsh threw away in your past sessions, then the same count since the patch is on.
+
+Do not expect a faster agent: it is there for the few times when nothing else would have told.
 
 ## Traps
 

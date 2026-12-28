@@ -35,8 +35,8 @@ files, for the five agents that `past/sessions.py` understands, and compared wit
 - It names the files whose date is later than the start of the check, the followed files that are gone, and says if `HEAD` moved.
 - It ends with one sentence, and with the exit code 0 only if a test ran, every check passed and no file that Git lists changed since.
 - `--markdown` prints the same for the Proof section of a pull request, with the commit and the tree.
-- `--stop` is a `Stop` hook for Claude Code, off by default. It tells the agent once that files changed since its last test, or since
-  its last check when no test ran. The agent chooses: run it again, or say that it was not checked.
+- `--stop` is a `Stop` hook for Claude Code, off by default. It tells the agent once that it changed code and ran no check
+  after. The agent chooses: run it again, or say that it was not checked.
 
 ## What it does not
 

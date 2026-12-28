@@ -37,6 +37,7 @@ Two files disagree? For what the code does, the specification is right. For a nu
 | Canary | A check that always fails, to see if the line arrives |
 | Trap | Something of this machine that breaks a normal command, with a probe that shows it |
 | Patch | A few lines of shell that repair a trap |
+| End check | What Claude Code hears when it changed code, ran no check after, and is about to stop. Off until `reflexe setup` |
 | Receipt | The last run of a check, its real result, and what changed since |
 | Night | The command that finds a trap in past sessions, has a patch written, and proves it |
 

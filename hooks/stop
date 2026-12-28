@@ -1,0 +1,5 @@
+#!/bin/sh
+# Claude Code runs this each time it ends a turn. It sleeps until a person types `reflexe setup`.
+home=${REFLEXE_HOME:-$HOME/.reflexe}
+[ -e "$home/end-check" ] && [ ! -e "$home/off" ] || exit 0
+exec python3 "${CLAUDE_PLUGIN_ROOT:?}/past/receipts.py" --stop
