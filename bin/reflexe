@@ -12,6 +12,8 @@ home=${REFLEXE_HOME:-$HOME/.reflexe}
 tab=$(printf '\t')
 
 die() { printf 'reflexe: %s\n' "$1" >&2; exit 1; }
+# How a person types this command again. npx leaves nothing behind in the PATH.
+again() { case $(command -v reflexe) in '') echo "$root/bin/reflexe" ;; */_npx/*) echo 'npx github:Sekoya88/reflexe' ;; *) echo reflexe ;; esac; }
 indent() { printf '%s\n' "$1" | sed 's/^/  /'; }
 header() { sed -n "s/^# $1: //p" | head -1; }
 shells_of() { case $1 in *.zsh) echo zsh ;; *.bash) echo bash ;; *) echo zsh bash ;; esac; }
@@ -115,9 +117,9 @@ TEXT
   bare=$("$shell" -c "$line" 2>&1) told=$("$0" run -- "$shell" -c "$line" 2>&1)
   echo 'An invented suite of 42 tests. One of them fails.'
   printf '\n%s Reflexe:\n\n  $ npm test | tail -2\n%s\n' Without "$(indent "$bare")" With "$(indent "$told")"
-  case $told in *'[reflexe]'*) ;; *) echo; die "the layer says nothing here. Ask it why: $0 doctor" ;; esac
+  case $told in *'[reflexe]'*) ;; *) echo; die "the layer says nothing here. Ask it why: $(again) doctor" ;; esac
   printf '\nSame command, same output, same exit code, and one more line:\n'
-  printf 'your agent knows that the tests failed, and where to read why.\n\nTo set it up, run %s doctor: it prints the line to type for each of your agents.\n' "$0"
+  printf 'your agent knows that the tests failed, and where to read why.\n\nTo set it up, run %s doctor: it prints the line to type for each of your agents.\n' "$(again)"
 }
 
 run() {
@@ -158,6 +160,7 @@ doctor() {
 
   if [ -e "$home/end-check" ]; then echo "  end check on, in Claude Code with the plugin. To stop it, remove $home/end-check"; fi
 
+  me=$(again)
   echo 'traps'
   for patch in "$root"/traps/*.*; do
     name=${patch##*/} command=$(header probe <"$patch")
@@ -165,18 +168,16 @@ doctor() {
       command -v "$shell" >/dev/null || continue
       if [ -e "$home/active/$name" ]; then state='patched'
       elif probe "$shell" "$command"; then state='absent'
-      elif probe "$shell" "$command" "$(cat "$patch")"; then state="PRESENT, fixed by: reflexe fix ${name%.*}"
+      elif probe "$shell" "$command" "$(cat "$patch")"; then state="PRESENT, fixed by: $me fix ${name%.*}"
       else state='PRESENT, no patch works here'; fi
       printf '  %-10s %-5s %s\n' "${name%.*}" "$shell" "$state"
     done
   done
   for patch in "$home"/candidates/*.*sh; do
     # A model wrote it. Its probe waits for a person too.
-    if [ -r "$patch" ]; then name=${patch##*/}; printf '  %s\n    written at night, waits for you: reflexe fix %s\n' "$(header why <"$patch")" "${name%.*}"; fi
+    if [ -r "$patch" ]; then name=${patch##*/}; printf '  %s\n    written at night, waits for you: %s fix %s\n' "$(header why <"$patch")" "$me" "${name%.*}"; fi
   done | cat -v
 
-  me=reflexe
-  command -v reflexe >/dev/null || me=$root/bin/reflexe
   echo 'agents'
   # Asked all at once: the slowest one sets the time, not their sum.
   sed 1d "$root/harnesses.tsv" | {

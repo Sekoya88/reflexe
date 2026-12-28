@@ -74,13 +74,20 @@ def test_doctor_then_fix():
         text = reflexe(env, "doctor")[1]
         assert text.count("DOES NOT WORK: no note") == 2, ("a file of the person that breaks the layer shows", text)
         own.unlink()
-        assert "PRESENT, fixed by: reflexe fix python" in row(text, "python", "bash"), text
-        assert "PRESENT, fixed by: reflexe fix zsh-glob" in row(text, "zsh-glob", "zsh"), text
+        assert f"PRESENT, fixed by: {REFLEXE} fix python" in row(text, "python", "bash"), text
+        assert f"PRESENT, fixed by: {REFLEXE} fix zsh-glob" in row(text, "zsh-glob", "zsh"), text
         assert "codex" not in text, text
         for install in ("claude plugin marketplace add Sekoya88/reflexe && claude plugin install reflexe@sekoya88\n",
                         "opencode plugin reflexe@Sekoya88/reflexe --global\n", "pi install git:github.com/Sekoya88/reflexe\n"):
             assert f" {install}" in text and install in (ROOT / "README.md").read_text(), text
         assert f"{ROOT}/bin/reflexe run -- goose" in text, "reflexe is not in this PATH: the advice must work as it is printed"
+        named = json.loads((ROOT / "package.json").read_text())["bin"]["reflexe"]
+        for place, typed in (("npm/bin", "reflexe"), ("_npx/1/node_modules/.bin", "npx github:Sekoya88/reflexe")):
+            link = Path(folder, place, "reflexe")
+            link.parent.mkdir(parents=True)
+            link.symlink_to(ROOT / named)
+            text = reflexe({**env, "PATH": f"{link.parent}:{env['PATH']}"}, "doctor")[1]
+            assert f"fixed by: {typed} fix python" in text and f" {typed} run -- goose" in text, (place, text)
 
         code, text = reflexe(env, "fix", "python")
         assert code == 1 and "in a terminal" in text, "an agent has no terminal: it must not turn on a patch"
@@ -236,7 +243,7 @@ def test_demo():
         kept = Path(re.search(r"full output: (\S+)", text)[1])
         assert "1 failed" in kept.read_text() and "1 failed" not in text, "the file holds what tail cut"
         assert reflexe(env, "report") == (0, "nothing caught yet\n"), "a demo is not a catch"
-        shown = text.replace(str(kept), "/tmp/reflexe-1000/4711-1.txt").replace(REFLEXE, "bin/reflexe")
+        shown = text.replace(str(kept), "/tmp/reflexe-1000/4711-1.txt").replace(REFLEXE, "npx github:Sekoya88/reflexe")
         assert shown in (ROOT / "README.md").read_text(), shown
         Path(folder, "tools/bash").unlink()
         code, alone = reflexe(env, "demo")

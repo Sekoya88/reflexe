@@ -7,7 +7,7 @@ What is built, what is left, and what would make us stop. How each part works is
 Built, and tested on macOS and on Ubuntu at each change:
 
 - **The layer.** It tells the agent that a pipe hid a failure, and keeps the whole output in a file.
-- **The install.** One line for Claude Code, Pi and OpenCode, a clone for eight other agents.
+- **The install.** One line for Claude Code, Pi and OpenCode, `reflexe run --` in front for eight other agents.
 - **What reads your past sessions.** The audit, the receipts, the real result of each check, and the night, which writes a patch.
 - **The proof.** Real agents in a container, tried again [once a week](../.github/workflows/lab.yml) with their last versions, a benchmark, and
   [a count of the bugs that are gone](numbers.md#is-the-bug-gone-at-the-end).

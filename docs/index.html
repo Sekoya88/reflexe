@@ -95,19 +95,19 @@ exit code: 0, which means success</pre></div>
 <div class="two">
 <div><h3>See it without an agent</h3>
 <p>An invented suite, with one test that fails. The same line runs twice, as above.</p>
-<div class="code"><header>In any terminal<button type="button" data-copy>Copy</button></header><pre data-text="git clone https://github.com/Sekoya88/reflexe &amp;&amp; cd reflexe
-bin/reflexe demo">git clone https://github.com/Sekoya88/reflexe &amp;&amp; cd reflexe
-bin/reflexe demo</pre></div>
+<div class="code"><header>In a terminal with npm<button type="button" data-copy>Copy</button></header><pre data-text="npx github:Sekoya88/reflexe demo">npx github:Sekoya88/reflexe demo</pre></div>
 <h3>Do you need it?</h3>
 <p>This counts the hidden failures in the past sessions of your agents, on your machine, and sends nothing. Under 5&nbsp;% of checks in a pipe, it tells you that you do not need Reflexe.</p>
-<div class="code"><header>In the clone<button type="button" data-copy>Copy</button></header><pre data-text="bin/reflexe audit">bin/reflexe audit</pre></div></div>
+<div class="code"><header>In a terminal with npm<button type="button" data-copy>Copy</button></header><pre data-text="npx github:Sekoya88/reflexe audit">npx github:Sekoya88/reflexe audit</pre></div></div>
 <div><h3>Load it with your agent</h3>
-<p>Claude Code, Pi and OpenCode take one line, once. Codex and the others start through the clone, each time.</p>
+<p>Claude Code, Pi and OpenCode take one line, once. Codex and the others start through the <code>reflexe</code> command.</p>
 <div class="code"><header>Claude Code<button type="button" data-copy>Copy</button></header><pre data-text="claude plugin marketplace add Sekoya88/reflexe &amp;&amp; claude plugin install reflexe@sekoya88">claude plugin marketplace add Sekoya88/reflexe &amp;&amp; claude plugin install reflexe@sekoya88</pre></div>
 <div class="code"><header>Pi<button type="button" data-copy>Copy</button></header><pre data-text="pi install git:github.com/Sekoya88/reflexe">pi install git:github.com/Sekoya88/reflexe</pre></div>
 <div class="code"><header>OpenCode: its next start takes about two minutes, once<button type="button" data-copy>Copy</button></header><pre data-text="opencode plugin reflexe@Sekoya88/reflexe --global">opencode plugin reflexe@Sekoya88/reflexe --global</pre></div>
-<div class="code"><header>Codex. For gemini, qwen, kimi, goose or cline, change the last word<button type="button" data-copy>Copy</button></header><pre data-text="bin/reflexe run -- codex">bin/reflexe run -- codex</pre></div>
-<p class="after">Then ask your agent to run <code class="nb">reflexe canary | tail -1</code>. It must see the line. <a href="guide.html#your-agent">Agent by agent</a></p></div>
+<div class="code"><header>Codex. For gemini, qwen, kimi, goose or cline, change the last word<button type="button" data-copy>Copy</button></header><pre data-text="npm install -g github:Sekoya88/reflexe
+reflexe run -- codex">npm install -g github:Sekoya88/reflexe
+reflexe run -- codex</pre></div>
+<p class="after">Then ask your agent to run <code class="nb">reflexe canary | tail -1</code>. It must see the line. <a href="guide.html#your-agent">Agent by agent</a>, or <a href="guide.html#without-npm">without npm</a></p></div>
 </div></div></section>
 <section class="zero" id="uses">
 <div><h2>Who reads the wrong&nbsp;0</h2>

@@ -18,9 +18,14 @@ What you do with Reflexe once you know what it is: the [README](../README.md) sa
 | Stop it, for an hour or for good | [Turn it off](#turn-it-off) |
 | Repair Reflexe itself | [Something is wrong](#something-is-wrong) |
 
-**Where do I type `reflexe`?** With a one-line install, this command only exists in the shells of your agent: ask it to run
-`reflexe report`. With a clone, type `bin/reflexe report` in its folder. This guide writes `reflexe` for both. `reflexe help` lists every
-command, and `reflexe demo` shows the line on an invented suite, before any install.
+**Where do I type `reflexe`?** In the shells of your agent, it is there once Reflexe is loaded. To have it in your own terminal too, type
+this once, whatever your agent:
+
+```sh
+npm install -g github:Sekoya88/reflexe
+```
+
+To try one command and keep nothing, write `npx github:Sekoya88/reflexe` in its place. `reflexe help` lists every command, and `reflexe demo` shows the line on an invented suite, before any install.
 
 ## Your agent
 
@@ -34,29 +39,38 @@ Three agents load it once and for all. Type the line, then start them as usual.
 
 The next start of OpenCode takes about two minutes, once: with a first plugin, whichever it is, OpenCode installs a package of its own.
 
-The others start through a clone, each time. `git pull` in the clone updates them all, and to take it out, start your agent without it.
+The others start through [the command](#guide), each time. The line that installed it updates it, and to take it out, start your agent
+without it.
 
 | Agent | Start it with |
 | --- | --- |
-| Codex CLI | `bin/reflexe run -- codex` |
-| Cursor CLI | `bin/reflexe run -- cursor-agent` |
-| Gemini CLI | `bin/reflexe run -- gemini` |
-| Qwen Code | `bin/reflexe run -- qwen` |
-| Kimi Code | `bin/reflexe run -- kimi` |
-| Goose | `bin/reflexe run -- goose` |
-| Cline | `bin/reflexe run -- cline` |
-| Copilot CLI | `bin/reflexe run -- copilot --bash-env` |
+| Codex CLI | `reflexe run -- codex` |
+| Cursor CLI | `reflexe run -- cursor-agent` |
+| Gemini CLI | `reflexe run -- gemini` |
+| Qwen Code | `reflexe run -- qwen` |
+| Kimi Code | `reflexe run -- kimi` |
+| Goose | `reflexe run -- goose` |
+| Cline | `reflexe run -- cline` |
+| Copilot CLI | `reflexe run -- copilot --bash-env` |
 
 We never saw Cursor CLI at work: only the way it starts its shell was replayed. With this one, do not skip [the test](#is-it-on).
 
 An alias in your `~/.zshrc` or `~/.bashrc` saves the typing:
 
 ```sh
-alias goose='~/reflexe/bin/reflexe run -- goose'
+alias goose='reflexe run -- goose'
 ```
 
 **Another agent** that uses bash or zsh: try the same, then the test below. Factory Droid can load the plugin of Claude Code, but nobody has
 tried. Out of reach today: the shells fish and PowerShell, and two agents that do not start one shell per command, Crush and OpenHands.
+
+### Without npm
+
+Clone it, and write `~/reflexe/bin/reflexe` where this guide writes `reflexe`. `git pull` updates it.
+
+```sh
+git clone https://github.com/Sekoya88/reflexe ~/reflexe
+```
 
 ## Is it on?
 
@@ -152,7 +166,7 @@ If you do not, or if the checks are too long to run twice, let the loop end on w
 start=$(date +%s) told=
 for turn in 1 2 3 4 5 6 7 8; do
   claude -p "Finish the task of TASK.md, and check your work. $told"
-  told=$(~/reflexe/bin/reflexe receipts --since "$start") && break
+  told=$(reflexe receipts --since "$start") && break
 done
 echo "$told"
 ```
@@ -197,17 +211,17 @@ reads too.
 ## With a large model
 
 A large model finds most hidden failures alone, so [the line changes little](numbers.md#and-with-a-large-model). Two other things can still
-help it. Type this yourself, in a terminal and in a [clone](../README.md#see-it-first):
+help it. Type this yourself, in a terminal:
 
 ```sh
-bin/reflexe setup
+npx github:Sekoya88/reflexe setup
 ```
 
 - It repairs [the traps](#traps) that this machine has. The one that comes back most with zsh: `grep -l price src/*.ts *.md | head` does not
   search at all when there is no `.md` file here, and still returns 0.
 - Claude Code, with the plugin, [hears before it stops](#before-a-pull-request) that it changed code after the last check.
 
-It proves each patch, and says which file to remove to undo it. Is the first one worth it here? `bin/reflexe audit` counts the commands
+It proves each patch, and says which file to remove to undo it. Is the first one worth it here? `reflexe audit` counts the commands
 that zsh threw away in your past sessions, then the same count since the patch is on.
 
 Do not expect a faster agent: it is there for the few times when nothing else would have told.
@@ -218,20 +232,19 @@ A trap is something of your machine that breaks a normal command, again and agai
 `timeout` is missing on macOS, and zsh stops a command when a glob matches nothing. To repair one, in the shells of your agent only:
 
 ```sh
-bin/reflexe fix python
+reflexe fix python
 ```
 
-Type this one yourself, in a terminal and in a [clone](../README.md#see-it-first), also when your agent has the one-line install: a patch runs before
-each command of your agents, so a person turns it on. `fix` proves that the patch works here, then says which file to remove to undo it.
+Type this one yourself, in a terminal: a patch runs before each command of your agents, so a person turns it on. `fix` proves that the patch works here, then says which file to remove to undo it.
 
 **Find the others.** `reflexe night` looks for the failures that come back in your past sessions, asks your Claude Code for a patch, and runs
-the old commands again with the patch, in a sealed copy. So far, it has only read invented sessions. In the clone again:
+the old commands again with the patch, in a sealed copy. So far, it has only read invented sessions.
 
 1. List the folders that it may read: `echo "$HOME/code" >> ~/.reflexe/folders.txt`. Without this file, it reads nothing.
 2. Write the names to hide in `~/.reflexe/private-words.txt`, one per line. Keys, web addresses and mails are hidden already.
-3. `bin/reflexe night --dry-run` prints the exact text that would leave your machine, and sends nothing.
-4. `bin/reflexe night` does the work, with your account of Claude Code: 5 questions at most.
-5. `bin/reflexe doctor` names the patch that waits. `bin/reflexe fix <name>` shows it with its proof, then asks you.
+3. `reflexe night --dry-run` prints the exact text that would leave your machine, and sends nothing.
+4. `reflexe night` does the work, with your account of Claude Code: 5 questions at most.
+5. `reflexe doctor` names the patch that waits. `reflexe fix <name>` shows it with its proof, then asks you.
 
 ## Your past sessions
 
@@ -264,7 +277,7 @@ Start with `reflexe doctor`: it tests your shells, finds your agents, and gives 
 | What you see | Why, and what to do |
 | --- | --- |
 | No line after the canary | Start your agent again: it loads Reflexe when it starts. Still nothing, and `doctor` says `works`? Your agent starts its shell in a way that we have not seen: [tell us](https://github.com/Sekoya88/reflexe/issues/new/choose) |
-| `command not found: reflexe`, or the code 127 | In your terminal, use `bin/reflexe` in the clone. In your agent, Reflexe is not loaded |
+| `command not found: reflexe`, or the code 127 | In your terminal, type `npm install -g github:Sekoya88/reflexe` once. In your agent, Reflexe is not loaded |
 | `doctor` says `off` | The file `~/.reflexe/off` is there. Remove it |
 | `doctor` says `trial on` | Half of your sessions get no line, on purpose. Remove `~/.reflexe/trial` to stop that |
 | `works, without the full output` | `perl` is missing, or the temporary folder cannot be written |
