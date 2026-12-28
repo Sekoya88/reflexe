@@ -33,7 +33,7 @@ commands of one agent, and nothing else on the machine.
 
 | Door | Used by | How |
 | --- | --- | --- |
-| The session file of Claude Code | the plugin | `hooks/session-start` writes one line in `$CLAUDE_ENV_FILE`: load `shell/load`, if it is still there. Claude Code runs this file before each command |
+| The session file of Claude Code | the plugin | `hooks/session-start` writes one line in `$CLAUDE_ENV_FILE`: load `shell/load`, if it is still there. Claude Code runs this file before each command. A second hook, `hooks/stop`, sleeps (section 13) |
 | An extension of Pi | `pi install` | `hooks/pi.js` puts one line before each command of its `bash` tool: load `shell/load`, if it is still there |
 | A plugin of OpenCode | `opencode plugin` | `hooks/opencode.js` gives the two variables below to each command, not to OpenCode nor to the terminals that a person opens in it |
 | Two variables | every other agent | `reflexe run -- <agent>` sets `ZDOTDIR` to `shell/zdot` and `BASH_ENV` to `shell/env.bash`, then becomes the agent |
@@ -131,12 +131,13 @@ install, the agent itself notes in its settings which plugin to load.
 | `gate` | The pipe returns the code of the check (`pipefail`), and the note says `the pipe now returns it`. Only when every pipe of the command opens with a check and is read to the end, when no `grep` or `rg` stands in the middle (they return 1 when they find nothing), and when nothing can hide another pipe: no `$( )`, no function, no sourced file |
 | `checks.tsv` | More checks, same format as `shell/checks.tsv`: a kind, a tab, an extended regular expression |
 | `active/` | Patches that a person turned on. `.zsh`, `.bash`, or `.sh` for both |
+| `end-check` | At the end of a turn, Claude Code hears that it changed code and ran no check after (section 13). Written by `reflexe setup` |
 | `trial` | Half of the sessions get no note (section 10). Remove the file to stop |
 | `journal.tsv` | Time (UTC), shell, kind, exit codes, separated by tabs. In a trial, two more when the agent gives an id: `note` or `silent`, and the id of the session |
 | `folders.txt` | The folders whose sessions the night may read, one full path per line |
 | `private-words.txt` | Words that the night masks everywhere, one per line |
 | `candidates/` | Patches that wait for a person, each with its `.proof`. Nothing loads this folder |
-| `stops/` | One short file per repository: a hash of what the `Stop` hook said last (section 13) |
+| `stops/` | One short file per session: a hash of what the check at the end of a turn said last (section 13) |
 | `night.tsv` | What the night refused: day, cause, reason |
 
 ## 6. Traps and patches
@@ -166,12 +167,13 @@ GNU), `zsh-glob` (a glob without a match).
 | --- | --- | --- |
 | `reflexe demo` | Runs an invented suite that fails behind `tail`, without the layer, then with it. It has a home of its own: nothing enters the journal, and `off` does not silence it | 0, 1 if the layer says nothing |
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
-| `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Those of the sessions without a single note are counted apart: the layer may not have been loaded there. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then the trial, if there is one | 0 |
+| `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Those of the sessions without a single note are counted apart: the layer may not have been loaded there. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then how many commands zsh threw away for a glob without a match, and how many since the patch of this trap is on. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
 | `reflexe receipts [folder] [--days N] [--since SECONDS] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen. Its canaries do not enter the journal | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
+| `reflexe setup` | Turns on the shipped patches of the traps that this machine has, each one proven as `fix` does, then the check at the end of a turn. In a terminal only | 1 if refused |
 | `reflexe night [--dry-run]` | Finds a trap in past sessions, has a patch written, proves it (section 10) | 1 if it cannot start |
 | `reflexe report` | Counts the journal | 0 |
 | `reflexe prove ...` | Replays an old command with and without a fix (section 8) | 0 if proven, 1 if not |
@@ -380,14 +382,32 @@ The last line then names the tests that Git had at this date and whose text is n
 
 `--markdown` prints a table to paste in a pull request. It hides keys, long quoted texts and your private words, as the night does. Read it before you paste it.
 
-**The door for loops**, `reflexe receipts --stop`, is off by default, and the plugin does not turn it on:
-[how to](guide.md#before-a-pull-request).
+### The end of a turn
 
-When files changed since the last test started (the last check, if no test ran), the agent reads one sentence: what ran, when, its result,
-which files changed. It runs the check again, or says that the changes were not checked. The sentence goes out as Claude Code wants it: a JSON that
-blocks the stop once, with the exit code 0. The hook is silent when Claude Code says that a hook already made
-it go on (`stop_hook_active`), when it said the same before, and when no check was seen here. When it breaks, it ends with 1, which Claude Code shows to
-the person and which does not hold the agent.
+The plugin gives Claude Code a `Stop` hook, `hooks/stop`. It sleeps until a person types `reflexe setup`, which writes `end-check`. Then it
+runs `reflexe receipts --stop`, which reads the session that stops and the ones of its sub-agents, from their ends: 16 MB, then more if they
+hold no check, 512 MB at most.
+
+It speaks when the session changed code and ran no check after. The agent reads one sentence: the last test (the last check, if no test
+ran), its result, when, and which files changed. The sentence goes out as Claude Code wants it: a JSON that blocks the stop once, with the
+exit code 0.
+
+It is silent:
+
+- when no check was seen in this session, or when any check of a kind that Reflexe knows ran after the change;
+- when the last message already says that something was not run, tested or checked, in English or in French;
+- when a task still runs in the background, when a hook already made the turn longer, and when it said the same before;
+- for a document, a picture, a file that Git ignores or that is in another checkout, and what `git pull`, `switch` or another command that
+  moves a branch brought.
+
+It is silent too when it cannot know the order: an edit in the same command as the last check, or in the same command as a `git pull`.
+
+The changed files are those that Claude Code names itself: the file of an edit, and `bashEditDiff` for a shell command. This second field is
+in no documentation. If it goes away, the edits made in the shell are not seen, and the hook says less.
+
+When it breaks, it ends with 1, which Claude Code shows to the person and which does not hold the agent.
+
+What `receipts` does not see:
 
 | Limit | What happens |
 | --- | --- |
@@ -399,7 +419,7 @@ the person and which does not hold the agent.
 | A check that a person ran in a terminal | Not seen |
 | An option that sends the check elsewhere: `make -C ../other test` | Counted here |
 | `a && b` that fails | The checks of the chain are all "failed": nothing says which one it was |
-| A person or another agent edits at the same time | Their files count too, and the hook names them |
+| A person or another agent edits at the same time | Their files count too in the table, not at the end of a turn |
 | The layer turned off in the middle of a session where it spoke | Its silence is still read as a success |
 | Another way to make a test pass: a script of `package.json`, a setting of the test runner, a test inside a code file as in Rust | Not named by `--since` |
 | A single test that failed and never ran again | The answer stays "not proven" until it is older than `--days`, or than `--since` |

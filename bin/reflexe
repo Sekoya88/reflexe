@@ -85,6 +85,7 @@ Once it is loaded
   reflexe canary                   a check that always fails: ask your agent to run `reflexe canary | tail -1`
   reflexe report                   what the layer caught
   reflexe receipts [folder]        which checks still speak for the code as it is now
+  reflexe setup                    turn on what also helps a large model: the patches this machine needs, a check before Claude Code stops
   reflexe fix <trap>               turn on the patch of a trap that doctor found, or that the night wrote
 
 With your past sessions
@@ -154,6 +155,8 @@ doctor() {
   done
 
   if [ -e "$home/trial" ]; then echo "  trial on: about half of the sessions get no note. To stop it, remove $home/trial"; fi
+
+  if [ -e "$home/end-check" ]; then echo "  end check on, in Claude Code with the plugin. To stop it, remove $home/end-check"; fi
 
   echo 'traps'
   for patch in "$root"/traps/*.*; do
@@ -225,6 +228,24 @@ fix() {
   printf 'on for every command of your agents, proven in%s: %s\nto undo: remove %s\n' "$proven" "$(printf '%s\n' "$text" | header why)" "$home/active/$name"
 }
 
+setup() {
+  [ $# -eq 0 ] || die 'setup takes nothing: it turns on what this machine needs'
+  # As for `fix`: this runs in the commands of the agents, so a person turns it on.
+  [ -t 0 ] || die 'run this one yourself, in a terminal'
+  for patch in "$root"/traps/*.*; do
+    name=${patch##*/} command=$(header probe <"$patch")
+    [ ! -e "$home/active/$name" ] || continue
+    for shell in $(shells_of "$name"); do
+      command -v "$shell" >/dev/null || continue
+      probe "$shell" "$command" || { "$0" fix "${name%.*}"; break; }
+    done
+  done
+  python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null || die 'the check at the end of a turn needs Python 3.9 as python3'
+  mkdir -p "$home" && : >"$home/end-check" || die "cannot write $home/end-check"
+  echo 'on: before Claude Code ends a turn, it hears once that the code changed since the last test'
+  echo "to undo: remove $home/end-check"
+}
+
 report() {
   [ -s "$home/journal.tsv" ] || { echo 'nothing caught yet'; return 0; }
   awk -F"$tab" '{ kind[$3]++; day = substr($1, 1, 10); if (!first) first = day }
@@ -232,7 +253,7 @@ report() {
 }
 
 case ${1-} in
-  demo | run | doctor | fix | report) command=$1; shift; "$command" "$@" ;;
+  demo | run | doctor | fix | setup | report) command=$1; shift; "$command" "$@" ;;
   audit) shift; exec python3 "$root/past/audit.py" "$@" ;;
   relabel) shift; exec python3 "$root/past/relabel.py" "$@" ;;
   receipts) shift; exec python3 "$root/past/receipts.py" "$@" ;;

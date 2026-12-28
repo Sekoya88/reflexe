@@ -127,7 +127,8 @@ It also depends on what reads the result:
 
 - **A script, `&&`, a hook or a loop:** yes. They believe the exit code, and the pipe says 0.
 - **A small model:** yes, see above.
-- **A large model that you watch:** probably not. It often finds the failure alone.
+- **A large model that you watch:** not for the line, it often finds the failure alone. [Two other things](docs/guide.md#with-a-large-model)
+  can help it, and `reflexe setup` turns them on.
 
 Do not guess, count yours. In a clone of this repository:
 
