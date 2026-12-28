@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
 import without  # noqa: E402
 
-SECONDS_MAX = 60
+# The Macs of GitHub take seconds to start one Python.
+SECONDS_MAX, MINUTES = 300, "4"
 BEFORE = "def total(prices):\n    return sum(prices)\n"
 AFTER = '''import logging
 
@@ -59,9 +60,9 @@ class Shop:
     def state(self):
         return {path: (path.read_bytes(), path.stat().st_mtime) for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
 
-    def expect(self, code, *texts, words=(), tests=(sys.executable, "test_cart.py"), folder=None):
+    def expect(self, code, *texts, words=(), tests=(sys.executable, "-S", "test_cart.py"), folder=None):
         old = self.state()
-        done = subprocess.run([str(ROOT / "bin/reflexe"), "without", *words, "--", *tests], cwd=folder or self.root, env={**os.environ, "TMPDIR": str(self.tmp)},
+        done = subprocess.run([str(ROOT / "bin/reflexe"), "without", "--minutes", MINUTES, *words, "--", *tests], cwd=folder or self.root, env={**os.environ, "TMPDIR": str(self.tmp)},
                               capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=SECONDS_MAX)
         said = done.stdout + done.stderr
         assert done.returncode == code and all(text in said for text in texts), (code, texts, done.returncode, said)
@@ -168,8 +169,8 @@ def test_a_run_that_never_ends():
 @shop
 def test_cut_in_the_middle(shop):
     """The time is over during a run, or the agent stops the command."""
-    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK + "import time\nassert total([0.1, 0.2]) == 0.3 or time.sleep(30)\n")
-    shop.expect(1, "src/cart.py:10-11", "Not tried, for lack of time: ", words=("--minutes", "0.03"))
+    shop.write("src/cart.py", AFTER)
+    shop.expect(1, "src/cart.py:10-", "Not tried, for lack of time: ", words=("--minutes", "0.05"), tests=("sh", "-c", "grep -q coupon=None src/cart.py && { grep -q round src/cart.py || sleep 30; }"))
     pid = shop.root.parent / "pid"
     shop.write("test_cart.py", HEAD + f"import os, time\nopen({str(pid)!r}, 'w').write(str(os.getpid()))\ntime.sleep(30)\n")
     running = subprocess.Popen([sys.executable, str(ROOT / "past/without.py"), "--", sys.executable, "test_cart.py"], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
