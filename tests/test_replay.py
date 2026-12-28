@@ -246,6 +246,19 @@ def test_hostile(folder):
     short.cleanup()
 
 
+def test_crowd(folder):
+    """The person starts something big while a command is replayed: the limit counts it too, and the replay goes on."""
+    if MAC:
+        return
+    (folder / "crowd").mkdir()
+    threads = "import threading, time\nfor _ in range(300):\n    threading.Thread(target=time.sleep, args=(6,)).start()\n"
+    late = threading.Timer(0.5, lambda: subprocess.run([sys.executable, "-c", threads]))
+    late.start()
+    done = replay.run("sleep 2; ls >/dev/null; echo fine", folder / "crowd", base=folder)
+    late.join()
+    check("a crowded machine does not stop a replay", done == (0, "fine\n", {}), done)
+
+
 def test_root():
     """No limit on processes holds root: a fork bomb would go on."""
     real, os.getuid, refused = os.getuid, lambda: 0, ""
@@ -266,7 +279,7 @@ if __name__ == "__main__":
         sys.exit(f"replay: no sandbox here, {reason}")
     with tempfile.TemporaryDirectory(prefix="reflexe-replay-") as name:
         folder = Path(name).resolve()
-        for test in (test_past, test_writes, test_extra_tools, test_filter, test_hostile):
+        for test in (test_past, test_writes, test_extra_tools, test_filter, test_crowd, test_hostile):
             test(folder)
     print(f"replay: {sum(results)} of {len(results)} pass on {sys.platform}")
     sys.exit(not all(results))
