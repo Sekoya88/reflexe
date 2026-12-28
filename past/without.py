@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 from typing import NamedTuple
 
@@ -18,6 +19,7 @@ from receipts import TEST_FILE, git, shown, tree_of
 
 # Claude Code waits two minutes for a command.
 MINUTES, SHOWN_MAX, TEXT_MAX, LIKE_MIN, LAST_LINES = 1.5, 20, 70, 0.6, 10
+COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
 # No test speaks of these: a comment, a type, an import, a line for a log, the version. A part that starts with one is left in peace.
 QUIET = re.compile(r"""\s*(?:$|\#|//|/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
@@ -126,7 +128,8 @@ class Copy:
     """The checkout as it is now, with what Git ignores: the tests need the packages that are installed."""
 
     def __init__(self, root, command, folder, home):
-        self.root, self.home = root, Path(home)
+        self.root, self.home, self.running = root, Path(home), None
+        self.home.mkdir(exist_ok=True)
         self.tree, self.date = self.home / Path(root).name, 0
         clone = ["-Rpc"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
         said = subprocess.run(["cp", *clone, root, str(self.tree)], stderr=subprocess.PIPE, text=True, errors="replace").stderr.splitlines()
@@ -163,7 +166,7 @@ class Copy:
         """Does the command pass? None if it did not end in time."""
         with open(self.home / "output", "wb") as output:
             try:
-                running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
+                self.running = running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
             except OSError as error:
                 output.write(str(error).encode())
                 return False
@@ -172,9 +175,21 @@ class Copy:
             except subprocess.TimeoutExpired:
                 return None
             finally:
-                with contextlib.suppress(ProcessLookupError, PermissionError):
-                    os.killpg(running.pid, signal.SIGKILL)
+                self.stop()
                 running.wait()
+
+    def stop(self):
+        running, self.running = self.running, None
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            if running:
+                os.killpg(running.pid, signal.SIGKILL)
+
+    def green_without(self, part, lines, seconds):
+        self.write(part.name, taken(part, lines))
+        try:
+            return self.run(seconds)
+        finally:
+            self.write(part.name, lines)
 
 
 def lines_of(text):
@@ -238,29 +253,36 @@ def smaller(part, lines):
     return [one for one in found if not QUIET.match(lines[one.start]) and not alike(one.name, lines, taken(one, lines))]
 
 
-def search(copy, now, queue, ends, seconds, say):
+def search(pool, copies, now, queue, ends, seconds, say):
     """The parts that can go while the tests stay green, those that nobody had the time to try, and the number of runs."""
-    free, runs = [], 0
-    while queue and time.monotonic() < ends:
-        queue.sort(key=lambda part: part.start - part.end)
-        part = queue.pop(0)
-        lines = now[part.name]
-        say(f"{runs} runs, {len(queue) + 1} parts to try")
-        if alike(part.name, lines, taken(part, lines)) is not None:
-            copy.write(part.name, taken(part, lines))
-            green = copy.run(min(seconds, ends - time.monotonic()))
-            copy.write(part.name, lines)
-            runs += 1
-            if green is None and time.monotonic() >= ends:
-                return free, [part, *queue], runs
-            if green:
-                free.append(part)
+    free, late, runs, idle, busy = [], [], 0, list(copies), {}
+    while queue or busy:
+        while queue and idle and time.monotonic() < ends:
+            queue.sort(key=lambda part: part.start - part.end)
+            part = queue.pop(0)
+            lines = now[part.name]
+            if alike(part.name, lines, taken(part, lines)) is None:
+                queue += smaller(part, lines)
                 continue
-        queue += smaller(part, lines)
-    return free, queue, runs
+            copy = idle.pop()
+            busy[pool.submit(copy.green_without, part, lines, min(seconds, ends - time.monotonic()))] = copy, part
+        if not busy:
+            break
+        say(f"{runs} runs, {len(queue) + len(busy)} parts to try")
+        for done in wait(busy, return_when=FIRST_COMPLETED).done:
+            copy, part = busy.pop(done)
+            idle.append(copy)
+            green, runs = done.result(), runs + 1
+            if green is None and time.monotonic() >= ends:
+                late.append(part)
+            elif green:
+                free.append(part)
+            else:
+                queue += smaller(part, now[part.name])
+    return free, late + queue, runs
 
 
-def without(folder, command, asked, minutes):
+def without(folder, command, asked, minutes, most):
     root = tree_of(folder)
     base = base_of(root, asked) if root else None
     if not base:
@@ -273,17 +295,27 @@ def without(folder, command, asked, minutes):
         return 2
     typed = shown(" ".join(command))
     say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
-    home = tempfile.mkdtemp(prefix="reflexe-without-")
+    home, copies, pool = tempfile.mkdtemp(prefix="reflexe-without-"), [], ThreadPoolExecutor(most)
     try:
-        copy = Copy(root, command, folder, home)
+        copies.append(copy := Copy(root, command, folder, Path(home, "0")))
         start = time.monotonic()
         nothing, whole = None, copy.run(minutes * 60)
-        seconds, ends = 3 * (time.monotonic() - start) + 10, start + minutes * 60
+        slow, ends = time.monotonic() - start, start + minutes * 60
         if whole:
+            at = time.monotonic()
+            # A slow suite leaves no time to try the copies, and a large checkout takes long to copy.
+            while len(copies) < most and slow < minutes * 15 and time.monotonic() - at < minutes * 5:
+                copies.append(Copy(root, command, folder, Path(home, str(len(copies)))))
             for name, lines in before.items():
                 if lines is not None or now[name] is not None:
                     copy.write(name, lines)
-            nothing = copy.run(min(seconds, ends - time.monotonic()))
+            at = time.monotonic()
+            nothing, *others = pool.map(lambda one: one.run(min(3 * slow + 10 if one is copy else 2 * slow + 2, ends - time.monotonic())), copies)
+            if all(others):
+                slow = max(slow, time.monotonic() - at)
+            else:  # Side by side, the tests disturb each other: a port, a file, the processors. One copy tells the truth.
+                del copies[1:]
+                nothing = copy.run(min(3 * slow + 10, ends - time.monotonic()))
             for name, lines in now.items():
                 copy.write(name, lines)
         if not whole or nothing is None and time.monotonic() >= ends:
@@ -291,14 +323,17 @@ def without(folder, command, asked, minutes):
             why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes: --minutes"
             print("\n".join([f"reflexe without: `{typed}` {why}", *map(shown, said)]), file=sys.stderr)
             return 2
-        free, left, runs = ([], [], 0) if nothing else search(copy, now, parts, ends, seconds, say)
+        free, left, runs = ([], [], 0) if nothing else search(pool, copies, now, parts, ends, 3 * slow + 10, say)
     finally:
         say("")
+        for one in copies:
+            one.stop()
+        pool.shutdown()
         shutil.rmtree(home, ignore_errors=True)
         if os.path.exists(home):  # A folder that nobody may write in, as Go makes.
             subprocess.run(["chmod", "-R", "u+rwX", home], stderr=subprocess.DEVNULL)
             shutil.rmtree(home, ignore_errors=True)
-    spent = f"{runs + 2} runs, {time.monotonic() - start:.0f} s."
+    spent = f"{runs + 2} runs, {time.monotonic() - start:.0f} s."  # Those that only try a copy say nothing of the change.
     if nothing:
         print(f"`{typed}` passes without any of this change too. It proves nothing about it.\n{spent}")
         return 1
@@ -308,7 +343,7 @@ def without(folder, command, asked, minutes):
         for part in sorted(free):
             lines = now[part.name]
             if rows and rows[-1][0] == part.name and not any(line.strip() for line in lines[rows[-1][2]:part.start]):
-                rows[-1][2] = part.end
+                rows[-1][2] = max(rows[-1][2], part.end)
             else:
                 first = next((first for first, _ in statements(lines, part.start, part.end) if not QUIET.match(lines[first])), part.start)
                 rows.append([part.name, part.start, part.end, lines[first].strip()])
@@ -325,16 +360,17 @@ def without(folder, command, asked, minutes):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="reflexe without", description=__doc__, usage="%(prog)s [--base COMMIT] [--minutes N] -- <test command>")
+    parser = argparse.ArgumentParser(prog="reflexe without", description=__doc__, usage="%(prog)s [--base COMMIT] [--minutes N] [--copies N] -- <test command>")
     parser.add_argument("--base", metavar="COMMIT", help="what the change starts from (default: where this branch left the main one)")
     parser.add_argument("--minutes", type=float, default=MINUTES, help=f"when to stop (default {MINUTES})")
+    parser.add_argument("--copies", type=int, metavar="N", default=min(COPIES_MAX, max(1, (os.cpu_count() or 2) // 2)), help="how many parts to try at the same time (default here: %(default)s)")
     parser.add_argument("command", nargs=argparse.REMAINDER, help="the tests that speak of this change: the shorter they are, the more parts are tried")
     asked = parser.parse_args()
     command = asked.command[1:] if asked.command[:1] == ["--"] else asked.command
     if not command:
         parser.error("which tests? reflexe without -- npm test")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # The tests and the copy go away with it.
-    return without(os.path.realpath("."), command, asked.base, asked.minutes)
+    return without(os.path.realpath("."), command, asked.base, asked.minutes, max(1, asked.copies))
 
 
 if __name__ == "__main__":

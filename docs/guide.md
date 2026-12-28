@@ -179,6 +179,9 @@ nobody looked at its result.
 The change is the code that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after
 a minute and a half, because Claude Code waits two for a command, and says what it had no time to try: `--minutes 10` gives it
 more. It ends with 0 only when a test holds each part, so a loop can wait for it: `told=$(reflexe without -- pytest -q) && break`.
+It tries several parts at the same time, each in its own copy: one copy for two processors, four at most. It keeps to one if your tests take
+more than a quarter of the time, or if they refuse to run side by side. `--copies 1` asks for one from the start.
+
 It is not a score to bring to zero: a line for the eyes only, or that starts the program, often has no test, and that is fine.
 [What it cuts, and what it leaves alone](spec.md#14-without).
 

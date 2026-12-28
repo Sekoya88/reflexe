@@ -141,6 +141,14 @@ def test_what_changes_nothing(shop):
 
 
 @shop
+def test_a_block_and_a_line_inside(shop):
+    """Both can go: the longer one is named."""
+    shop.write("src/cart.py", BEFORE + "if prices:\n    start(1)\n"), shop.commit()
+    shop.write("src/cart.py", BEFORE + "def main():\n    start(2)\n    return 1\n")
+    shop.expect(1, "src/cart.py:3-5  def main():", words=("--base", "HEAD"))
+
+
+@shop
 def test_lines_that_only_go_away(shop):
     shop.write("src/cart.py", BEFORE.replace("    return", "    prices = prices[1:]\n    return")), shop.commit()
     shop.write("src/cart.py", BEFORE), shop.write("test_cart.py", HEAD + "assert total([1, 2]) == 3\n")
@@ -181,26 +189,52 @@ def test_a_run_that_never_ends():
         assert copy.run(0.5) is None and time.monotonic() - start < 10
         assert gone((copy.tree / "child").read_text().strip()), "its children go with it"
         part = without.Part("src/cart.py", 0, 2, ())
-        assert without.search(copy, {"src/cart.py": ["a\n", "b\n"]}, [part], 0, 1, print) == ([], [part], 0), "what was not tried is counted"
+        assert without.search(None, [copy], {"src/cart.py": ["a\n", "b\n"]}, [part], 0, 1, print) == ([], [part], 0), "what was not tried is counted"
+
+
+@shop
+def test_several_copies(shop):
+    """The same answer with one copy or four, and with tests that refuse to run side by side."""
+    shop.write("src/cart.py", AFTER)
+    places, lock = shop.root.parent / "places", shop.root.parent / "lock"
+    names = lambda text: [line for line in text.splitlines() if line.startswith("  ")]
+    for script, used in ((f"pwd >>'{places}'; exec '{sys.executable}' test_cart.py", 4),
+                         (f"mkdir '{lock}' || exit 1; pwd >>'{places}'; sleep 0.3; '{sys.executable}' test_cart.py; code=$?; rmdir '{lock}'; exit $code", 1)):
+        shop.write("test_cart.py", HEAD + WEAK)
+        one = names(shop.expect(1, "stays green without", words=("--minutes", MINUTES, "--copies", "1"), tests=("sh", "-c", script)))
+        assert len(set(places.read_text().split("\n"))) == 2, "one copy, and the end of the file"
+        places.unlink()
+        assert one and names(shop.expect(1, "stays green without", words=("--minutes", MINUTES, "--copies", "4"), tests=("sh", "-c", script))) == one
+        seen = places.read_text().splitlines()
+        assert len(set(seen)) == 4 if used == 4 else len(set(seen[-3:])) == 1, seen
+        places.unlink()
+    slow = f"pwd >>'{places}'; grep -q coupon=None src/cart.py || exit 1; sleep 4"
+    shop.expect(1, "Not tried, for lack of time: ", words=("--minutes", "0.2", "--copies", "4"), tests=("sh", "-c", slow))
+    assert len(set(places.read_text().splitlines())) == 1, "a slow suite has no time to lose"
 
 
 @shop
 def test_cut_in_the_middle(shop):
     """The time is over during a run, or the agent stops the command."""
     shop.write("src/cart.py", AFTER)
-    slow = "grep -q coupon=None src/cart.py && { grep -q round src/cart.py || sleep 30; }"
-    shop.expect(1, "src/cart.py:10-", "Not tried, for lack of time: ", words=("--minutes", "0.05"), tests=("sh", "-c", slow))
-    shop.expect(2, "that was tried", "Not tried, for lack of time: ", words=("--minutes", "0.05"), tests=("sh", "-c", slow.replace("grep -q round src/cart.py", f"test $(wc -l <src/cart.py) -eq {AFTER.count(chr(10))}")))
-    pid = shop.root.parent / "pid"
-    shop.write("test_cart.py", HEAD + f"import os, time\nopen({str(pid)!r}, 'w').write(str(os.getpid()))\ntime.sleep(30)\n")
-    running = subprocess.Popen([sys.executable, str(ROOT / "past/without.py"), "--", sys.executable, "test_cart.py"], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
-    for _ in range(100):
-        if pid.exists() and pid.read_text():
-            break
-        time.sleep(0.1)
-    running.terminate()
-    assert running.wait(10) == 143 and not list(shop.tmp.iterdir()), "nothing stays behind"
-    assert gone(pid.read_text())
+    slow = "grep -q coupon=None src/cart.py && { grep -q round src/cart.py || %s; }"
+    cuts = slow.replace("grep -q round src/cart.py", f"test $(wc -l <src/cart.py) -eq {AFTER.count(chr(10))}")
+    late = "Not tried, for lack of time: "
+    shop.expect(1, "src/cart.py:10-", late, words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", slow % "sleep 30"))
+    shop.expect(2, "that was tried", late, words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", cuts % "sleep 30"))
+    pids = shop.root.parent / "pids"
+    wait = f"{{ echo $$ >>'{pids}'; exec sleep 30; }}"
+    for script, count in ((wait, 1), (cuts % wait, 2)):  # During the first run, then with several copies at work.
+        pids.write_text("")
+        running = subprocess.Popen([sys.executable, str(ROOT / "past/without.py"), "--copies", "4", "--", "sh", "-c", script], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
+        for _ in range(100):
+            if len(pids.read_text().splitlines()) >= count:
+                break
+            time.sleep(0.1)
+        running.terminate()
+        assert running.wait(10) == 143 and not list(shop.tmp.iterdir()), "nothing stays behind"
+        found = pids.read_text().splitlines()
+        assert len(found) >= count and all(map(gone, found)), found
 
 
 def test_statements():
