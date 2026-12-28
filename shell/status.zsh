@@ -1,4 +1,6 @@
 # Tells the agent when a pipe hid the failure of a check. Without ~/.reflexe/gate it changes nothing else.
+# Two doors can lead here, or two versions. A second layer would wrap the first one, whose functions have the same names.
+(( ! ${+functions[__reflexe_look]} )) || return 0
 typeset -g __reflexe_home=${REFLEXE_HOME:-$HOME/.reflexe} __reflexe_dir=${${(%):-%x}:A:h} __reflexe_gate= __reflexe_seen= __reflexe_told= __reflexe_kept= __reflexe_found=
 typeset -g __reflexe_text="${ZSH_EXECUTION_STRING-}"$'\n'"$*"
 

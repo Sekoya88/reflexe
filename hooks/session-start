@@ -1,6 +1,14 @@
 #!/bin/sh
-# Claude Code runs what is in this file before each command. A resumed session keeps it: write the line once.
-load=${CLAUDE_PLUGIN_ROOT:?}/shell/load
+# Claude Code runs what is in this file before each command. A resumed session keeps it, with the lines of the versions it lived through.
+load=${CLAUDE_PLUGIN_ROOT:?}/shell/load file=${CLAUDE_ENV_FILE-}
 line="if [ -r '$load' ]; then . '$load'; fi"
-[ -n "${CLAUDE_ENV_FILE-}" ] || exit 0
-grep -qxF "$line" "$CLAUDE_ENV_FILE" 2>/dev/null || printf '%s\n' "$line" >>"$CLAUDE_ENV_FILE"
+ours="^if \[ -r '.*/shell/load' \]; then \. '.*/shell/load'; fi\$"
+[ -n "$file" ] || exit 0
+count=$(LC_ALL=C grep -c "$ours" "$file" 2>/dev/null)
+if [ "$count" = 1 ] && grep -qxF "$line" "$file"; then exit 0; fi
+# Written again only when a line of ours has to leave: the others may belong to somebody.
+if [ "${count:-0}" != 0 ]; then
+  others=$(LC_ALL=C sed "\|$ours|d" "$file" && echo .) || exit 0
+  printf '%s' "${others%.}" >"$file"
+fi
+printf '%s\n' "$line" >>"$file"
