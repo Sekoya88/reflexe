@@ -198,8 +198,9 @@ to run as root. `night` needs `claude`.
 ## 8. Proof by replay
 
 `reflexe prove` answers one question: does this fix repair that old failure, on this machine? It never runs anything
-outside a sandbox: no network, no file outside the copy, 30 seconds, 100 processes, 1 GB per file. If the sandbox does
-not pass its own test, it refuses. It refuses root too: nothing would limit its processes.
+outside a sandbox: no network, no file outside the copy, 30 seconds, 1 GB per file. You can have 100 processes more than when it
+starts on macOS, and 1,000 threads more on Linux: the system counts per user. If the sandbox does not pass its own test, it refuses. It
+refuses root too: nothing would limit its processes.
 
 1. Copy the repository, at the commit of then when it is given.
 2. Run four times, each in a new copy: before, after, after, before. The automatic maintenance of git is off: what it

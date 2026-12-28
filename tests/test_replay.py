@@ -223,7 +223,7 @@ def test_hostile(folder):
     if MAC:
         subprocess.run(["launchctl", "remove", "reflexe.test.decoy"], capture_output=True)
 
-    bomb = "import os,time\nn=0\nfor i in range(600):\n try:\n  if os.fork()==0: os.setsid(); time.sleep(60); os._exit(0)\n  n+=1\n except OSError as e: print('stopped at', n, e.errno); break\nelse: print('NOT stopped')\n"
+    bomb = "import os,time\nn=0\nfor i in range(1500):\n try:\n  if os.fork()==0: os.setsid(); time.sleep(60); os._exit(0)\n  n+=1\n except OSError as e: print('stopped at', n, e.errno); break\nelse: print('NOT stopped')\n"
     (repo / "bomb.py").write_text(bomb)
     tag = f"bomb-{os.getpid()}"
     started = time.time()
@@ -246,6 +246,20 @@ def test_hostile(folder):
     short.cleanup()
 
 
+def test_crowd(folder):
+    """The person starts something big while a command is replayed: the limit counts it too, and the replay goes on."""
+    if MAC:
+        return
+    (folder / "crowd").mkdir()
+    threads = "import threading, time\nfor _ in range(300):\n    threading.Thread(target=time.sleep, args=(6,)).start()\n"
+    crowd = []
+    late = threading.Timer(0.5, lambda: crowd.append(subprocess.run([sys.executable, "-c", threads]).returncode))
+    late.start()
+    done = replay.run("sleep 2; ls >/dev/null; echo fine", folder / "crowd", base=folder)
+    late.join()
+    check("a crowded machine does not stop a replay", (done, crowd) == ((0, "fine\n", {}), [0]), (done, crowd))
+
+
 def test_root():
     """No limit on processes holds root: a fork bomb would go on."""
     real, os.getuid, refused = os.getuid, lambda: 0, ""
@@ -266,7 +280,7 @@ if __name__ == "__main__":
         sys.exit(f"replay: no sandbox here, {reason}")
     with tempfile.TemporaryDirectory(prefix="reflexe-replay-") as name:
         folder = Path(name).resolve()
-        for test in (test_past, test_writes, test_extra_tools, test_filter, test_hostile):
+        for test in (test_past, test_writes, test_extra_tools, test_filter, test_crowd, test_hostile):
             test(folder)
     print(f"replay: {sum(results)} of {len(results)} pass on {sys.platform}")
     sys.exit(not all(results))
