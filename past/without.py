@@ -305,7 +305,9 @@ def without(folder, command, asked, minutes, most):
             at = time.monotonic()
             # A slow suite leaves no time to try the copies, and a large checkout takes long to copy.
             while len(copies) < most and slow < minutes * 15 and time.monotonic() - at < minutes * 5:
-                copies.append(Copy(root, command, folder, Path(home, str(len(copies)))))
+                copies.append(one := Copy(root, command, folder, Path(home, str(len(copies)))))
+                (one.home / "t").mkdir()  # Pytest deletes old folders there, now and then one that another run just made. Short: a socket has 104 bytes for its path.
+                one.env["TMPDIR"] = str(one.home / "t")
             for name, lines in before.items():
                 if lines is not None or now[name] is not None:
                     copy.write(name, lines)

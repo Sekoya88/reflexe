@@ -198,7 +198,7 @@ def test_several_copies(shop):
     shop.write("src/cart.py", AFTER)
     places, lock = shop.root.parent / "places", shop.root.parent / "lock"
     names = lambda text: [line for line in text.splitlines() if line.startswith("  ")]
-    for script, used in ((f"pwd >>'{places}'; exec '{sys.executable}' test_cart.py", 4),
+    for script, used in ((f"echo \"$PWD|$TMPDIR\" >>'{places}'; exec '{sys.executable}' test_cart.py", 4),
                          (f"mkdir '{lock}' || exit 1; pwd >>'{places}'; sleep 0.3; '{sys.executable}' test_cart.py; code=$?; rmdir '{lock}'; exit $code", 1)):
         shop.write("test_cart.py", HEAD + WEAK)
         one = names(shop.expect(1, "stays green without", words=("--minutes", MINUTES, "--copies", "1"), tests=("sh", "-c", script)))
@@ -206,7 +206,7 @@ def test_several_copies(shop):
         places.unlink()
         assert one and names(shop.expect(1, "stays green without", words=("--minutes", MINUTES, "--copies", "4"), tests=("sh", "-c", script))) == one
         seen = places.read_text().splitlines()
-        assert len(set(seen)) == 4 if used == 4 else len(set(seen[-3:])) == 1, seen
+        assert [len(set(column)) for column in zip(*(line.split("|") for line in seen))] == [4, 4] if used == 4 else len(set(seen[-3:])) == 1, seen
         places.unlink()
     slow = f"pwd >>'{places}'; grep -q coupon=None src/cart.py || exit 1; sleep 4"
     shop.expect(1, "Not tried, for lack of time: ", words=("--minutes", "0.2", "--copies", "4"), tests=("sh", "-c", slow))
