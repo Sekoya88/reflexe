@@ -1,5 +1,5 @@
 name: without
-# It informs, and is never a required check: some parts of a change need no test. The guide gives the same lines.
+# It informs, and is never a required check: some parts of a change need no test. The guide shows how to do the same.
 on: pull_request
 permissions:
   contents: read
@@ -23,6 +23,7 @@ jobs:
       - name: What no test would miss
         run: |
           # The test files of this change only: the whole gate is too long to run it again for each part.
-          tests=$(git diff --name-only --diff-filter=d "origin/$GITHUB_BASE_REF...HEAD" -- 'tests/test_*.py' | sed 's/^/python3 /')
-          npx --yes github:Sekoya88/reflexe without --base "origin/$GITHUB_BASE_REF" --minutes 10 -- sh -ec "${tests:-echo no test changed}" >"$RUNNER_TEMP/said" 2>&1 || true
-          { echo '```'; cat "$RUNNER_TEMP/said"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          tests=$(git diff --name-only --diff-filter=d "origin/$GITHUB_BASE_REF...HEAD" -- '*/test_*.py' | sed 's/^/python3 /')
+          # The version of main, as `rules` does: a pull request that breaks the tool must not be judged by it.
+          npx --yes github:Sekoya88/reflexe without --base "origin/$GITHUB_BASE_REF" --minutes 10 -- sh -ec "${tests:-echo no test changed}" 2>&1 |
+            sed 's/^/    /' | tee -a "$GITHUB_STEP_SUMMARY" || true
