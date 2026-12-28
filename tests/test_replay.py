@@ -223,7 +223,7 @@ def test_hostile(folder):
     if MAC:
         subprocess.run(["launchctl", "remove", "reflexe.test.decoy"], capture_output=True)
 
-    bomb = "import os,time\nn=0\nfor i in range(600):\n try:\n  if os.fork()==0: os.setsid(); time.sleep(60); os._exit(0)\n  n+=1\n except OSError as e: print('stopped at', n, e.errno); break\nelse: print('NOT stopped')\n"
+    bomb = "import os,time\nn=0\nfor i in range(1500):\n try:\n  if os.fork()==0: os.setsid(); time.sleep(60); os._exit(0)\n  n+=1\n except OSError as e: print('stopped at', n, e.errno); break\nelse: print('NOT stopped')\n"
     (repo / "bomb.py").write_text(bomb)
     tag = f"bomb-{os.getpid()}"
     started = time.time()

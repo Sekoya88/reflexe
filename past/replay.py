@@ -25,7 +25,8 @@ from pathlib import Path
 import oracle
 
 MAC = sys.platform == "darwin"
-SECONDS_MAX, PROCESSES_MAX, FILE_BYTES_MAX, OUTPUT_BYTES_MAX = 30, 100, 1 << 30, 1 << 20
+# The limit on processes is per user: what the person starts meanwhile counts too, and Linux counts each thread.
+SECONDS_MAX, PROCESSES_MAX, FILE_BYTES_MAX, OUTPUT_BYTES_MAX = 30, 100 if MAC else 1000, 1 << 30, 1 << 20
 MAC_READABLE = ["/usr", "/bin", "/sbin", "/System", "/Library", "/Applications", "/opt", "/dev", "/private/etc",
                 "/private/var/db", "/private/var/select"]
 EXTRA_READABLE = [path for path in os.environ.get("REPLAY_READ", "").split(":") if path]  # Tools installed under the home folder.
@@ -234,7 +235,7 @@ def prove(repo, before, after, recorded_exit, recorded_output, commit=None, symp
     failing = oracle.failed((recorded_exit, recorded_output), symptom)
     proof = verdict == "repaired" and level is not None if failing else verdict == "same" and level == "exact"
     return {"proof": proof, "verdict": verdict, "reason": reason, "reproduced": level,
-            "before": before1, "after": after1}
+            "before": before1, "after": after1, "again": {"before": before2, "after": after2}}
 
 
 def main():
