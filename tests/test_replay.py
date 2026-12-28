@@ -252,11 +252,12 @@ def test_crowd(folder):
         return
     (folder / "crowd").mkdir()
     threads = "import threading, time\nfor _ in range(300):\n    threading.Thread(target=time.sleep, args=(6,)).start()\n"
-    late = threading.Timer(0.5, lambda: subprocess.run([sys.executable, "-c", threads]))
+    crowd = []
+    late = threading.Timer(0.5, lambda: crowd.append(subprocess.run([sys.executable, "-c", threads]).returncode))
     late.start()
     done = replay.run("sleep 2; ls >/dev/null; echo fine", folder / "crowd", base=folder)
     late.join()
-    check("a crowded machine does not stop a replay", done == (0, "fine\n", {}), done)
+    check("a crowded machine does not stop a replay", (done, crowd) == ((0, "fine\n", {}), [0]), (done, crowd))
 
 
 def test_root():

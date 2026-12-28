@@ -105,10 +105,12 @@ def count_processes():
 
 
 def limits():
-    count = count_processes()
+    count, hard = count_processes() + PROCESSES_MAX, resource.getrlimit(resource.RLIMIT_NPROC)[1]
+    if hard != resource.RLIM_INFINITY:
+        count = min(count, hard)
 
     def apply():
-        resource.setrlimit(resource.RLIMIT_NPROC, (count + PROCESSES_MAX,) * 2)
+        resource.setrlimit(resource.RLIMIT_NPROC, (count, count))
         resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_BYTES_MAX,) * 2)
         resource.setrlimit(resource.RLIMIT_CPU, (SECONDS_MAX,) * 2)
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
