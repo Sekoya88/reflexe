@@ -168,7 +168,7 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe run -- <agent>` | Starts the agent with the layer | that of the agent |
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Those of the sessions without a single note are counted apart: the layer may not have been loaded there. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
-| `reflexe receipts [folder] [--days N] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |
+| `reflexe receipts [folder] [--days N] [--since SECONDS] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen. Its canaries do not enter the journal | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
@@ -373,6 +373,8 @@ failure if one of them failed.
    later date, and the followed ones that are gone.
    A commit moves `HEAD` and changes no file: it is shown, and the check still counts.
 
+`--since SECONDS` forgets what ran before this date, and the commands without a date: [the end of a loop](guide.md#end-a-loop).
+
 `--markdown` prints a table to paste in a pull request. It hides keys, long quoted texts and your private words, as the night does. Read it before you paste it.
 
 **The door for loops**, `reflexe receipts --stop`, is off by default, and the plugin does not turn it on:
@@ -396,4 +398,4 @@ the person and which does not hold the agent.
 | `a && b` that fails | The checks of the chain are all "failed": nothing says which one it was |
 | A person or another agent edits at the same time | Their files count too, and the hook names them |
 | The layer turned off in the middle of a session where it spoke | Its silence is still read as a success |
-| A single test that failed and never ran again | The answer stays "not proven" until it is older than `--days` |
+| A single test that failed and never ran again | The answer stays "not proven" until it is older than `--days`, or than `--since` |

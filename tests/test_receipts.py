@@ -136,6 +136,27 @@ def test_the_code_of_another_command(shop):
 
 
 @shop
+def test_since_the_start_of_a_loop(shop):
+    """What ran before the loop neither holds it nor ends it."""
+    start = "--since", str(int(NOW) - 1800)
+    shop.ran("npx tsc --noEmit", 1, "error TS2304", ago=HOUR)
+    shop.ran("npm test", ago=HOUR)
+    shop.expect(1, "Not proven: 1 failed.")
+    shop.expect(2, "ran a command in this repository", words=start)
+    shop.ran("npm run lint", ago=900)
+    shop.expect(1, "Not proven: no test ran.", words=start)
+    shop.ran("npm test", 1, "1 failing", ago=600)
+    shop.expect(1, "Not proven: 1 failed.", words=start)
+    shop.ran("npm test", ago=300)
+    text = shop.expect(0, "Every check seen here passed", words=start)
+    assert "tsc" not in text, text
+    # A row without a date may come from before.
+    path = Path(shop.env["HOME"], f".claude/projects/p/s{shop.count}.jsonl")
+    path.write_text("\n".join(json.dumps({key: value for key, value in json.loads(row).items() if key != "timestamp"}) for row in path.read_text().splitlines()))
+    shop.expect(1, "Not proven: 1 failed.", words=start)
+
+
+@shop
 def test_no_test_and_no_session(shop):
     shop.expect(2, "no session")
     assert reflexe(shop.env, "receipts", shop.env["HOME"])[0] == 2, "not a repository"

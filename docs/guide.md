@@ -139,6 +139,29 @@ it reads one sentence, once, then runs the tests again or says that it did not:
 ] }] } }
 ```
 
+## End a loop
+
+A loop that starts your agent again and again needs somebody to say "done". The agent is a bad judge of that. If you know the command that
+proves the work, run it yourself: nothing beats `npm test && break`, without a pipe.
+
+If you do not, or if the checks are too long to run twice, let the loop end on what the agent already ran. Put your agent in place of
+`claude -p`, with the permissions it needs: Claude Code, Codex, OpenCode, Pi or Gemini CLI, the ones whose sessions Reflexe can read.
+
+```sh
+start=$(date +%s) told=
+for turn in 1 2 3 4 5 6 7 8; do
+  claude -p "Finish the task of TASK.md, and check your work. $told"
+  told=$(~/reflexe/bin/reflexe receipts --since "$start") && break
+done
+echo "$told"
+```
+
+`--since` counts only what ran after the start of the loop. It ends with 0 when a test ran, each check passed and no file changed since. If
+not, `$told` names the check that failed or that the agent forgot, and the next turn reads it. The 8 is yours to choose, but keep a
+maximum: a task that cannot be done would never end. When the loop stops at the last turn, the last line says what is not proven.
+
+It believes the checks that ran, whatever they test: an agent that empties a test gets its 0. Read the changes before you merge.
+
 ## Make the pipe fail
 
 By default, Reflexe tells and does not decide: after `npm test | tail -20 && git commit`, the commit is there. To stop it:
