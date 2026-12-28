@@ -173,6 +173,7 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Those of the sessions without a single note are counted apart: the layer may not have been loaded there. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then how many commands zsh threw away for a glob without a match, and how many since the patch of this trap is on. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
 | `reflexe receipts [folder] [--days N] [--since SECONDS] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |
+| `reflexe without [--base COMMIT] [--minutes N] -- <tests>` | Takes each part of the change away, in a copy, and names those without which the tests stay green (section 14) | 0 if a test holds each part that was tried, 1 if not, 2 if it cannot tell |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen. Its canaries do not enter the journal | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
@@ -192,7 +193,7 @@ to end or to print 4096 bytes, the rest is not read, and its process group is ki
 answer, the version is `unknown`, and `doctor` goes on. Whether an agent reaches the network to answer is not checked.
 
 Needs: `sh`, `awk`, and zsh or bash. The full output and the versions need `perl`, which macOS, Debian and Ubuntu have. `audit`,
-`relabel`, `receipts`, `prove` and `night` need Python 3.9 and nothing else. `prove` and `night` also need `sandbox-exec` (macOS) or `bubblewrap` (Linux), and refuse
+`relabel`, `receipts`, `without`, `prove` and `night` need Python 3.9 and nothing else. `prove` and `night` also need `sandbox-exec` (macOS) or `bubblewrap` (Linux), and refuse
 to run as root. `night` needs `claude`.
 
 ## 8. Proof by replay
@@ -426,3 +427,34 @@ What `receipts` does not see:
 | The layer turned off in the middle of a session where it spoke | Its silence is still read as a success |
 | Another way to make a test pass: a script of `package.json`, a setting of the test runner, a test inside a code file as in Rust | Not named by `--since` |
 | A single test that failed and never ran again | The answer stays "not proven" until it is older than `--days`, or than `--since` |
+
+## 14. Without
+
+`reflexe without -- <tests>` asks one question of each part of a change: does a test fail when it is gone?
+
+1. **The copy.** The whole checkout, with what Git ignores, in a temporary folder that goes away at the end. Where the disk can, the copy
+   shares its blocks. The path of the checkout is replaced in the command, in the environment, and in the virtual environments that Python
+   put inside. Nothing is written in the checkout. The tests are yours, and run with your rights, as when you type them.
+2. **The change.** From the commit where the branch left `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`, the first that
+   exists, or from `--base`, to the files on disk. Tests, by [their path](#13-receipts), and files that are not code are left as they are.
+3. **Two runs first.** With the whole change, the tests must pass: if not, nothing can be told, and the answer is 2. Without any of it, they
+   must fail: if not, they prove nothing about the change, and the answer is 1.
+4. **The parts.** Each block of lines that Git shows goes back to what it was. If the tests stay green, it is named, and nothing inside it is
+   tried. If they fail, it is cut: each changed line goes back to the old line it looks like, then each statement goes away with the deeper
+   lines that follow it, then the statements inside. The largest first, until the time is over.
+
+It accuses only on a run that ended with 0. A failure, a run three times longer than the first one, or a version that is not code any more
+all count as "a test holds it". Nothing is run for a comment, a type, an import, a line for a log, a version, words in a string of several
+lines, or a new layout: a test has nothing to say about them.
+
+What it does not see:
+
+| Limit | What happens |
+| --- | --- |
+| Lines that the change only took away | They count in the first two runs, and are not tried one by one |
+| A language that refuses a name nobody uses, as Go | The build fails instead of a test: the part counts as held |
+| Tests that answer at random | A green run by luck names a part that is held. The other way round, a part is missed |
+| Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout |
+| Two parts that do the same work | Each one can go alone, so both are named |
+| A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing" |
+| Tests that take a minute | Three parts in five minutes, and the rest is counted as not tried. Name the tests that speak of the change |

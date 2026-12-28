@@ -154,6 +154,30 @@ turn, and it changed code without running any check after, it reads one sentence
 It says nothing if the last message already admits it, if a task still runs, or if only a document changed.
 [The rules](spec.md#the-end-of-a-turn).
 
+## Would a test see it?
+
+Green tests prove little if they would be green without your change. `reflexe without` takes each part of the change away, one at a time, in
+a copy of your checkout, and runs the tests again. Give it the test command that speaks of the change, the shorter the better:
+
+```
+$ reflexe without -- pytest -q
+`pytest -q` stays green without:
+  src/cart.py:3-4  if coupon and coupon["expired"]:
+  src/cart.py:7  return round(sum(prices), 2)
+No test would miss these lines: write one that fails without them, or delete them.
+10 runs, 4 s.
+```
+
+Here the agent wrote that an expired coupon is refused, and no test tries one. A report of coverage can call line 7 covered: it ran, and
+nobody looked at its result.
+
+The change is all that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after 5
+minutes, or `--minutes`, and says how many parts it had no time to try. It ends with 0 when a test holds each part, so a loop can wait for
+it: `told=$(reflexe without -- pytest -q) && break`.
+
+It is not a score to bring to zero: a line for the eyes only, or that starts the program, often has no test, and that is fine.
+[What it cuts, and what it leaves alone](spec.md#14-without).
+
 ## End a loop
 
 A loop that starts your agent again and again needs somebody to say "done". The agent is a bad judge of that. If you know the command that
