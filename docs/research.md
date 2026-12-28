@@ -741,5 +741,18 @@ Two more questions, on the same projects and faults, each with its rule written 
 In these sessions the agent could ask for a command, and nobody said yes: it did not run its tests. The twelfth project is missing from two lines,
 because its new tests need a program or a folder that the sandbox of the count does not give.
 
+### Is the list worth a loop?
+
+A loop could ask for tests, then hand over what `without` still names, until nothing is left. We looked at the tests that the request alone gave
+on the 12 projects, without a new session. They miss 30 of the 215 faults. The rule, written before the count: if 10 of these 30 are on a line that `without`
+prints, a second turn is played. If not, there is no loop.
+
+- **3 of 30.** So no loop was played, and the guide does not suggest one any more.
+- `without` still prints 42 places, in 11 projects of 12, 13 at most in one. A loop would work on these, and they do not point at 27 faults of the 30.
+- **26 of the 30 are a wrong value**: 15 booleans and 11 numbers. `without` takes a line away or puts the old one back. It never tries another value,
+  and a test that fails when the line is gone can still miss a wrong number in it.
+- One project had 183 parts left after its three minutes, and 7 of the 30 faults. Played again for 14 minutes, outside the rule, `without` names
+  41 places there and prints 20: none of the 7 is on a line that it prints.
+
 Not known: another model, another language, an agent that can run its tests, a second session of the same project. The faults are made by
 a program, and were kept because the first tests miss them: a real bug is not drawn this way.
