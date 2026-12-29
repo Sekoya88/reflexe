@@ -866,6 +866,10 @@ prints, a second turn is played. If not, there is no loop.
 Not known: another model, another language, an agent that can run its tests, a second session of the same project. The faults are made by
 a program, and were kept because the first tests miss them: a real bug is not drawn this way.
 
+**So we made it try wrong values, and dropped it.** One more, the other boolean, `>=` for `>`, `or` for `and`, in the changed lines that a test holds.
+[The rule, written before](https://github.com/Sekoya88/reflexe/issues/172): 30 % of the commits where `without` finds nothing today have such a value that stays green.
+It is 5 of 26, or 19 %: 1 of 16 in Python, 4 of 10 in TypeScript or JavaScript. Changes that small rarely hold a number or a comparison.
+
 ### Could it run by itself, when a turn ends?
 
 **It could, and it does not leave the branch.** [Both rules were written first](https://github.com/Sekoya88/reflexe/issues/164): one for the count,
