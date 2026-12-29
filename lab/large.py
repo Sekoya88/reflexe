@@ -90,7 +90,7 @@ def play(name, side, session, texts):
             late.cancel()
             try:
                 os.killpg(agent.pid, signal.SIGKILL)
-            except ProcessLookupError:
+            except (ProcessLookupError, PermissionError):  # The second one is a Mac, when all of the group is dead.
                 pass
             agent.wait()
         if not version:
