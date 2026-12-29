@@ -90,6 +90,10 @@ for more than half of the parts, a report of coverage shows nothing missing: the
 at what it did.
 [How it was counted, and what it does not show](research.md#10-green-with-the-change-green-without-it).
 
+In TypeScript, on 53 other commits: in 36 a part can go, in 5 the whole change can go. There too, 13 of the 20 parts that we read should have
+a test. Our first filter also named types and comments, which no test can hold: only 8 of 20 were worth it. We repaired it and counted
+again. [That count](research.md#and-in-typescript).
+
 **Then, how to get the missing tests?** Ask for them. On 12 of these commits, 215 faults put by a program pass the tests. Claude Opus 5.6
 wrote tests that catch 185 of them, in a new session, with the diff of the commit and this request:
 

@@ -691,11 +691,55 @@ at least.
 
 **Two pairs of commits hold the same code**, seen after the count. Without the second of each pair, something can go in 52 of 68.
 
-Not known: another language, a commit that no agent signed, a suite that needs a network. Whether these parts hide bugs is
+Not known: a commit that no agent signed, a suite that needs a network. Whether these parts hide bugs is
 [another count](#do-real-bugs-come-from-these-lines). Most of these repositories have no star, and a person who signs commits with Claude is not everyone. The first 32 answers showed a crash and useless
 alarms, on types and versions: the filter changed, and everything was counted again. Of the 49 commits that nobody had looked at before,
 39 have something that can go. One model wrote the tool and read the parts. The list of the commits is not in this repository, because it
 names other people.
+
+### And in TypeScript?
+
+[The rule was written before the draw](https://github.com/Sekoya88/reflexe/issues/156): the same 30 % and 10 %, on 25 commits at least. Then 20
+parts are read, and if fewer than 10 are code that a test should hold, the filter is repaired and everything is played again.
+
+**The draw.** 101 public projects that we knew from other counts, where TypeScript or JavaScript comes first. One commit for each, of November
+or December 2026, signed by Claude, with 1 to 8 files of code, 5 to 300 lines added there, and tests in the same commit: 82. The packages come
+from the lock file, without their scripts, then a sandbox without network. The command is the runner of the project (Vitest 37 times,
+`node --test` 9, Jest 7) on the test files of the commit. `reflexe without` had two minutes.
+
+| | Commits |
+| --- | --- |
+| Drawn | 82 |
+| Their tests do not pass here, or the packages do not install | 29 |
+| Counted | 53 |
+| **A part can go, and the tests stay green** | **36** |
+| The tests pass without any of the change | 5 |
+| A test holds each part that was tried | 12 |
+
+That is 41 of 53: the rule says yes. It is the same share as in Python, and this compares nothing: the projects are of other kinds.
+
+**The first filter was not good enough.** The table is the second count. In the first one, 8 of the 20 parts were code that a test should hold.
+Most of the others were types, comments, classes of style, words. The compiler of TypeScript judged all the named parts, and the filter was
+[repaired](https://github.com/Sekoya88/reflexe/issues/160):
+
+| | First filter | Repaired |
+| --- | --- | --- |
+| Named parts | 388, in 38 commits | 363, in 36 commits |
+| No code at all, for the compiler: a type or a comment | 38 | 6 |
+| 20 parts drawn: a test should hold them | 8 | 13 |
+
+- The 20 parts of the second reading come from the 22 commits that the first one had not touched. Before it, we had seen the parts of these
+  commits that the compiler calls no code, looks or words.
+- A review then changed six details of the filter, and everything was played once more. No commit changed sides. One of the 20 parts was
+  not named again: the time was over before its turn.
+- The 13: who may use a login, a division by zero, the condition of a query, a secret that cannot be read, a list with entries that are too
+  old... Three can be argued. The 7 others: two lists of names, a type, a case that cannot happen, a `null` in place of nothing, the legend
+  of a table, a script of the build.
+- In the commits that add 20 lines or fewer, 1 of 9 has such a part. In the larger ones, 35 of 44. The middle commit of the 36 has 7 or 8.
+- The middle answer took 45 seconds. In 12 commits, parts were left when the time was over.
+- The Python commits were not played again. Of the 235 lines that the first filter named there, the new one leaves 2 alone, both words.
+
+The five commits whose tests pass without the change were not read one by one. One model wrote the tool, repaired it and read the parts.
 
 ### Does the list help an agent?
 
