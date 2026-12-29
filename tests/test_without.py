@@ -358,6 +358,7 @@ async function pay(options: {
     label: "paid",
     hint: "Paid: " + total,
     help: 'It is "paid" now',<
+    caption: "Don't pay twice",<
     price: 1, when: () => { go(); } };
   switch (plan.price) {
     default: return ask(cart,
