@@ -149,17 +149,18 @@ def statements(lines, start, end):
 
 
 def hunks(root, base, name):
-    """What changed in one file. A part that only takes lines away has nothing left to take away."""
+    """What changed in one file."""
     text = subprocess.run(["git", "-C", root, "diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", base, "--", name], stdout=subprocess.PIPE, check=True).stdout
     found, old = [], []
     for line in text.decode(errors="surrogateescape").split("\n"):
         head = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
         if head:
-            old, start, count = [], int(head[1]) - 1, int(head[2] or 1)
+            old, count = [], int(head[2] or 1)
+            start = int(head[1]) - (count > 0)  # Lines that only went away have the number of the one above.
             found.append((start, start + count, old))
         elif line.startswith("-") and found:
             old.append(line[1:] + "\n")
-    return [Part(name, start, end, tuple(old)) for start, end, old in found if end > start]
+    return [Part(name, start, end, tuple(old)) for start, end, old in found]
 
 
 def copied(source, target, depth=3):
@@ -333,6 +334,7 @@ def changed(root, base):
 
 
 def parts_of(root, base, now, before):
+    """A part that only takes lines away has nothing left to take away: no statement is in it."""
     found = []
     for name, lines in now.items():
         if lines is None:
@@ -404,11 +406,12 @@ def search(pool, copies, now, queue, ends, seconds, say):
     return [part for part in free if part.name not in unread], sorted(unread), late + queue, runs, len(unbuilt)
 
 
-def note(name, first, last, text):
-    """What GitHub Actions shows under these lines of the diff."""
+def note(root, commit, name, first, last, text):
+    """What GitHub Actions shows under these lines of the diff. It tests a merge and shows the branch: a line can have two numbers."""
+    more = sum(part.end - part.start - len(part.old) for part in hunks(root, commit, name) if part.end < first)
     for old, new in {"%": "%25", "\r": "%0D", "\n": "%0A", ":": "%3A", ",": "%2C"}.items():
         name = name.replace(old, new)
-    print(f"::notice file={name},line={first},endLine={last},title=No test would miss this::" + text.replace("%", "%25"))
+    print(f"::notice file={name},line={first - more},endLine={last - more},title=No test would miss this::" + text.replace("%", "%25"))
 
 
 def no_answer(notes, why, said=()):
@@ -418,7 +421,7 @@ def no_answer(notes, why, said=()):
     return 2
 
 
-def without(folder, command, asked, minutes, most, notes=False):
+def without(folder, command, asked, minutes, most, notes=None):
     root = tree_of(folder)
     base = base_of(root, asked) if root else None
     if not base:
@@ -503,7 +506,7 @@ def without(folder, command, asked, minutes, most, notes=False):
         told = [(name, first + 1, last, f"`{typed}` stays green without this.") for name, first, last, _ in rows]
         told += [(name, tops[name], tops[name], f"`{typed}` passes with this file broken too. It does not need it, or a build comes first.") for name in unread]
         for index, (*place, text) in enumerate(told[:NOTES_MAX], 1):
-            note(*place, text + f" {len(told) - index} more in the summary of the run." * (index == NOTES_MAX < len(told)))
+            note(root, notes, *place, text + f" {len(told) - index} more in the summary of the run." * (index == NOTES_MAX < len(told)))
     if not (nothing or free or unread):
         print(f"`{typed}` fails without this change" + (", and without any part of it that was tried" + ": a test holds each one" * (not unbuilt) if runs else "") + ".")
     if unbuilt:
@@ -513,11 +516,11 @@ def without(folder, command, asked, minutes, most, notes=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="reflexe without", description=__doc__, usage="%(prog)s [--base COMMIT] [--minutes N] [--copies N] [--notes] -- <test command>")
+    parser = argparse.ArgumentParser(prog="reflexe without", description=__doc__, usage="%(prog)s [--base COMMIT] [--minutes N] [--copies N] [--notes COMMIT] -- <test command>")
     parser.add_argument("--base", metavar="COMMIT", help="what the change starts from (default: where this branch left the main one)")
     parser.add_argument("--minutes", type=float, default=MINUTES, help=f"when to stop (default {MINUTES})")
     parser.add_argument("--copies", type=int, metavar="N", default=min(COPIES_MAX, max(1, (os.cpu_count() or 2) // 2)), help=f"how many parts to try at the same time, {COPIES_MAX} at most (default here: %(default)s)")
-    parser.add_argument("--notes", action="store_true", help="in GitHub Actions: show each place under its lines of the diff")
+    parser.add_argument("--notes", metavar="COMMIT", help="in GitHub Actions: show each place under the diff of this commit")
     parser.add_argument("command", nargs=argparse.REMAINDER, help="the tests that speak of this change: the shorter they are, the more parts are tried")
     asked = parser.parse_args()
     command = asked.command[1:] if asked.command[:1] == ["--"] else asked.command

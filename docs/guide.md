@@ -228,8 +228,8 @@ the notes are for the person who reviews, and block nobody.
 - It stops after ten minutes: `minutes: 5` asks for less. If the whole suite is long, give it the tests that speak of the change.
 - `actions/checkout` can stay as it is. If it runs with `persist-credentials: false` in a private repository, give it `fetch-depth: 2`: without
   the commit before, there is nothing to compare with.
-- GitHub runs the tests on the merge of your branch with the main one. If the main one changed the same file higher up, a note can stand a few
-  lines off, until you merge it in your branch.
+- GitHub runs the tests on the merge of your branch with the main one, and shows the lines of your branch. The notes follow the page, the list in
+  the summary follows the merge: when the main one changed the same file, the two can differ by a few lines.
 - `@main` follows this repository. To choose when it changes, write the commit in the place of `main`.
 
 ## End a loop

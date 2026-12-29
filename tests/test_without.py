@@ -201,11 +201,15 @@ def test_what_no_test_would_miss(shop):
 
 @shop
 def test_notes_under_the_diff(shop):
-    """The step of the action, in a checkout of one commit, as GitHub makes it: no branch to compare with, and no parent."""
+    """The step of the action, in a checkout of one commit, as GitHub makes it: no branch to compare with, and no parent.
+    The main branch took a line away from one file and added three, above the change: the page shows the lines of the branch."""
+    rates = [f"RATE{number} = {number}\n" for number in range(12)]
+    shop.git("switch", "-q", "main"), shop.write("src/foot.py", "".join(rates)), shop.commit(), shop.git("switch", "-q", "-C", "coupon")
+    shop.write("src/foot.py", "".join(rates[:11]) + "RATE11 = 110\n")
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK), shop.write("src/a, 100%.py", "RATE = 1\n")
     for index in range(9):
         shop.write(f"src/page{index}.py", "\nHEAD = 1\n")
-    shop.commit(), shop.git("switch", "-q", "main"), shop.write("README.md", "A big shop.\n"), shop.commit(), shop.git("merge", "-q", "--no-ff", "-m", "merge", "coupon")
+    shop.commit(), shop.git("switch", "-q", "main"), shop.write("src/foot.py", "".join([rates[0], *rates[2:5], "\n" * 3, *rates[5:]])), shop.commit(), shop.git("merge", "-q", "--no-ff", "-m", "merge", "coupon")
     clone, summary = shop.root.parent / "clone", shop.root.parent / "summary"
     shop.git("clone", "-q", "--depth", "1", f"file://{shop.root}", str(clone))
     head = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
@@ -223,7 +227,8 @@ def test_notes_under_the_diff(shop):
         title = "title=No test would miss this::`python3 -S test_cart.py`"
         assert notes[0] == f"::notice file=src/cart.py,line=10,endLine=11,{title} stays green without this.", said
         assert notes[2].startswith(f"::notice file=src/a%2C 100%25.py,line=1,endLine=1,{title} passes with this file broken too."), said
-        assert len(notes) == 10 and notes[-1].endswith(" 2 more in the summary of the run."), said
+        assert "file=src/foot.py,line=12,endLine=12," in notes[3], said
+        assert len(notes) == 10 and notes[-1].endswith(" 3 more in the summary of the run."), said
         assert "    `python3 -S test_cart.py` stays green without:\n      src/cart.py:10-11  if coupon" in summary.read_text() and "::" not in summary.read_text(), summary.read_text()
 
 
