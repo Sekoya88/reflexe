@@ -218,7 +218,7 @@ def test_nothing_is_left_running(shop):
 child = subprocess.Popen([sys.executable, "-c", {sleep!r}, os.getcwd()], start_new_session=True)
 open({str(pids)!r}, "a").write(f"{{child.pid}}\\n")
 """)
-    mine = subprocess.Popen([sys.executable, "-c", sleep, str(shop.root)])
+    mine = subprocess.Popen([sys.executable, "-c", sleep, str(shop.root)], cwd=shop.root)
     try:
         shop.expect(1, "proves nothing")
         left = pids.read_text().split()
