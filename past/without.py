@@ -503,7 +503,8 @@ def without(folder, command, asked, minutes, most, notes=None):
         print(f"`{typed}` passes with these files broken too. It does not need them, or a build comes first:")
         print(listed([f"  {shown(name)}" for name in unread], shown_max))
     if notes:
-        told = [(name, first + 1, last, f"`{typed}` stays green without this.") for name, first, last, _ in rows]
+        told = [(name, tops[name], tops[name], f"`{typed}` passes without any of this change too. Fine if it was only moved around, not for a new behaviour.") for name in sorted(tops)[:1] if nothing]
+        told += [(name, first + 1, last, f"`{typed}` stays green without this.") for name, first, last, _ in rows]
         told += [(name, tops[name], tops[name], f"`{typed}` passes with this file broken too. It does not need it, or a build comes first.") for name in unread]
         for index, (*place, text) in enumerate(told[:NOTES_MAX], 1):
             note(root, notes, *place, text + f" {len(told) - index} more in the summary of the run." * (index == NOTES_MAX < len(told)))
