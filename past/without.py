@@ -31,7 +31,9 @@ NAMES = r"\w+(?:\s*,\s*\w+)*"
 # `sum := 0`, `return nil`: a value that is empty already. Without it the code does not build, or does the same.
 EMPTY = re.compile(rf"\s*(?:var\s+{NAMES}\s+[^=]+|(?:(?:var\s+)?{NAMES}(?:\s+[\w.*\[\]]+)?\s*:?=|return)\s*{NOTHING}(?:\s*,\s*{NOTHING})*)\s*(?://.*)?$")
 # In Rust, a unit test stands at the end of the file that it tests.
-OWN_TESTS = re.compile(r"^#\[cfg\((?:all\()?test\b.*\]\s*(?:(?:#|//).*\n\s*)*(?:pub\S*\s+)?mod\s+\w+\s*\{", re.M)
+# What a comment, a string or a character holds is read first, and left aside.
+RUST_WORDS = r"""//.*|/\*[\s\S]*?\*/|\bb?r(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.[^'\n]*|[^'\\\n])'"""
+OWN_TESTS = re.compile(RUST_WORDS + r"|(?P<tests>^#\[cfg\((?:all\((?:.*,)?\s*)?test\s*[,)].*\]\s*(?:(?:#|//).*\n\s*)*(?:pub\S*\s+)?mod\s+\w+\s*\{)", re.M)
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
@@ -103,8 +105,9 @@ def alike(name, lines, others):
 
 def code_of(name, lines):
     """How many lines come before the tests that a file holds itself."""
-    found = OWN_TESTS.search(text := "".join(lines)) if name.endswith(".rs") else None
-    return text[:found.start()].count("\n") if found else len(lines)
+    text = "".join(lines) if name.endswith(".rs") else ""
+    start = next((found.start() for found in OWN_TESTS.finditer(text) if found["tests"]), None)
+    return len(lines) if start is None else text.count("\n", 0, start)
 
 
 def taken(part, lines):

@@ -216,7 +216,12 @@ def test_code_of():
     def lines_before(tests, name="src/cart.rs"):
         return without.code_of(name, without.lines_of(("fn a() {}\n" + tests).encode()))
     assert lines_before("#[cfg(test)]\nmod tests {\n}\n") == lines_before("#[cfg(all(test, unix))]\n#[allow(unused)]\n// Slow.\npub(crate) mod slow {\n") == lines_before("#[cfg(test)] mod t {}\n") == 1
-    for code in ("#[cfg(test)]\nmod tests;\n", "#[cfg(test)]\nuse a::b;\nmod c {\n}\n", "#[cfg(not(test))]\nmod c {\n}\n", "    #[cfg(test)]\n    mod c {\n    }\n", "mod tests {\n}\n"):
+    assert lines_before("#[cfg(all(unix, test))]\nmod tests {\n") == lines_before("#[cfg(all(any(unix, windows), test, a))]\nmod tests {\n") == 1
+    tests = "#[cfg(test)]\nmod tests {\n}\n"
+    for held in (f'const A: &str = r#"\n{tests}"#;\n', f'const A: &str = "\\"\n{tests}";\n', f"/*\n{tests}*/\n", f'const A: &str = r"\\";\nconst B: &str = r"\n{tests}";\n'):
+        assert lines_before(held) == 1 + held.count("\n") and lines_before(held + tests) == 1 + held.count("\n"), held
+    assert lines_before("const A: [char; 3] = ['\"', '\\'', '\\u{22}'];\nfn b<'a, 'b>() {}\n" + tests) == 3
+    for code in ("#[cfg(test)]\nmod tests;\n", "#[cfg(test)]\nuse a::b;\nmod c {\n}\n", "#[cfg(not(test))]\nmod c {\n}\n", "#[cfg(any(test, unix))]\nmod c {\n}\n", "#[cfg(all(unix, not(test)))]\nmod c {\n}\n", "    #[cfg(test)]\n    mod c {\n    }\n", "mod tests {\n}\n"):
         assert lines_before(code) == 1 + code.count("\n"), code
     assert lines_before("#[cfg(test)]\nmod tests {\n}\n", "cart.py") == 4
 
