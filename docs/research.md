@@ -705,7 +705,8 @@ parts are read, and if fewer than 10 are code that a test should hold, the filte
 **The draw.** 101 public projects that we knew from other counts, where TypeScript or JavaScript comes first. One commit for each, of November
 or December 2026, signed by Claude, with 1 to 8 files of code, 5 to 300 lines added there, and tests in the same commit: 82. The packages come
 from the lock file, without their scripts, then a sandbox without network. The command is the runner of the project (Vitest 37 times,
-`node --test` 9, Jest 7) on the test files of the commit. `reflexe without` had two minutes.
+`node --test` 9, Jest 7) on the test files of the commit. `reflexe without` had two minutes for its
+runs (`--minutes 2`), and it removes its copies after: the longest answer took 128 seconds.
 
 | | Commits |
 | --- | --- |
