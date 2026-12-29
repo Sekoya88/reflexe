@@ -411,7 +411,7 @@ def note(name, first, last, text):
     print(f"::notice file={name},line={first},endLine={last},title=No test would miss this::" + text.replace("%", "%25"))
 
 
-def without(folder, command, asked, minutes, most, notes):
+def without(folder, command, asked, minutes, most, notes=False):
     root = tree_of(folder)
     base = base_of(root, asked) if root else None
     if not base:
