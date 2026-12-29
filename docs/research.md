@@ -838,11 +838,12 @@ a program, and were kept because the first tests miss them: a real bug is not dr
 one for the sessions. On 2026-12-29 the count said to build it, and the sessions said to drop it.
 
 **The count.** A moment is the end of a turn where the agent edited code, and where the last test that ran after it passed. In the public sessions
-of [section 8](#8-what-the-agent-has-not-seen): 467 moments in 3,255 turns with an edit, in 22 % of the 924 sessions that edit code. The
-last test took 15 seconds or less in 83 % of the 323 whose duration is known, and 68 % of the commands can run again as they are.
+of [section 8](#8-what-the-agent-has-not-seen): 464 moments in 3,235 turns, and 22 % of 918 sessions have one. There are fewer turns than in
+that section, because an edit of a test alone does not count here. The last test took 15 seconds or less in 83 % of the 323 moments whose
+duration is known, and 68 % of the commands can run again as they are.
 
-**The hook.** `without` ran in the background when the turn ended, on the files that the session had edited, with its longest test of 20 seconds or
-less. It woke Claude Code only if a part of the change could go. Nobody waited for it.
+**The hook.** `without` ran in the background when the turn ended, on the files that the session had edited. Its command was the longest test run
+of the session, among those that had taken 20 seconds or less. It woke Claude Code only if a part of the change could go. Nobody waited for it.
 
 **The sessions.** 12 small projects, 6 in Python and 6 in TypeScript, each with a green suite and one request that says nothing of tests. One
 session of Claude Opus 5.6 for each. A program put faults in the code that the session wrote, 40 at most, and the tests of the first stop
@@ -857,8 +858,8 @@ and those of the end were judged on them.
 
 - **There was little left to catch.** At the first stop, the tests already held 92 % of the faults. They missed 24 of the 285, or 8.4 points,
   so no hook could pass this rule on these projects. We did not see it when we wrote the rule. 13 of the 24 were caught after the wake.
-- **It costs a lot for that.** The agent heard of it 2 seconds after its stop in the middle session, 21 in the slowest. Then it worked on: the 8 turns are
-  84 % longer together, and between 25 and 45 % of the price of each session came after the wake.
+- **It costs a lot for that.** From the stop to the wake, copies made and thrown away: 2 seconds in the middle session, 21 in the slowest, on tiny
+  projects. Then the agent worked on: the 8 turns are 84 % longer together, and 25 to 45 % of the price of each session came after the wake.
 - **One agent broke the code to try its new tests.** It wanted to do this in a copy, the copy failed, and it did it in the checkout. It put
   the file back each time, and said so. A person who works in the same checkout would have seen their code change.
 - The two wakes that count for nothing: a type of TypeScript, and the words of an error.
