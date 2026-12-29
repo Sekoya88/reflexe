@@ -13,4 +13,6 @@ RATE11 = 11
 
 
 def total(prices, coupon=None):
-    return sum(prices)
+    if coupon == "old":
+        raise ValueError("this coupon is too old")
+    return sum(prices) if not coupon else sum(prices) * (100 - coupon) / 100
