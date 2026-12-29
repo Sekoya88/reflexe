@@ -411,12 +411,18 @@ def note(name, first, last, text):
     print(f"::notice file={name},line={first},endLine={last},title=No test would miss this::" + text.replace("%", "%25"))
 
 
+def no_answer(notes, why, said=()):
+    print("\n".join([f"reflexe without: {why}", *map(shown, said)]), file=sys.stderr)
+    if notes:  # A diff without a note must not pass for one where a test holds each part.
+        print("::warning title=No answer from reflexe without::" + why.replace("%", "%25"))
+    return 2
+
+
 def without(folder, command, asked, minutes, most, notes=False):
     root = tree_of(folder)
     base = base_of(root, asked) if root else None
     if not base:
-        print("reflexe without: " + ("no commit to compare with: --base <commit>" if root else "this folder is in no Git repository"), file=sys.stderr)
-        return 2
+        return no_answer(notes, "no commit to compare with: --base <commit>" if root else "this folder is in no Git repository")
     now, before = changed(root, base)
     parts = parts_of(root, base, now, before)
     if all(alike(name, lines, before[name]) for name, lines in now.items()):
@@ -456,8 +462,7 @@ def without(folder, command, asked, minutes, most, notes=False):
         if not whole or nothing is None and time.monotonic() >= ends:
             said = (copy.home / "output").read_text(errors="replace").splitlines()[-LAST_LINES:]
             why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes" + f", {cost:.0f} s of them to copy this checkout" * (cost > 5) + ": --minutes"
-            print("\n".join([f"reflexe without: `{typed}` {why}", *map(shown, said)]), file=sys.stderr)
-            return 2
+            return no_answer(notes, f"`{typed}` {why}", said)
         if nothing:
             parts = [broken(name, now[name]) for name in sorted({part.name for part in parts})]
         free, unread, left, runs, unbuilt = search(pool, copies, now, parts, ends, 3 * slow + 10, say)

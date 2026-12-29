@@ -161,6 +161,21 @@ request did as well as our list:
 With Claude Opus 5.6, the tests that it gave caught 185 seeded faults of 215 in Python, and less in TypeScript or
 JavaScript: 153 of 219. [Both counts](docs/numbers.md#green-with-the-change-green-without-it).
 
+## On your pull requests
+
+The parts that no test would miss can show under the lines of the diff, where a person reviews. No token, no comment. In GitHub Actions,
+after the steps that install your project:
+
+```yaml
+- uses: Sekoya88/reflexe@main
+  with:
+    tests: npm test
+```
+
+<img src="docs/note.webp" width="702" alt="A diff on GitHub. Under the two lines that refuse an old coupon, a note says: No test would miss this. The tests stay green without this.">
+
+[What it needs, and what it does not do](docs/guide.md#on-each-pull-request).
+
 ## See it first
 
 No agent needed, nothing to install:

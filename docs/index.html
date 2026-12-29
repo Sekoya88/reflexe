@@ -126,7 +126,7 @@ reflexe run -- gemini</pre></div>
 <div class="three">
 <div><h3>A pipe hid the failure</h3><p>The line tells your agent, by itself. This is what the film above shows.</p></div>
 <div><h3>The tests ran before the last edit</h3><p><a href="guide.html#before-a-pull-request"><code>reflexe receipts</code></a> says when each check ran, and what changed since. Claude Code can hear it before it stops.</p></div>
-<div><h3>They would be green without the change</h3><p><a href="guide.html#would-a-test-see-it"><code>reflexe without</code></a> takes each part of the change away, in a copy, and runs the tests again. In <a href="numbers.html#green-with-the-change-green-without-it">26 of 44 public commits</a> signed by Claude Opus 5.5, a part can go and they stay green.</p></div>
+<div><h3>They would be green without the change</h3><p><a href="guide.html#would-a-test-see-it"><code>reflexe without</code></a> takes each part of the change away, in a copy, and runs the tests again. In <a href="numbers.html#green-with-the-change-green-without-it">26 of 44 public commits</a> signed by Claude Opus 5.5, a part can go and they stay green. On a pull request, <a href="guide.html#on-each-pull-request">three lines of workflow</a> show it under the diff.</p></div>
 </div>
 <div class="code"><header>An agent wrote a coupon and its test. Would a test see it?</header><pre><i>$</i> reflexe without -- pytest -q
 `pytest -q` stays green without:

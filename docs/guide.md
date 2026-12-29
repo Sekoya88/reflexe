@@ -206,15 +206,31 @@ such a line, and chance gives 14. [The count](research.md#do-real-bugs-come-from
 
 [What it cuts, and what it leaves alone](spec.md#14-without).
 
-**On each pull request.** In GitHub Actions, after the steps that install your project, this line puts the list in the summary of the run. Write
-your own test command in the place of `npm test`:
+### On each pull request
+
+In GitHub Actions, after the steps that install your project, with your own test command in the place of `npm test`:
 
 ```yaml
-- run: npx --yes github:Sekoya88/reflexe without --base "origin/$GITHUB_BASE_REF" --minutes 10 -- npm test 2>&1 | sed 's/^/    /' | tee -a "$GITHUB_STEP_SUMMARY" || true
+- uses: Sekoya88/reflexe@main
+  with:
+    tests: npm test
 ```
 
-`actions/checkout` needs `fetch-depth: 0`, or there is nothing to compare with. `|| true` is on purpose: some parts of a change need no test, so
-the list is for the person who reviews, and blocks nobody. [Ours](../.github/workflows/without.yml).
+The person who reviews then sees it where they read, under the lines of the diff:
+
+<img src="note.webp" width="702" alt="A diff on GitHub. Under the two lines that refuse an old coupon, a note says: No test would miss this. The tests stay green without this.">
+
+There is no token to give and no comment on the pull request, so it works for one that comes from a fork too. The whole list is in the summary of
+the run, because GitHub shows ten notes and drops the others. The step is always green, on purpose: some parts of a change need no test, so
+the notes are for the person who reviews, and block nobody.
+
+- If the tests do not pass there, or if there is no commit to compare with, the run shows a warning: no note does not mean that all is well.
+- It stops after ten minutes: `minutes: 5` asks for less. If the whole suite is long, give it the tests that speak of the change.
+- `actions/checkout` can stay as it is. If it runs with `persist-credentials: false` in a private repository, give it `fetch-depth: 2`: without
+  the commit before, there is nothing to compare with.
+- GitHub runs the tests on the merge of your branch with the main one. If the main one changed the same file higher up, a note can stand a few
+  lines off, until you merge it in your branch.
+- `@main` follows this repository. To choose when it changes, write the commit in the place of `main`.
 
 ## End a loop
 

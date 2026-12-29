@@ -217,7 +217,8 @@ def test_notes_under_the_diff(shop):
         assert done.returncode == 0, said
         notes = [line for line in said.splitlines() if line.startswith("::")]
         if code == 2:
-            assert not notes and "`false | true` does not pass in a copy" in summary.read_text(), said
+            assert len(notes) == 1 and notes[0].startswith("::warning title=No answer from reflexe without::`false | true` does not pass in a copy"), said
+            assert "    reflexe without: `false | true` does not pass in a copy" in summary.read_text(), said
             continue
         title = "title=No test would miss this::`python3 -S test_cart.py`"
         assert notes[0] == f"::notice file=src/cart.py,line=10,endLine=11,{title} stays green without this.", said
