@@ -770,6 +770,9 @@ Once a part of a file can go, a line that no language takes stands in for the fi
 - 14 of these files were drawn and read, 6 in Python and 8 in TypeScript or JavaScript: the tests of the command open none of them. For four, another test
   of the project opens it, and in two of these our bench had left that test out. This case costs the least to repair: put the test in the command.
 
+**It does not say which test to add.** We tried to give the one that has the name of the file, with [a rule written before](https://github.com/Sekoya88/reflexe/issues/171):
+right 9 times in 10. It was right 15 times of 17, then, once repaired, 15 of 20 in other projects. A name is not a proof, so none is given.
+
 A tool that reads the imports would say it without a run, for one language at a time. Not known: tests that forgive a file which does not load. And
 the commands are ours: in TypeScript, always the test files of the commit. A person who types the whole suite will see fewer of these files.
 
