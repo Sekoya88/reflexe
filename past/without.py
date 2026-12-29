@@ -482,7 +482,7 @@ def without(folder, command, asked, minutes, most, notes=None):
     spent = f"{runs + 2} runs, {time.monotonic() - start:.0f} s."  # Those that only try a copy say nothing of the change.
     if nothing:
         print(f"`{typed}` passes without any of this change too. It proves nothing about it.")
-    rows = []
+    rows, shown_max = [], sys.maxsize if notes else SHOWN_MAX  # An agent pays for each line, a page does not.
     if free:
         print(f"`{typed}` stays green without:")
         for part in sorted(free):
@@ -492,15 +492,15 @@ def without(folder, command, asked, minutes, most, notes=None):
             else:
                 first = next((first for first, _ in statements(lines, part.start, part.end) if not quiet(part.name, lines, first)), part.start)
                 rows.append([part.name, part.start, part.end, lines[first].strip()])
-        for name, first, last, text in rows[:SHOWN_MAX]:
+        for name, first, last, text in rows[:shown_max]:
             print(f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}")
-        if len(rows) > SHOWN_MAX:
-            print(f"  and {len(rows) - SHOWN_MAX} more")
+        if len(rows) > shown_max:
+            print(f"  and {len(rows) - shown_max} more")
         # An agent that reads "test these lines" forgets the others: measured.
         print("The tests are too weak for this change, and these lines only show where it was seen. Write the tests that would catch a mistake anywhere in the change.")
     if unread:
         print(f"`{typed}` passes with these files broken too. It does not need them, or a build comes first:")
-        print("\n".join(f"  {shown(name)}" for name in unread[:SHOWN_MAX]) + f"\n  and {len(unread) - SHOWN_MAX} more" * (len(unread) > SHOWN_MAX))
+        print("\n".join(f"  {shown(name)}" for name in unread[:shown_max]) + f"\n  and {len(unread) - shown_max} more" * (len(unread) > shown_max))
     if notes:
         told = [(name, first + 1, last, f"`{typed}` stays green without this.") for name, first, last, _ in rows]
         told += [(name, tops[name], tops[name], f"`{typed}` passes with this file broken too. It does not need it, or a build comes first.") for name in unread]

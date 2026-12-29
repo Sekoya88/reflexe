@@ -207,7 +207,7 @@ def test_notes_under_the_diff(shop):
     shop.git("switch", "-q", "main"), shop.write("src/foot.py", "".join(rates)), shop.commit(), shop.git("switch", "-q", "-C", "coupon")
     shop.write("src/foot.py", "".join(rates[:11]) + "RATE11 = 110\n")
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK), shop.write("src/a, 100%.py", "RATE = 1\n")
-    for index in range(9):
+    for index in range(20):
         shop.write(f"src/page{index}.py", "\nHEAD = 1\n")
     shop.commit(), shop.git("switch", "-q", "main"), shop.write("src/foot.py", "".join([rates[0], *rates[2:5], "\n" * 3, *rates[5:]])), shop.commit(), shop.git("merge", "-q", "--no-ff", "-m", "merge", "coupon")
     clone, summary = shop.root.parent / "clone", shop.root.parent / "summary"
@@ -228,7 +228,8 @@ def test_notes_under_the_diff(shop):
         assert notes[0] == f"::notice file=src/cart.py,line=10,endLine=11,{title} stays green without this.", said
         assert notes[2].startswith(f"::notice file=src/a%2C 100%25.py,line=1,endLine=1,{title} passes with this file broken too."), said
         assert "file=src/foot.py,line=12,endLine=12," in notes[3], said
-        assert len(notes) == 10 and notes[-1].endswith(" 3 more in the summary of the run."), said
+        assert len(notes) == 10 and notes[-1].endswith(" 14 more in the summary of the run."), said
+        assert "src/page9.py" in summary.read_text() and " more\n" not in summary.read_text(), "the whole list"
         assert "    `python3 -S test_cart.py` stays green without:\n      src/cart.py:10-11  if coupon" in summary.read_text() and "::" not in summary.read_text(), summary.read_text()
 
 
