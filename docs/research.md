@@ -789,6 +789,33 @@ Two more questions, on the same projects and faults, each with its rule written 
 In these sessions the agent could ask for a command, and nobody said yes: it did not run its tests. The twelfth project is missing from two lines,
 because its new tests need a program or a folder that the sandbox of the count does not give.
 
+### The same request, in TypeScript
+
+[The rule was written before the first session](https://github.com/Sekoya88/reflexe/issues/162): with 70 % of the faults or more, the advice
+holds there too, under 50 % it is for Python only, and between the two these pages say that it does less.
+
+**It does less in TypeScript or JavaScript: 153 faults of 219, or 69.9 %.** One fault more would have passed the rule. In Python it was 185 of 215, or 86 %.
+
+The bench is the one above, on 2026-12-29: Claude Opus 5.6, one new session for each project, without a shell. The projects are the first 12,
+in a random order, among the commits of [the count in TypeScript](#and-in-typescript) whose tests all run here, with 5 faults or more that these
+tests let pass. Each new test file runs with the runner of its own package.
+
+| Projects tested with | Projects | Faults caught |
+| --- | --- | --- |
+| Vitest or Jest | 6 | 64 of 75 |
+| `node --test` | 6 | 89 of 144 |
+
+- **This split was made after the result**, so it is an idea and not an answer. 47 of the 66 missed faults are in three projects, all with
+  `node --test`. Among them: a React component that this runner cannot load, a script that drives a browser, a branch that starts the program.
+- One new test file asks for a browser and does not run here. It counts for nothing, as the rule says.
+- We had said that we would give the share without the files that the runner cannot load. A file counts as loaded when a test that only imports
+  it passes: 101 faults of 123. But the agent caught 52 of the 96 others too, by other ways, so this line cuts badly.
+- **The bench had two faults of its own, repaired by the rule.** The first draw held three commits with tests that do not run here: they went out
+  before any session. And in a file with an emoji, a fault landed one character too far. We saw it when we read the missed ones, after a
+  first total of 158 of 228. The four projects that it touched were drawn again: one of them came in, and the last of the 12 went out.
+
+One session for each project says nothing about chance from one session to the next. Faults put by a program are not real bugs.
+
 ### Is the list worth a loop?
 
 A loop could ask for tests, then hand over what `without` still names, until nothing is left. We looked at the tests that the request alone gave

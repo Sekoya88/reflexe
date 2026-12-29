@@ -158,6 +158,9 @@ request did as well as our list:
 
 > Write the tests that are missing, so that a mistake made later in the code of this commit is caught.
 
+With Claude Opus 5.6, the tests that it gave caught 185 seeded faults of 215 in Python, and less in TypeScript or
+JavaScript: 153 of 219. [Both counts](docs/numbers.md#green-with-the-change-green-without-it).
+
 ## See it first
 
 No agent needed, nothing to install:
