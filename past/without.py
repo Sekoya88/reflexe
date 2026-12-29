@@ -30,6 +30,8 @@ NOTHING = r"""(?:0|0\.0|false|nil|""|``|[\w.\[\]*]+\{\}|make\((?:map\[.*|chan\s[
 NAMES = r"\w+(?:\s*,\s*\w+)*"
 # `sum := 0`, `return nil`: a value that is empty already. Without it the code does not build, or does the same.
 EMPTY = re.compile(rf"\s*(?:var\s+{NAMES}\s+[^=]+|(?:(?:var\s+)?{NAMES}(?:\s+[\w.*\[\]]+)?\s*:?=|return)\s*{NOTHING}(?:\s*,\s*{NOTHING})*)\s*(?://.*)?$")
+# In Rust, a unit test stands at the end of the file that it tests.
+OWN_TESTS = re.compile(r"^#\[cfg\((?:all\()?test\b.*\]\s*(?:(?:#|//).*\n\s*)*(?:pub\S*\s+)?mod\s+\w+\s*\{", re.M)
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
@@ -97,6 +99,12 @@ def alike(name, lines, others):
     """Do both say the same to the machine? None if the second one is not code any more."""
     now, then = plain(name, lines), plain(name, others)
     return now is not None and (None if then is None else now == then)
+
+
+def code_of(name, lines):
+    """How many lines come before the tests that a file holds itself."""
+    found = OWN_TESTS.search(text := "".join(lines)) if name.endswith(".rs") else None
+    return text[:found.start()].count("\n") if found else len(lines)
 
 
 def taken(part, lines):
@@ -214,8 +222,8 @@ class Copy:
         path.write_bytes("".join(lines).encode(errors="surrogateescape"))
         real = Path(self.root, name)
         path.chmod(real.stat().st_mode & 0o777 if real.is_file() else 0o755 if lines[:1] and lines[0].startswith("#!") else 0o644)
-        # A build tool reads dates: each version of a file is newer than the one before.
-        self.date = max(int(time.time()), self.date + 1)
+        # A build tool reads dates: each version of a file is newer than the one before, and than a build of the same second.
+        self.date = max(int(time.time()), self.date) + 1
         os.utime(path, (self.date, self.date))
 
     def run(self, seconds):
@@ -329,6 +337,8 @@ def changed(root, base):
         if done and done.returncode or not (CODE.search(name) or (old if text is None else text)[:2] == b"#!"):
             continue
         now[name], before[name] = None if text is None else lines_of(text), None if old is None else lines_of(old)
+        if None not in (text, old):  # The tests of today stay.
+            before[name] = before[name][:code_of(name, before[name])] + now[name][code_of(name, now[name]):]
     return now, before
 
 
@@ -338,7 +348,9 @@ def parts_of(root, base, now, before):
     for name, lines in now.items():
         if lines is None:
             continue
+        last = code_of(name, lines)
         for part in hunks(root, base, name) if before[name] is not None else [Part(name, 0, len(lines), ())]:
+            part = part._replace(end=min(part.end, last), old=part.old[:code_of(name, part.old)])
             if any(not quiet(name, lines, start) for start, _ in statements(lines, part.start, part.end)) and not alike(name, lines, taken(part, lines)):
                 found.append(part)
     return found
@@ -469,6 +481,9 @@ def without(folder, command, asked, minutes, most, notes=None):
             said = (copy.home / "output").read_text(errors="replace").splitlines()[-LAST_LINES:]
             why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes" + f", {cost:.0f} s of them to copy this checkout" * (cost > 5) + ": --minutes"
             return no_answer(notes, f"`{typed}` {why}", said)
+        # The tests inside a new file go with it: that they do not fail then says nothing about them.
+        alone = nothing and any(before[name] is None and code_of(name, lines) < len(lines) for name, lines in now.items() if lines is not None)
+        nothing = nothing and not alone
         if nothing:
             parts = [broken(name, now[name]) for name in sorted({part.name for part in parts})]
         free, unread, left, runs, unbuilt = search(pool, copies, now, parts, ends, 3 * slow + 10, say)
@@ -509,7 +524,8 @@ def without(folder, command, asked, minutes, most, notes=None):
         for index, (*place, text) in enumerate(told[:NOTES_MAX], 1):
             note(root, notes, *place, text + f" {len(told) - index} more in the summary of the run." * (index == NOTES_MAX < len(told)))
     if not (nothing or free or unread):
-        print(f"`{typed}` fails without this change" + (", and without any part of it that was tried" + ": a test holds each one" * (not unbuilt) if runs else "") + ".")
+        what = ["without this change"] * (not alone) + ["without any part of it that was tried" + ": a test holds each one" * (not unbuilt)] * (runs > 0)
+        print(f"`{typed}` fails {', and '.join(what)}." if what else "Its own tests go with this change.")
     if unbuilt:
         print(f"No test was asked for {unbuilt} part{'s' * (unbuilt > 1)}: the code does not build without.")
     print((f"Not tried, for lack of time: {len(left)}. --minutes gives more. " if left else "") + spent)

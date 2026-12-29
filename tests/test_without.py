@@ -71,6 +71,29 @@ func rates(coupon string) (int, bool) {
 }
 """
 
+RUST = """pub fn total(prices: &[u32], coupon: Option<&str>) -> u32 {
+    let mut sum: u32 = prices.iter().sum();
+    if sum > 10_000 {
+        sum -= 500;
+    }
+    if coupon == Some("TEN") {
+        sum = sum * 90 / 100;
+    }
+    sum
+}
+"""
+RUST_TESTS = """
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn ten_percent() {
+        assert_eq!(super::total(&[1000], Some("TEN")), 900);
+    }
+}
+"""
+
+HELD = "for word in ten_percent '90 / 100' 'coupon: Option' 'let mut' '^    sum$'; do grep -q -e \"$word\" FILE || exit 1; done"
+
 
 class Shop:
     def __init__(self, folder):
@@ -186,6 +209,50 @@ def test_go(shop):
     shop.write("cart.go", GO), shop.write("cart_test.go", test % ("HALF", 2))
     said = shop.expect(1, "cart.go:24  return 1, false", tests=("env", "GOFLAGS=-buildvcs=false", "GOTOOLCHAIN=local", "go", "test", "./..."))
     assert said.count("cart.go:") == 1 and "No test was asked" not in said, said
+
+
+def test_code_of():
+    """Where the tests that a file of Rust holds itself start."""
+    def lines_before(tests, name="src/cart.rs"):
+        return without.code_of(name, without.lines_of(("fn a() {}\n" + tests).encode()))
+    assert lines_before("#[cfg(test)]\nmod tests {\n}\n") == lines_before("#[cfg(all(test, unix))]\n#[allow(unused)]\n// Slow.\npub(crate) mod slow {\n") == lines_before("#[cfg(test)] mod t {}\n") == 1
+    for code in ("#[cfg(test)]\nmod tests;\n", "#[cfg(test)]\nuse a::b;\nmod c {\n}\n", "#[cfg(not(test))]\nmod c {\n}\n", "    #[cfg(test)]\n    mod c {\n    }\n", "mod tests {\n}\n"):
+        assert lines_before(code) == 1 + code.count("\n"), code
+    assert lines_before("#[cfg(test)]\nmod tests {\n}\n", "cart.py") == 4
+
+
+def test_names_of_tests():
+    assert all(map(without.TEST_FILE.search, ("shop/tests.py", "test.js", "src/cart/tests.rs", "src/cart_test.rs", "tests/cart.rs")))
+    assert not any(map(without.TEST_FILE.search, ("src/latest.py", ".github/workflows/tests.yml", "docs/tests.md", "src/contest.rs")))
+
+
+@shop
+def test_tests_inside_the_code(shop):
+    """They stay when the code goes, and are no part of the change."""
+    if shutil.which("cargo"):
+        shop.write("Cargo.toml", '[package]\nname = "shop"\nversion = "0.1.0"\nedition = "2021"\n'), shop.write(".gitignore", "target\n")
+        tests = ("cargo", "test", "-q", "--offline", "--lib")
+    else:
+        print("  no cargo here: its words are played")
+        tests = ("sh", "-c", HELD.replace("FILE", "src/lib.rs"))
+    shop.write("src/lib.rs", "pub fn total(prices: &[u32]) -> u32 {\n    prices.iter().sum()\n}\n"), shop.commit()
+    shop.write("src/lib.rs", RUST + RUST_TESTS)
+    said = shop.expect(1, "stays green without:\n  src/lib.rs:3-5  if sum > 10_000 {\n", words=("--base", "HEAD"), tests=tests)
+    assert "mod tests" not in said and "assert" not in said, said
+    shop.commit(), shop.write("src/lib.rs", RUST + RUST_TESTS.replace("ten_percent", "ten"))
+    shop.expect(2, "no code changed since", words=("--base", "HEAD"), tests=tests)
+
+
+@shop
+def test_a_new_file_with_its_own_tests(shop):
+    """They go with it, so a green run without the change does not say that they prove nothing."""
+    shop.write("src/cart.rs", RUST + RUST_TESTS)
+    held = "! test -f src/cart.rs || { " + HELD.replace("FILE", "src/cart.rs")
+    said = shop.expect(1, "stays green without:\n  src/cart.rs:3-5  if sum > 10_000 {\n", tests=("sh", "-c", held + "; }"))
+    assert "proves nothing" not in said, said
+    shop.expect(0, "}` fails without any part of it that was tried: a test holds each one.", tests=("sh", "-c", held + " && grep -q 500 src/cart.rs; }"))
+    shop.write("src/cart.rs", RUST_TESTS)
+    shop.expect(0, "Its own tests go with this change.\n2 runs", tests=("true",))
 
 
 @shop
@@ -346,6 +413,18 @@ def test_a_virtual_environment(shop):
     shop.write("src/cart.py", AFTER)
     shop.expect(1, "src/cart.py", tests=(str(tool),))
     assert "proves nothing" not in shop.expect(1, "stays green without", tests=(".venv/bin/check",))
+
+
+def test_the_date_of_a_file():
+    """Cargo keeps a build that is newer than the file, and both can be of the same second."""
+    with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
+        shop = Shop(folder)
+        copy = without.Copy(str(shop.root), ["true"], str(shop.root), str(shop.tmp))
+        dates = [time.time()]
+        for _ in range(3):
+            copy.write("src/cart.py", ["a\n"])
+            dates.append((copy.tree / "src/cart.py").stat().st_mtime)
+        assert dates == sorted(set(dates)), dates
 
 
 def test_a_run_that_never_ends():

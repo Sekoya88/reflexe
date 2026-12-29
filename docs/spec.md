@@ -385,7 +385,7 @@ failure if one of them failed.
 `--since SECONDS` forgets what ran before this date, and the commands without a date: [the end of a loop](guide.md#end-a-loop).
 The last line then names the tests that Git had at this date and whose text is not the same now. A test is known by its path: a folder
 `test`, `tests`, `spec`, `specs`, `e2e`, `__tests__` or `__snapshots__`, or a name such as `test_shop.py`, `shop.test.ts`, `shop_test.go`,
-`ShopTest.java` or `conftest.py`. It is a fact, not a verdict: the exit code stays the same, and a new test is not named.
+`ShopTest.java`, `conftest.py`, or `tests.py` and `tests.rs`, as Django and Rust call them. It is a fact, not a verdict: the exit code stays the same, and a new test is not named.
 
 `--markdown` prints a table to paste in a pull request. It hides keys, long quoted texts and your private words, as the night does. Read it before you paste it.
 
@@ -445,6 +445,8 @@ What `receipts` does not see:
    Nothing is written in the checkout. The tests are yours, and run with your rights, as when you type them.
 2. **The change.** From the commit where the branch left `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`, the first that
    exists, or from `--base`, to the files on disk. Tests, by [their path](#13-receipts), and files that are not code are left as they are.
+   In Rust, so is what follows `#[cfg(test)] mod …` in a file of code. In a new file, these tests can only go with the code: a run that is
+   green without the change then proves nothing against them, and each part is asked.
 3. **Two runs first.** With the whole change, the tests must pass: if not, nothing can be told, and the answer is 2. Without any of it, they
    must fail: if not, they prove nothing about the change, and the answer is 1. While the second one runs in the first copy, the others
    play the whole change again, side by side. If one of them fails, or takes more than twice the time and two seconds, the tests disturb each
@@ -475,7 +477,7 @@ A part that still does not build, as most constants, is counted apart: "No test 
 
 **On a pull request.** `--notes COMMIT` adds a line for each place, that GitHub Actions shows as a note under the diff of this commit, with
 the numbers that the lines have there: ten at most, since it drops the others without a word. A file that no test opens gets one, on the
-first line of code that changed. When the whole change can go, the first file gets one that says so. The list in the output is whole then,
+first line of code that changed. When the whole change can go, the first file with a part to try gets one that says so. The list in the output is whole then,
 and not cut at 20. When the tests do not pass in the copy or do not end in time, or when there is no commit to compare with, one warning says
 so. The [action](https://github.com/Sekoya88/reflexe/blob/main/action.yml) runs it on the merge that GitHub makes of the pull request,
 against its first parent, and puts the list in the summary. It ends with 0 whatever the answer. A command that a shell runs is shown without
@@ -484,6 +486,7 @@ the shell.
 | It does not see | What happens |
 | --- | --- |
 | Two things in one line: `return round(max(sum, 0), 2)` | The line goes as a whole. A test that needs its sum holds the `max` and the `round` too |
+| In Rust, code below the tests of its file, and tests in the comments | The first is not tried. The second go away with the code, so a part that only they hold is named |
 | Lines that the change only took away | They count in the first two runs, and are not tried one by one |
 | A compiler other than the one of Go: Rust, Java, C#, Swift | The build fails instead of a test: the part counts as held |
 | Tests that answer at random | A green run by luck names a part that is held. The other way round, a part is missed |
