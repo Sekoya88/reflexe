@@ -225,7 +225,8 @@ the run, because GitHub shows ten notes and drops the others. The step is always
 the notes are for the person who reviews, and block nobody.
 
 - If the tests do not pass there, or if there is no commit to compare with, the run shows a warning: no note does not mean that all is well.
-- It stops after ten minutes: `minutes: 5` asks for less. If the whole suite is long, give it the tests that speak of the change.
+- It stops after ten minutes: `minutes: 5` asks for less. On a laptop, 100 of 126 public commits had their answer [in less than a minute](research.md#how-long-does-it-take).
+  If your suite is long, give it the tests that speak of the change.
 - `actions/checkout` can stay as it is. If it runs with `persist-credentials: false` in a private repository, give it `fetch-depth: 2`: without
   the commit before, there is nothing to compare with.
 - GitHub runs the tests on the merge of your branch with the main one, and shows the lines of your branch. The notes follow the page, the list in
