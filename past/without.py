@@ -247,7 +247,7 @@ class Copy:
             for turn in range(REPAIRS_MAX):
                 self.write(part.name, text)
                 green = self.run(ends - time.monotonic())
-                said = "" if green is not False else (self.home / "output").read_text(errors="replace")
+                said = "" if green is not False or not part.name.endswith(".go") else (self.home / "output").read_text(errors="replace")
                 if not re.search(r"\[(?:build|setup) failed\]", said) or "--- FAIL" in said or not turn and ": syntax error: " in said:
                     return green
                 if EMPTY.match("".join(lines[part.start:part.end])):
