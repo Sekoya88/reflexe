@@ -1,6 +1,6 @@
 # Research notes
 
-What was measured from 2026-12-25 to 28, how, and what turned out to be wrong. No session, command or name is in this
+What was measured from 2026-12-25 to 29, how, and what turned out to be wrong. No session, command or name is in this
 repository: only counts.
 
 ## Data
@@ -831,6 +831,43 @@ prints, a second turn is played. If not, there is no loop.
 
 Not known: another model, another language, an agent that can run its tests, a second session of the same project. The faults are made by
 a program, and were kept because the first tests miss them: a real bug is not drawn this way.
+
+### Could it run by itself, when a turn ends?
+
+**It could, and it does not leave the branch.** [Both rules were written first](https://github.com/Sekoya88/reflexe/issues/164): one for the count,
+one for the sessions. On 2026-12-29 the count said to build it, and the sessions said to drop it.
+
+**The count.** A moment is the end of a turn where the agent edited code, and where the last test that ran after it passed. In the public sessions
+of [section 8](#8-what-the-agent-has-not-seen): 464 moments in 3,235 turns, and 22 % of 918 sessions have one. There are fewer turns than in
+that section, because an edit of a test alone does not count here. The last test took 15 seconds or less in 83 % of the 323 moments whose
+duration is known, and 68 % of the commands can run again as they are.
+
+**The hook.** `without` ran in the background when the turn ended, on the files that the session had edited. Its command was the longest test run
+of the session, among those that had taken 20 seconds or less. It woke Claude Code only if a part of the change could go. Nobody waited for it.
+
+**The sessions.** 12 small projects, 6 in Python and 6 in TypeScript, each with a green suite and one request that says nothing of tests. One
+session of Claude Opus 5.6 for each. A program put faults in the code that the session wrote, 40 at most, and the tests of the first stop
+and those of the end were judged on them.
+
+| Question | Asked | Seen |
+| --- | --- | --- |
+| Faults caught, after against before, in the 11 sessions with a moment | 15 points more | **4.6 points: 274 of 285, against 261** |
+| Sessions where the hook wakes the agent | a third | 8 of 11 |
+| Wakes that name code that a test should hold | half | 6 of 8 |
+| Sessions that end with a red suite or a damaged code | none | none |
+
+- **There was little left to catch.** At the first stop, the tests already held 92 % of the faults. They missed 24 of the 285, or 8.4 points,
+  so no hook could pass this rule on these projects. We did not see it when we wrote the rule. 13 of the 24 were caught after the wake.
+- **It costs a lot for that.** From the stop to the wake, copies made and thrown away: 2 seconds in the middle session, 21 in the slowest, on tiny
+  projects. Then the agent worked on: the 8 turns are 84 % longer together, and 25 to 45 % of the price of each session came after the wake.
+- **One agent broke the code to try its new tests.** It wanted to do this in a copy, the copy failed, and it did it in the checkout. It put
+  the file back each time, and said so. A person who works in the same checkout would have seen their code change.
+- The two wakes that count for nothing: a type of TypeScript, and the words of an error.
+
+Not known: a large project, or one whose tests are weaker. There the hook has more to catch, and its runs take longer. The projects and the
+requests are invented, by agents that did not know what is measured, with one session for each. One session was played to try the bench: its
+hook could not start, the hook was then changed because of it, and the project was played again. In the twelfth session, the agent changed the code from
+the shell, which the hook does not see. One model wrote the hook and read the wakes.
 
 ### Do real bugs come from these lines?
 
