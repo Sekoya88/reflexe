@@ -25,8 +25,8 @@ jobs:
         run: |
           # The test files that it touches only: the whole gate is too long to run it again for each part.
           echo "run=$(git diff --name-only --diff-filter=d HEAD^1 HEAD -- '*/test_*.py' | sed 's/.*/python3 &;/' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
-      # The version of main, as `rules` does: a pull request that breaks the tool must not be judged by it.
-      - uses: Sekoya88/reflexe@main
+      # A commit of main: a pull request that breaks the tool must not be judged by it.
+      - uses: Sekoya88/reflexe@3c6c8a66e26959b372a834e3e2e415d64f9054cc # main
         if: steps.tests.outputs.run
         with:
           tests: ${{ steps.tests.outputs.run }}
