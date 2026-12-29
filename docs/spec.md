@@ -462,11 +462,21 @@ not code any more all count as "a test holds it". Nothing is run for a comment, 
 stands alone, a field of words such as `description: "..."`, the classes of an element, or a new layout: a test has nothing to say about them.
 Python is read as a tree. Elsewhere the look of a line decides, and the lines above it: what stands inside an `interface` is a type.
 
+**In Go, a build that fails is not a test.** The compiler refuses a variable or an import that nobody uses, a name that is gone, a function
+that lost its `return`. When it is the only one to fail, the part is asked again in the copy, with six builds at most:
+
+- a variable that nobody uses any more gets `_ = total`, or becomes `_`. An import stays as `_ "strings"`;
+- a declaration whose names are needed below keeps them, and loses its values: `total := sum(prices)` leaves a `total` of 0. This takes Go 1.18;
+- a function without its last `return` gives empty values;
+- `sum := 0` or `return nil` is empty already, so there is nothing to ask.
+
+A part that still does not build, as most constants, is counted apart: "No test was asked for 2 parts". If no other part can go, the answer is 2.
+
 | It does not see | What happens |
 | --- | --- |
 | Two things in one line: `return round(max(sum, 0), 2)` | The line goes as a whole. A test that needs its sum holds the `max` and the `round` too |
 | Lines that the change only took away | They count in the first two runs, and are not tried one by one |
-| A language that refuses a name nobody uses, as Go | The build fails instead of a test: the part counts as held |
+| A compiler other than the one of Go: Rust, Java, C#, Swift | The build fails instead of a test: the part counts as held |
 | Tests that answer at random | A green run by luck names a part that is held. The other way round, a part is missed |
 | Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout, and the copies share it with each other. If that breaks a run only now and then, a part is missed: `--copies 1` |
 | A process that a test starts in a session of its own | It ends with the copies if its command holds their path. A bare `sleep 1000` goes on |

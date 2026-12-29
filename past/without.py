@@ -21,6 +21,13 @@ from receipts import TEST_FILE, git, shown, tree_of
 # Claude Code waits two minutes for a command.
 MINUTES, SHOWN_MAX, TEXT_MAX, LIKE_MIN, LAST_LINES = 1.5, 20, 70, 0.6, 10
 BROKEN = ("?)({#<?php (\n",)  # No language takes it. Svelte and PHP take most lines for a text to show: the end is for them.
+# The compiler of Go refuses a name that nobody uses, or that is gone: no test ran then.
+UNBUILT, REPAIRS_MAX = "unbuilt", 6
+REFUSED = re.compile(r"^(?:vet: )?(\S+\.go):(\d+):(\d+): (?:declared and not used: (\w+)|(\"[^\"]+\" imported.* and not used)|(missing return)|(no new variables)|undefined: (\w+)$)", re.M)
+NOTHING = r"""(?:0|0\.0|false|nil|""|``|[\w.\[\]*]+\{\}|make\((?:map\[.*|chan\s[^,]*|\[\][^,]*,\s*0(?:,[^,]*)?)\))"""
+NAMES = r"\w+(?:\s*,\s*\w+)*"
+# `sum := 0`, `return nil`: a value that is empty already. Without it the code does not build, or does the same.
+EMPTY = re.compile(rf"\s*(?:var\s+{NAMES}\s+[^=]+|(?:(?:var\s+)?{NAMES}(?:\s+[\w.*\[\]]+)?\s*:?=|return)\s*{NOTHING}(?:\s*,\s*{NOTHING})*)\s*(?://.*)?$")
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
@@ -35,6 +42,7 @@ QUIET = re.compile(r"""\s*(?:$|\#|//|\{?/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
 TYPES = re.compile(r"\s*(?:export\s+)?(?:declare\s+)?(?:(?:type|interface)\s+\w|import\s*(?:type\s*)?\{)")
 # `name: Type;` in the middle of a function. A field of an object ends with a comma, and a label comes before a loop.
 FIELD = re.compile(r"""\s*(?!default\b)(?:readonly\s+)?(?:[\w$]+|\[[^\]]*\]|"[^"]*"|'[^']*')\??:\s(?:[^=(){}]|=>|(?<!\w)\([^()]*\)|\{[^{}]*\})*;\s*$""")
+IMPORT = re.compile(r'\s*(?!return\b)(?:[\w.]+\s+)?"[^"]+"\s*$')  # In Go, a line of its own in a block.
 TYPED = re.compile(r"\.(?:[cm]?tsx?|vue|svelte)$")
 STYLE = re.compile(r"""(?<=\s)class(?:Name)?\s*=\s*(?:"[^"]*"|'[^']*'|\{[^{}]*\})""")
 STYLED = re.compile(r"\.(?:[jt]sx|vue|svelte)$")
@@ -98,7 +106,7 @@ def depth(line):
 
 
 def quiet(name, lines, index):
-    if QUIET.match(lines[index]) or TYPED.search(name) and FIELD.match(lines[index]):
+    if QUIET.match(lines[index]) or TYPED.search(name) and FIELD.match(lines[index]) or name.endswith(".go") and IMPORT.match(lines[index]):
         return True
     deep = depth(lines[index])
     for above in range(index - 1, -1, -1):
@@ -233,11 +241,63 @@ class Copy:
                 os.killpg(running.pid, signal.SIGKILL)
 
     def green_without(self, part, lines, seconds):
-        self.write(part.name, taken(part, lines))
+        """Do the tests pass? UNBUILT when none could run."""
+        ends, text = time.monotonic() + seconds, taken(part, lines)
         try:
-            return self.run(seconds)
+            for turn in range(REPAIRS_MAX):
+                self.write(part.name, text)
+                green = self.run(ends - time.monotonic())
+                said = "" if green is not False or not part.name.endswith(".go") else (self.home / "output").read_text(errors="replace")
+                if not re.search(r"\[(?:build|setup) failed\]", said) or "--- FAIL" in said or not turn and ": syntax error: " in said:
+                    return green
+                if EMPTY.match("".join(lines[part.start:part.end])):
+                    return False
+                here, refused = os.path.realpath(self.tree / part.name), REFUSED.findall(said)
+                old, text = text, emptied(part, lines) if not turn and any(one[-1] for one in refused) else built(text, [one[1:] for one in refused if os.path.realpath(self.folder / one[0]) == here])
+                if text == old:
+                    break
+            return UNBUILT
         finally:
             self.write(part.name, lines)
+
+
+def emptied(part, lines):
+    """A statement of Go whose names are needed below: they stay, and lose their values."""
+    names = re.match(rf"\s*(?:var\s+)?({NAMES})\s*(?::=|[^=]*=[^=])", lines[part.start])
+    if part.old or not names or smaller(part, lines):
+        return taken(part, lines)
+    lost = "; ".join(f"reflexeLost(&{name})" for name in re.findall(r"\w+", names[1]) if name != "_")
+    home = next((line for line in reversed(lines[:part.start + 1]) if line[:1].strip()), "")
+    if home.startswith("const"):
+        return taken(part, lines)
+    if home.startswith("var"):
+        lines, lost = [*lines, f"\nfunc init() {{ {lost} }}\n"], ""
+    return [*lines[:part.end], lost + "\n", *lines[part.end:], "\nfunc reflexeLost[T any](value *T) { *value = *new(T) }\n"]
+
+
+def built(lines, refused):
+    """The same code of Go, without what its compiler refuses: a name that nobody uses goes to `_`, and a function that lost its result gives an empty one."""
+    lines = list(lines)
+    for line, column, name, unused, no_return, none_new, _ in sorted(set(refused), key=lambda one: (int(one[0]), int(one[1])), reverse=True):
+        index = int(line) - 1
+        text = lines[index].encode()
+        if name and not re.search(r"[{(,]\s*$", lines[index]):
+            lines.insert(index + 1, f"_ = {name}\n")
+        elif name:
+            text = (text[:int(column) - 1] + b"_" + text[int(column) - 1 + len(name.encode()):]).decode()
+            lines[index] = re.sub(r"^(\s*(?:(?:if|for)\s+)?_(?:\s*,\s*_)*\s*):=", r"\1=", text)
+        elif unused:  # What the package does when it starts stays.
+            lines[index] = re.sub(r'^(\s*(?:import\s+)?)[^"]*', r"\1_ ", lines[index])
+        elif none_new:
+            lines[index] = lines[index].replace(":=", "=", 1)
+        elif no_return:
+            head = next((lines[above] for above in range(index, -1, -1) if lines[above].startswith("func ")), "")
+            result = re.search(r"\)\s*(?:\(([^()]*)\)|([^(){]+?))\s*\{\s*$", head)
+            kinds = [kind.strip() for kind in (result[1] or result[2]).split(",") if kind.strip()] if result else []
+            named = any(re.match(r"\w+\s+[^\s]", kind) and not kind.startswith(("chan ", "map ", "func ")) for kind in kinds)
+            if kinds:
+                lines.insert(index, "return " + ", ".join(f"*new({kind})" for kind in kinds if not named) + "\n")
+    return lines
 
 
 def lines_of(text):
@@ -307,7 +367,7 @@ def broken(name, lines):
 
 def search(pool, copies, now, queue, ends, seconds, say):
     """The parts that can go while the tests stay green, the files that the tests do not need, what nobody had the time to try, and the number of runs."""
-    free, unread, asked, late, runs, idle, busy = [], set(), set(), [], 0, list(copies), {}
+    free, unread, asked, late, runs, idle, busy, unbuilt = [], set(), set(), [], 0, list(copies), {}, []
     while queue or busy:
         while queue and idle and time.monotonic() < ends:
             queue.sort(key=lambda part: part.start - part.end)
@@ -328,8 +388,10 @@ def search(pool, copies, now, queue, ends, seconds, say):
             if green is None and time.monotonic() >= ends:
                 late.append(part)
             elif part.old is BROKEN:
-                unread |= {part.name} if green else set()
-            elif green:
+                unread |= {part.name} if green is True else set()
+            elif green == UNBUILT and not smaller(part, now[part.name]):
+                unbuilt.append(part)
+            elif green is True:
                 free.append(part)
                 if part.name not in asked:
                     asked.add(part.name)
@@ -337,7 +399,7 @@ def search(pool, copies, now, queue, ends, seconds, say):
             else:
                 queue += smaller(part, now[part.name])
             queue = [part for part in queue if part.name not in unread]
-    return [part for part in free if part.name not in unread], sorted(unread), late + queue, runs
+    return [part for part in free if part.name not in unread], sorted(unread), late + queue, runs, len(unbuilt)
 
 
 def without(folder, command, asked, minutes, most):
@@ -388,7 +450,7 @@ def without(folder, command, asked, minutes, most):
             return 2
         if nothing:
             parts = [broken(name, now[name]) for name in sorted({part.name for part in parts})]
-        free, unread, left, runs = search(pool, copies, now, parts, ends, 3 * slow + 10, say)
+        free, unread, left, runs, unbuilt = search(pool, copies, now, parts, ends, 3 * slow + 10, say)
     finally:
         say("")
         for one in copies:
@@ -423,9 +485,11 @@ def without(folder, command, asked, minutes, most):
         print(f"`{typed}` passes with these files broken too. It does not need them, or a build comes first:")
         print("\n".join(f"  {shown(name)}" for name in unread[:SHOWN_MAX]) + f"\n  and {len(unread) - SHOWN_MAX} more" * (len(unread) > SHOWN_MAX))
     if not (nothing or free or unread):
-        print(f"`{typed}` fails without this change" + (", and without any part of it that was tried: a test holds each one." if runs else "."))
+        print(f"`{typed}` fails without this change" + (", and without any part of it that was tried" + ": a test holds each one" * (not unbuilt) if runs else "") + ".")
+    if unbuilt:
+        print(f"No test was asked for {unbuilt} part{'s' * (unbuilt > 1)}: the code does not build without.")
     print((f"Not tried, for lack of time: {len(left)}. --minutes gives more. " if left else "") + spent)
-    return 1 if nothing or free or unread else 2 if left else 0
+    return 1 if nothing or free or unread else 2 if left or unbuilt else 0
 
 
 def main():
