@@ -20,6 +20,8 @@ from receipts import TEST_FILE, git, shown, tree_of
 
 # Claude Code waits two minutes for a command.
 MINUTES, SHOWN_MAX, TEXT_MAX, LIKE_MIN, LAST_LINES = 1.5, 20, 70, 0.6, 10
+SHELL = re.compile(r"(?:\S*/)?(?:ba|z|da)?sh (?:.* )?-\w*c$")  # What a person typed is the line after it.
+NOTES_MAX = 10  # GitHub shows ten for a step, and drops the others without a word.
 BROKEN = ("?)({#<?php (\n",)  # No language takes it. Svelte and PHP take most lines for a text to show: the end is for them.
 # The compiler of Go refuses a name that nobody uses, or that is gone: no test ran then.
 UNBUILT, REPAIRS_MAX = "unbuilt", 6
@@ -402,7 +404,14 @@ def search(pool, copies, now, queue, ends, seconds, say):
     return [part for part in free if part.name not in unread], sorted(unread), late + queue, runs, len(unbuilt)
 
 
-def without(folder, command, asked, minutes, most):
+def note(name, first, last, text):
+    """What GitHub Actions shows under these lines of the diff."""
+    for old, new in {"%": "%25", "\r": "%0D", "\n": "%0A", ":": "%3A", ",": "%2C"}.items():
+        name = name.replace(old, new)
+    print(f"::notice file={name},line={first},endLine={last},title=No test would miss this::" + text.replace("%", "%25"))
+
+
+def without(folder, command, asked, minutes, most, notes):
     root = tree_of(folder)
     base = base_of(root, asked) if root else None
     if not base:
@@ -413,7 +422,8 @@ def without(folder, command, asked, minutes, most):
     if all(alike(name, lines, before[name]) for name, lines in now.items()):
         print(f"reflexe without: no code changed since {base[:7]}, tests, comments, types and styles apart", file=sys.stderr)
         return 2
-    typed = shown(" ".join(command))
+    tops = {part.name: part.start + 1 for part in reversed(parts)}
+    typed = shown("; ".join(command[-1].split("\n")).strip("; ") if SHELL.match(" ".join(command[:-1])) else " ".join(command))
     say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
     home, copies, pool = tempfile.mkdtemp(prefix="reflexe-without-"), [], ThreadPoolExecutor(most)
     try:
@@ -465,9 +475,9 @@ def without(folder, command, asked, minutes, most):
     spent = f"{runs + 2} runs, {time.monotonic() - start:.0f} s."  # Those that only try a copy say nothing of the change.
     if nothing:
         print(f"`{typed}` passes without any of this change too. It proves nothing about it.")
+    rows = []
     if free:
         print(f"`{typed}` stays green without:")
-        rows = []
         for part in sorted(free):
             lines = now[part.name]
             if rows and rows[-1][0] == part.name and not any(line.strip() for line in lines[rows[-1][2]:part.start]):
@@ -484,6 +494,11 @@ def without(folder, command, asked, minutes, most):
     if unread:
         print(f"`{typed}` passes with these files broken too. It does not need them, or a build comes first:")
         print("\n".join(f"  {shown(name)}" for name in unread[:SHOWN_MAX]) + f"\n  and {len(unread) - SHOWN_MAX} more" * (len(unread) > SHOWN_MAX))
+    if notes:
+        told = [(name, first + 1, last, f"`{typed}` stays green without this.") for name, first, last, _ in rows]
+        told += [(name, tops[name], tops[name], f"`{typed}` passes with this file broken too. It does not need it, or a build comes first.") for name in unread]
+        for index, (*place, text) in enumerate(told[:NOTES_MAX], 1):
+            note(*place, text + f" {len(told) - index} more in the summary of the run." * (index == NOTES_MAX < len(told)))
     if not (nothing or free or unread):
         print(f"`{typed}` fails without this change" + (", and without any part of it that was tried" + ": a test holds each one" * (not unbuilt) if runs else "") + ".")
     if unbuilt:
@@ -493,17 +508,18 @@ def without(folder, command, asked, minutes, most):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="reflexe without", description=__doc__, usage="%(prog)s [--base COMMIT] [--minutes N] [--copies N] -- <test command>")
+    parser = argparse.ArgumentParser(prog="reflexe without", description=__doc__, usage="%(prog)s [--base COMMIT] [--minutes N] [--copies N] [--notes] -- <test command>")
     parser.add_argument("--base", metavar="COMMIT", help="what the change starts from (default: where this branch left the main one)")
     parser.add_argument("--minutes", type=float, default=MINUTES, help=f"when to stop (default {MINUTES})")
     parser.add_argument("--copies", type=int, metavar="N", default=min(COPIES_MAX, max(1, (os.cpu_count() or 2) // 2)), help=f"how many parts to try at the same time, {COPIES_MAX} at most (default here: %(default)s)")
+    parser.add_argument("--notes", action="store_true", help="in GitHub Actions: show each place under its lines of the diff")
     parser.add_argument("command", nargs=argparse.REMAINDER, help="the tests that speak of this change: the shorter they are, the more parts are tried")
     asked = parser.parse_args()
     command = asked.command[1:] if asked.command[:1] == ["--"] else asked.command
     if not command:
         parser.error("which tests? reflexe without -- npm test")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # The tests and the copy go away with it.
-    return without(os.path.realpath("."), command, asked.base, asked.minutes, max(1, min(COPIES_MAX, asked.copies)))
+    return without(os.path.realpath("."), command, asked.base, asked.minutes, max(1, min(COPIES_MAX, asked.copies)), asked.notes)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,26 @@
+name: What no test would miss
+description: Takes each part of a pull request away, runs your tests again, and shows the lines that no test would miss under the diff.
+inputs:
+  tests:
+    description: The command of your tests, as you type it. The shorter they are, the more parts are tried.
+    required: true
+  minutes:
+    description: When to stop.
+    default: "10"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TESTS: ${{ inputs.tests }}
+        MINUTES: ${{ inputs.minutes }}
+      run: |
+        # GitHub tests the merge of the pull request: its first parent is the branch it goes to. A checkout of one commit has no parent.
+        base=origin/$GITHUB_BASE_REF
+        if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+          base=HEAD^1
+          git rev-parse -q --verify "$base" >/dev/null || git fetch -q --no-tags --deepen=1 origin "$GITHUB_SHA" || true
+        fi
+        # Always green: some parts of a change need no test, so the list is for the person who reviews, and blocks nobody.
+        "$GITHUB_ACTION_PATH/bin/reflexe" without --notes --base "$base" --minutes "$MINUTES" -- bash -eo pipefail -c "$TESTS" 2>&1 |
+          tee /dev/stderr | sed -n '/^::/!s/^/    /p' >> "$GITHUB_STEP_SUMMARY" || true
