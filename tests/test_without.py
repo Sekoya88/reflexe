@@ -231,6 +231,7 @@ def test_notes_under_the_diff(shop):
         assert len(notes) == 10 and notes[-1].endswith(" 14 more in the summary of the run."), said
         assert "src/page9.py" in summary.read_text() and " more\n" not in summary.read_text(), "the whole list"
         assert "    `python3 -S test_cart.py` stays green without:\n      src/cart.py:10-11  if coupon" in summary.read_text() and "::" not in summary.read_text(), summary.read_text()
+    shop.expect(1, "comes first:\n  src/a, 100%.py\n", "\n  and 2 more\n", words=("--base", "HEAD^1"), tests=("python3", "-S", "test_cart.py"))
 
 
 @shop

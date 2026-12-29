@@ -13,17 +13,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
       - name: Shell and sandbox
         run: |
           sudo apt-get update -qq
           sudo apt-get install -qq -y zsh bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: What no test would miss
+      - name: The tests of this change
+        id: tests
         run: |
-          # The test files of this change only: the whole gate is too long to run it again for each part.
-          tests=$(git diff --name-only --diff-filter=d "origin/$GITHUB_BASE_REF...HEAD" -- '*/test_*.py' | sed 's/^/python3 /')
-          # The version of main, as `rules` does: a pull request that breaks the tool must not be judged by it.
-          npx --yes github:Sekoya88/reflexe without --base "origin/$GITHUB_BASE_REF" --minutes 10 -- sh -ec "${tests:-echo no test changed}" 2>&1 |
-            sed 's/^/    /' | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # The test files that it touches only: the whole gate is too long to run it again for each part.
+          echo "run=$(git diff --name-only --diff-filter=d HEAD^1 HEAD -- '*/test_*.py' | sed 's/.*/python3 &;/' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+      # The version of main, as `rules` does: a pull request that breaks the tool must not be judged by it.
+      - uses: Sekoya88/reflexe@main
+        if: steps.tests.outputs.run
+        with:
+          tests: ${{ steps.tests.outputs.run }}

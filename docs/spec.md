@@ -475,10 +475,10 @@ A part that still does not build, as most constants, is counted apart: "No test 
 
 **On a pull request.** `--notes COMMIT` adds a line for each place, that GitHub Actions shows as a note under the diff of this commit, with
 the numbers that the lines have there: ten at most, since it drops the others without a word. A file that no test opens gets one, on the
-first line of code that changed. The list in the output is whole then, and not cut at 20. When the tests do not pass in the copy, or when
-there is no commit to compare with, one warning says so. The [action](https://github.com/Sekoya88/reflexe/blob/main/action.yml) runs it on
-the merge that GitHub makes of the pull request, against its first parent, and puts the list in the summary. It ends with 0 whatever the
-answer. A command that a shell runs is shown without the shell.
+first line of code that changed. The list in the output is whole then, and not cut at 20. When the tests do not pass in the copy or do not
+end in time, or when there is no commit to compare with, one warning says so. The
+[action](https://github.com/Sekoya88/reflexe/blob/main/action.yml) runs it on the merge that GitHub makes of the pull request, against its
+first parent, and puts the list in the summary. It ends with 0 whatever the answer. A command that a shell runs is shown without the shell.
 
 | It does not see | What happens |
 | --- | --- |
