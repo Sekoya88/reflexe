@@ -371,9 +371,12 @@ def test_the_copy(shop):
     (place / "link").symlink_to("a/b"), (place / "nowhere").symlink_to("not/there"), os.utime(place / "a/b/c/d/e.js", (1, 1)), os.utime(place / "a/b", (2, 2))
     (place / "a/b/c").chmod(0o555)
 
-    def tree(root):  # A Mac gives a new date to the folders below the third level.
+    def undated(path, root):  # A Mac gives a new date to the folders below the third level.
+        return path.is_symlink() or sys.platform == "darwin" and path.is_dir() and len(path.relative_to(root).parts) > 3
+
+    def tree(root):
         paths = sorted(root.rglob("*"))
-        return [(str(path.relative_to(root)), (at := path.lstat()).st_mode, path.is_symlink() or path.is_dir() and len(path.relative_to(root).parts) > 3 or int(at.st_mtime), os.readlink(path) if path.is_symlink() else path.is_file() and path.read_bytes()) for path in paths]
+        return [(str(path.relative_to(root)), (at := path.lstat()).st_mode, undated(path, root) or int(at.st_mtime), os.readlink(path) if path.is_symlink() else path.is_file() and path.read_bytes()) for path in paths]
     try:
         assert without.copied(str(shop.root), str(shop.tmp / "one")) == [] and len(tree(shop.root)) > 40
         assert tree(shop.tmp / "one") == tree(shop.root)
