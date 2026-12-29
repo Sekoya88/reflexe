@@ -144,6 +144,19 @@ def test_what_changes_nothing(shop):
 
 
 @shop
+def test_types_are_no_parts(shop):
+    """A field of a type is not tried: alone, beside code that a test holds, or at the head of a block that can go."""
+    start = "interface Shop {\n  name: string\n}\nlet a = 1\ninterface Cart {\n  prices: number[]\n}\n"
+    shop.write("src/cart.ts", start), shop.commit()
+    shop.write("src/cart.ts", start.replace("string\n", "string\n  town?: string\n").replace("[]\n", "[]\n  coupon?: string\n}\nfunction pay(cart: Cart) {\n  return cart.coupon\n"))
+    held = ("sh", "-c", "grep -q 'function pay' src/cart.ts")
+    said = shop.expect(1, "stays green without:\n  src/cart.ts:11  return cart.coupon\nThe tests", words=("--base", "HEAD"), tests=held)
+    assert "\n5 runs, " in said, said
+    shop.write("src/b.ts", "let b = 1\n")
+    shop.expect(1, "  src/cart.ts:8-11  function pay(cart: Cart) {\n", words=("--base", "HEAD"), tests=("sh", "-c", "test -f src/b.ts"))
+
+
+@shop
 def test_a_block_and_a_line_inside(shop):
     """Both can go: the longer one is named."""
     shop.write("src/cart.py", BEFORE + "if prices:\n    start(1)\n"), shop.commit()
