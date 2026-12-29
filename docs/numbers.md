@@ -98,7 +98,7 @@ Sometimes the tests do not even open the file: this is so in 23 commits of the 7
 of its own, because better tests in the same place would change nothing. [That count](research.md#files-that-the-tests-never-open).
 
 In Go, the compiler often refuses the code before a test sees it, and `without` took this for a test: 199 parts of 364, on 31 commits. It now
-repairs the copy and asks again: a test holds 109 of the 199, 37 can go, and 53 are empty already or still do not build.
+repairs the copy and asks again: a test holds 113 of the 199, 37 can go, and 49 are empty already or still do not build.
 [That count](research.md#and-in-go).
 
 **Then, how to get the missing tests?** Ask for them. On 12 of these commits, 215 faults put by a program pass the tests. Claude Opus 5.6

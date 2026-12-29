@@ -466,7 +466,7 @@ Python is read as a tree. Elsewhere the look of a line decides, and the lines ab
 that lost its `return`. When it is the only one to fail, the part is asked again in the copy, with six builds at most:
 
 - a variable that nobody uses any more gets `_ = total`, or becomes `_`. An import stays as `_ "strings"`;
-- a declaration whose names are needed below keeps them, and loses its values: `total := sum(prices)` leaves a `total` of 0;
+- a declaration whose names are needed below keeps them, and loses its values: `total := sum(prices)` leaves a `total` of 0. This takes Go 1.18;
 - a function without its last `return` gives empty values;
 - `sum := 0` or `return nil` is empty already, so there is nothing to ask.
 

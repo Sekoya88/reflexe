@@ -444,8 +444,8 @@ FAIL	example.com/shop [build failed]
         assert built(f"func a(b int) {result} {{\n\tb()\n}}\n", no_return(3)) == f"func a(b int) {result} {{\n\tb()\nreturn {back}\n}}\n", result
 
     assert built("func a() (f func() int) {\n}\n", no_return(2)) == "func a() (f func() int) {\n}\n", "not read: the part is told apart"
-    empty = ["sum := 0", "\tseen, ok := map[string]bool{}, false", "var err error", "var a, b int = 0, 0  // none", "return nil", "return nil, 0", "found = []int{}", "lines := make([]string, 0, 3)"]
-    assert all(map(without.EMPTY.match, empty)) and not any(map(without.EMPTY.match, ["sum := 1", "return nil, err", "return", "a := []int{1}", "a := f(0)", "var a = f()"]))
+    empty = ["sum := 0", "\tseen, ok := map[string]bool{}, false", "var err error", "var a, b int = 0, 0  // none", "return nil", "return nil, 0", "found = []int{}", "lines := make([]string, 0, n)", "seen := make(map[string]int, n)", "done := make(chan struct{})"]
+    assert all(map(without.EMPTY.match, empty)) and not any(map(without.EMPTY.match, ["sum := 1", "return nil, err", "return", "a := []int{1}", "a := f(0)", "var a = f()", "a := make([]byte, n)", "a := make(chan int, 1)"]))
 
     def emptied(*lines):
         text = "".join(without.emptied(without.Part("cart.go", len(lines) - 1, len(lines), ()), [*lines, "go()\n"]))

@@ -24,7 +24,7 @@ BROKEN = ("?)({#<?php (\n",)  # No language takes it. Svelte and PHP take most l
 # The compiler of Go refuses a name that nobody uses, or that is gone: no test ran then.
 UNBUILT, REPAIRS_MAX = "unbuilt", 6
 REFUSED = re.compile(r"^(?:vet: )?(\S+\.go):(\d+):(\d+): (?:declared and not used: (\w+)|(\"[^\"]+\" imported.* and not used)|(missing return)|(no new variables)|undefined: (\w+)$)", re.M)
-NOTHING = r"""(?:0|0\.0|false|nil|""|``|[\w.\[\]*]+\{\}|make\(.*\))"""
+NOTHING = r"""(?:0|0\.0|false|nil|""|``|[\w.\[\]*]+\{\}|make\((?:map\[.*|chan\s[^,]*|\[\][^,]*,\s*0(?:,[^,]*)?)\))"""
 NAMES = r"\w+(?:\s*,\s*\w+)*"
 # `sum := 0`, `return nil`: a value that is empty already. Without it the code does not build, or does the same.
 EMPTY = re.compile(rf"\s*(?:var\s+{NAMES}\s+[^=]+|(?:(?:var\s+)?{NAMES}(?:\s+[\w.*\[\]]+)?\s*:?=|return)\s*{NOTHING}(?:\s*,\s*{NOTHING})*)\s*(?://.*)?$")

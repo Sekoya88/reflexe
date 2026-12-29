@@ -544,9 +544,9 @@ After a partial run that passed, 12 of 117 turns speak of all the tests (10 %, 6
 
 **Is the rest of the suite red then? Rarely, so nothing says it.** [The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/173):
 a sentence for this needs 10 % of the commits to turn red a test that they do not touch. It is 1 of 21, or 5 %, on the Python commits of
-[section 10](#10-green-with-the-change-green-without-it) whose suite runs here. Of 150 sessions whose last test run is green, 57 had run a part of
-the suite only since the last edit: one reader in three would see the sentence, and it would matter about once in twenty. A commit is what the
-agent kept, so what it had in hand when it stopped can be worse.
+[section 10](#10-green-with-the-change-green-without-it) whose suite runs here. The sentence would not be rare: in 57 of 150 other sessions whose last
+test run is green, only a part of the suite ran since the last edit. These are two sets, and nobody played the suite of the sessions. A
+commit is what the agent kept, so what it had in hand when it stopped can be worse.
 
 **A red test that turns green.** Which files did the agent edit between a test run that failed and the next one that passed? 170 such
 pairs with an edit, in 87 sessions of 48 people, known test runners only:
@@ -764,20 +764,21 @@ as in TypeScript, two commits at a time. In 10 of the 31, some tests open a port
 | | Asked | Seen |
 | --- | --- | --- |
 | "A test holds each one", and for a part it was the compiler | 30 % | 5 of 5 |
-| Parts that only the compiler held, and that get an answer once repaired | half | **146 of 199, or 73 %** |
+| Parts that only the compiler held, and that get an answer once repaired | half | **150 of 199, or 75 %** |
 
-- **Of the 146, a test holds 109, and 37 can go.** Of the 53 others, 38 are empty already, as `sum := 0` or `return nil`, and 15 still do not
+- **Of the 150, a test holds 113, and 37 can go.** Of the 49 others, 34 are empty already, as `sum := 0` or `return nil`, and 15 still do not
   build: 12 are constants. On the 31 commits, 364 parts were tried down to one statement.
 - Two of the five commits that were "held" now have a part that can go.
-- **It costs almost no time**: 848 runs and not 885, 29 seconds in the middle commit and not 27. A part that can go whole is not cut any more.
+- **It costs almost no time here**: 848 runs and not 885. The middle command took 29 seconds and not 27, its copies thrown away. A part that can
+  go whole is not cut any more.
 - No commit lost its answer. One lost its only line in the count, for lack of time: played alone, both versions name it, after 84 and 95 seconds.
 - 24 places are named by the new version only, a few of them because it had the time to reach them. All were read: 15 are code that a test
   should hold, as the median of an even number of values, a file read from a server, or the order of a list. The 9 others: an `os.Stdout`, a
   `main`, options, words, the helpers of a test.
 
-The repair was written on six commits, and corrected on four of them, before the count: these are in it. After the count, one more
-declaration is repaired, and the two commits that it could touch were played again. Five commits are few for the first rule. The compilers of
-Rust, Java, C# and Swift only warn about a name that nobody uses, and nobody counted there. One model wrote the tool and read the lines.
+The repair was written on six commits, and corrected on four of them, before the count: these are in it. After the count, two
+details changed, one of them found by a review, and the three commits that they could touch were played again. Five commits are few for the first
+rule. Rust, Java, C# and Swift accept a name that nobody uses, and nobody counted there. One model wrote the tool and read the lines.
 
 ### Files that the tests never open
 
