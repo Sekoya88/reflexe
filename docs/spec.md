@@ -442,6 +442,8 @@ What `receipts` does not see:
    checkout is replaced in the command, in the environment, and in the virtual environments that Python put inside. Several copies work at
    the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine. Each has a temporary folder
    of its own, the first one has yours.
+   A test of Rust holds the path of the program that it runs, so each file of Rust that Git knows is new in a copy: Cargo builds the project
+   again, and keeps the packages. A `CARGO_TARGET_DIR` outside the checkout gives way to a folder for each copy.
    Nothing is written in the checkout. The tests are yours, and run with your rights, as when you type them.
 2. **The change.** From the commit where the branch left `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`, the first that
    exists, or from `--base`, to the files on disk. Tests, by [their path](#13-receipts), and files that are not code are left as they are.
@@ -493,5 +495,6 @@ the shell.
 | Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout, and the copies share it with each other. If that breaks a run only now and then, a part is missed: `--copies 1` |
 | A process that a test starts in a session of its own | It ends with the copies if its command holds their path. A bare `sleep 1000` goes on |
 | Two parts that do the same work | Each one can go alone, so both are named |
+| A folder of builds that the settings of Cargo put outside the checkout | The copies and the checkout build in the same place: the answer can be wrong. `CARGO_TARGET_DIR=target` before the command |
 | A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing", and "broken too" for each file |
 | Tests that forgive a file which does not load, as an optional import | The file counts as one that they do not read |

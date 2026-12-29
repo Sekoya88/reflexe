@@ -207,6 +207,12 @@ class Copy:
         self.env = {name: self.moved(value) for name, value in os.environ.items()}
         # Python trusts the date and the size of a file for its cache. In a worktree, the copy shares the index of the person.
         self.env.update(PYTHONDONTWRITEBYTECODE="1", GIT_OPTIONAL_LOCKS="0", PWD=str(self.folder))
+        # Cargo takes the build in the copy for its own, and a test holds the path of the program that it runs: new files are built again.
+        for name in git(root, "ls-files", "-co", "--exclude-standard", "-z", "--", "*.rs").split("\0")[:-1]:
+            with contextlib.suppress(FileNotFoundError):
+                os.utime(self.tree / name, follow_symlinks=False)
+        if os.path.relpath(os.path.join(self.folder, self.env.get("CARGO_TARGET_DIR", "")), self.tree).startswith(".."):
+            self.env["CARGO_TARGET_DIR"] = str(self.home / "target")
         # The programs and the links of a virtual environment hold the path of the checkout: they would test the code of the person.
         for home in [config.parent for depth in ("", "*/", "*/*/", "*/*/*/") for config in self.tree.glob(f"{depth}pyvenv.cfg")]:
             for path in [path for name in ("bin/*", "lib/python*/site-packages/*.pth", "lib/python*/site-packages/__editable__*") for path in home.glob(name)]:
