@@ -2,6 +2,8 @@
 import contextlib
 import io
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -40,6 +42,32 @@ try:
 except ValueError:
     sys.exit(0)
 sys.exit(1)
+"""
+GO = """package shop
+
+import (
+	"strings"
+)
+
+func Total(prices []int, coupon string) int {
+	sum := 0
+	for _, price := range prices {
+		sum += price
+	}
+	rate, known := rates(coupon)
+	if known {
+		sum = sum * rate / 100
+	}
+	return sum
+}
+
+func rates(coupon string) (int, bool) {
+	name := strings.ToLower(coupon)
+	if name == "half" {
+		return 70, true
+	}
+	return 1, false
+}
 """
 
 
@@ -223,7 +251,7 @@ def test_a_run_that_never_ends():
         assert copy.run(0.5) is None and time.monotonic() - start < 10
         assert gone((copy.tree / "child").read_text().strip()), "its children go with it"
         part = without.Part("src/cart.py", 0, 2, ())
-        assert without.search(None, [copy], {"src/cart.py": ["a\n", "b\n"]}, [part], 0, 1, print) == ([], [], [part], 0), "what was not tried is counted"
+        assert without.search(None, [copy], {"src/cart.py": ["a\n", "b\n"]}, [part], 0, 1, print) == ([], [], [part], 0, 0), "what was not tried is counted"
 
 
 @shop
@@ -362,6 +390,71 @@ def test_cut_in_the_middle(shop):
         assert running.wait(5) == 143 and not list(shop.tmp.iterdir()), "nothing stays behind"
         found = pids.read_text().splitlines()
         assert len(found) >= count and all(map(gone, found)), found
+
+
+@shop
+def test_what_does_not_build(shop):
+    """A test command that builds first, as the one of Go: a red build is not a red test."""
+    shop.write("src/cart.py", BEFORE + "A = 1\nB = 2\n")
+    build = "grep -q A src/cart.py || { echo 'FAIL shop [build failed]'; exit 1; }"
+    said = shop.expect(2, "that was tried.\n", "No test was asked for 1 part: the code does not build without.", tests=("sh", "-c", build + "; grep -q B src/cart.py"))
+    assert "holds each one" not in said, said
+
+
+@shop
+def test_go(shop):
+    """What only the compiler holds is asked to the tests."""
+    if not shutil.which("go"):
+        print("  no go here: its compiler is not tried")
+        return
+    test = 'package shop\n\nimport "testing"\n\nfunc TestTotal(t *testing.T) {\n\tif Total([]int{1, 2}, "%s") != %d {\n\t\tt.Fatal("sum")\n\t}\n}\n'
+    shop.git("switch", "-q", "main"), shop.write("go.mod", "module example.com/shop\n\ngo 1.21\n")
+    shop.write("cart.go", "package shop\n\nfunc Total(prices []int, coupon string) int {\n\treturn 0\n}\n"), shop.commit(), shop.git("switch", "-q", "-C", "coupon")
+    shop.write("cart.go", GO), shop.write("cart_test.go", test % ("HALF", 2))
+    env = {"GOCACHE": str(shop.root.parent / "cache"), "GOFLAGS": "-buildvcs=false", "GOTOOLCHAIN": "local", "GOTELEMETRY": "off"}
+    said = shop.expect(1, "cart.go:24  return 1, false", tests=("env", *(f"{name}={value}" for name, value in env.items()), "go", "test", "./..."))
+    assert said.count("cart.go:") == 1 and "No test was asked" not in said, said
+
+
+def test_what_go_refuses():
+    """The words of Go 1.27, and what the part becomes."""
+    said = """# example.com/shop
+./cart.go:4:2: "strings" imported and not used
+./cart.go:9:2: declared and not used: sum
+./cart.go:10:8: declared and not used: known
+vet: ./cart.go:12:1: missing return
+./cart.go:14:7: no new variables on left side of :=
+./cart.go:15:3: undefined: rate
+./cart.go:16:7: cart.old undefined (type Cart has no field or method old)
+FAIL	example.com/shop [build failed]
+"""
+    found = [one[1:] for one in without.REFUSED.findall(said)]
+    assert [next(part for part in one[2:] if part) for one in found] == ['"strings" imported and not used', "sum", "known", "missing return", "no new variables", "rate"], found
+
+    def built(text, *refused):
+        return "".join(without.built(without.lines_of(text.encode()), refused))
+    unused, no_return, none_new = [lambda line, column=1, name="", which=which: (line, column, *(name if index == which and name else "x" * (index == which) for index in range(4)), "") for which in (0, 2, 3)]
+    assert built("\trate, known := rates()\n", unused(1, 8, "known"), unused(1, 8, "known")) == "\trate, known := rates()\n_ = known\n", "said twice"
+    assert built("\té, known := rates(\n", unused(1, 6, "known")) == "\té, _ := rates(\n", "columns are bytes"
+    assert built("\tfor rate, known := range a {\n", unused(1, 6, "rate"), unused(1, 12, "known")) == "\tfor _, _ = range a {\n"
+    assert built('import "strings"\n', (1, 8, "", "x", "", "", "")) == 'import _ "strings"\n'
+    assert built('\ts "strings"\n', (1, 2, "", "x", "", "", "")) == '\t_ "strings"\n'
+    assert built("\ta := 1\n", none_new(1)) == "\ta = 1\n"
+    for result, back in (("int", "*new(int)"), ("(int, error)", "*new(int), *new(error)"), ("(sum int, err error)", ""), ("map[string]int", "*new(map[string]int)")):
+        assert built(f"func a(b int) {result} {{\n\tb()\n}}\n", no_return(3)) == f"func a(b int) {result} {{\n\tb()\nreturn {back}\n}}\n", result
+
+    assert built("func a() (f func() int) {\n}\n", no_return(2)) == "func a() (f func() int) {\n}\n", "not read: the part is told apart"
+    empty = ["sum := 0", "\tseen, ok := map[string]bool{}, false", "var err error", "var a, b int = 0, 0  // none", "return nil", "return nil, 0", "found = []int{}", "lines := make([]string, 0, 3)"]
+    assert all(map(without.EMPTY.match, empty)) and not any(map(without.EMPTY.match, ["sum := 1", "return nil, err", "return", "a := []int{1}", "a := f(0)", "var a = f()"]))
+
+    def emptied(*lines):
+        text = "".join(without.emptied(without.Part("cart.go", len(lines) - 1, len(lines), ()), [*lines, "go()\n"]))
+        assert text.startswith("".join(lines[:-1])), text
+        return re.findall(r"reflexeLost\(&(\w+)\)", text), "init()" in text
+    for line, names in (("\ta := 1\n", "a"), ("\ta, _, b := f()\n", "ab"), ("\tvar a, b = 1, 2\n", "ab"), ("\tvar a *shop.Cart = c\n", "a"), ("\tif a == 1 {\n", "")):
+        assert emptied("func f() {\n", line) == (list(names), False), line
+    assert emptied("var a = 1\n") == emptied("var (\n", "\ta = 1\n") == (["a"], True) and emptied("const (\n", "\ta = 1\n") == ([], False)
+    assert without.quiet("cart.go", ['\tm "math"\n'], 0) and not without.quiet("cart.go", ['\treturn "math"\n'], 0) and not without.quiet("cart.go", ['\t"math",\n'], 0)
 
 
 def test_statements():
