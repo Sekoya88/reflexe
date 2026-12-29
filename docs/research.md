@@ -782,8 +782,8 @@ rule. Rust, Java, C# and Swift accept a name that nobody uses, and nobody counte
 
 ### How long does it take?
 
-The time that each answer above gives on its last line, with a limit of two minutes, on a laptop with ten processors, often two commits at a time. In Python the command was often the
-whole suite, elsewhere the test files of the commit:
+The time that each answer above gives on its last line, with a limit of two minutes, on a laptop with ten processors, often two commits at a
+time. In Python the command was often the whole suite, elsewhere the test files of the commit:
 
 | Commits with an answer | Middle one | Under a minute | Cut by the limit |
 | --- | --- | --- | --- |
@@ -792,8 +792,8 @@ whole suite, elsewhere the test files of the commit:
 | Go: 31 | 26 s | 24 | 6 |
 | **All: 126** | **18 s** | **100** | **18** |
 
-A machine of GitHub has fewer processors, so fewer copies work side by side there. Nobody measured it on these commits. A project whose suite
-takes several minutes is not in the draw.
+A machine of GitHub has fewer processors, so fewer copies work side by side there. Nobody measured it on these commits. And
+the table only holds the commits that had an answer: a suite of several minutes takes longer than that.
 
 ### Files that the tests never open
 
