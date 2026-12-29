@@ -107,6 +107,9 @@ These sessions had no shell. With one, the same request caught 153 faults of 185
 this from chance. We also made a command of it, `/reflexe:tests`. It caught fewer than the sentence, twice, so we did not keep it:
 [paste the sentence](research.md#in-a-session-with-a-shell-and-as-a-command).
 
+**It does less in TypeScript or JavaScript:** 153 faults of 219, on 12 other projects. Our rule asked for 70 % to say that the advice holds there too, and this
+is 69.9 %. Of the 66 faults that it missed, 47 are in three of the projects. [That bench](research.md#the-same-request-in-typescript).
+
 ## Claude Code stops running the suite twice
 
 This one is live, with a real model, on a pipe that we imposed: [the runs](research.md#3-real-claude-code-with-and-without-the-layer).
