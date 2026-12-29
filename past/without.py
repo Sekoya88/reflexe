@@ -28,8 +28,8 @@ CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|c
 QUIET = re.compile(r"""\s*(?:$|\#|//|\{?/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
     |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s
     |(?:console|log|logger|logging|_logger|\w+\.log|\w+\.logger)\.\w+\(|debugger\b|print(?:ln|f)?\(|echo\s
-    |(?!default\b)(?:readonly\s+)?(?:[\w$]+|\[[^\]]*\]|"[^"]*"|'[^']*')\??:\s(?:[^=(){}]|=>|\([^()]*\)|\{[^{}]*\})*;\s*$
-    |["']?(?:\w*[dD]escription|desc|title|label|placeholder|tooltip|help|hint|caption)["']?\s*[:=]\s*["'`](?!.*\$\{)
+    |(?!default\b)(?:readonly\s+)?(?:[\w$]+|\[[^\]]*\]|"[^"]*"|'[^']*')\??:\s(?:[^=(){}]|=>|(?<!\w)\([^()]*\)|\{[^{}]*\})*;\s*$
+    |["']?(?:\w*[dD]escription|desc|title|label|placeholder|tooltip|help|hint|caption)["']?\s*[:=]\s*["'`](?!.*\$\{)[^"'`\s]+\s
     |__\w+__\s*[=:]|if\s+(?:__name__|(?:\w+\.)?TYPE_CHECKING)\b|(?:const\s+)?_?(?:log(?:ger)?|LOG(?:GER)?)\s*=\s)""", re.X)
 # What stands deeper than one of these is a type too, or a name.
 TYPES = re.compile(r"\s*(?:export\s+)?(?:declare\s+)?(?:(?:type|interface)\s+\w|import\s*(?:type\s*)?\{)")

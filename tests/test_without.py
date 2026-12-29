@@ -348,11 +348,13 @@ async function pay(options: {
   done: (state: State) => void;<
   how: { card: string; code: number };<
   first = 3;
+  fail: free(cart);
 }, retry?: number) {
   const plan = {
     description: "Pay the cart",<
     title: `${retry} times`,
     label: names.pay,
+    label: "paid",
     price: 1, when: () => { go(); } };
   switch (plan.price) {
     default: return ask(cart,
