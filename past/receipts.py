@@ -139,6 +139,8 @@ def changed_tests(root, files, old):
 
 
 def few(names):
+    if not names:
+        return "nothing at all"
     return ", ".join(names[:NAMES_MAX]) + (f" and {len(names) - NAMES_MAX} more" if len(names) > NAMES_MAX else "")
 
 

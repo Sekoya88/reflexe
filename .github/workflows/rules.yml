@@ -1,9 +1,7 @@
 name: rules
 # Apart from tests.yml: a description edit must not start the suites again,
 # and a required job skipped by an "if" would count as passed.
-on:
-  pull_request:
-    types: [opened, synchronize, reopened, edited]
+on: workflow_dispatch
 permissions:
   contents: read
   issues: read

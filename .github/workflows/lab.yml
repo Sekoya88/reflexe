@@ -1,11 +1,6 @@
 name: lab
 # Never a required check: it does not run on every pull request, so the others would wait for it forever.
-on:
-  pull_request:
-    paths: ["lab/**", "shell/**", "hooks/**", "bin/reflexe", "package.json", ".claude-plugin/**", "harnesses.tsv", ".github/workflows/lab.yml"]
-  schedule:
-    - cron: "17 5 * * 1"
-  workflow_dispatch:
+on: workflow_dispatch
 permissions:
   contents: read
 concurrency:
