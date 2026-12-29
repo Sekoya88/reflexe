@@ -210,15 +210,15 @@ def test_notes_under_the_diff(shop):
     shop.git("clone", "-q", "--depth", "1", f"file://{shop.root}", str(clone))
     head = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     step = textwrap.dedent((ROOT / "action.yml").read_text().split("run: |\n")[1])
-    env = {**os.environ, "TMPDIR": str(shop.tmp), "GITHUB_ACTION_PATH": str(ROOT), "GITHUB_SHA": head, "GITHUB_BASE_REF": "main", "GITHUB_STEP_SUMMARY": str(summary), "MINUTES": MINUTES}
-    for tests, code in (("python3 -S test_cart.py\n", 1), ("false | true", 2)):
-        done = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step], cwd=clone, env={**env, "TESTS": tests}, capture_output=True, text=True, timeout=SECONDS_MAX)
+    env = {**os.environ, "TMPDIR": str(shop.tmp), "GITHUB_ACTION_PATH": str(ROOT), "GITHUB_BASE_REF": "release", "GITHUB_STEP_SUMMARY": str(summary), "MINUTES": MINUTES}
+    for tests, sha, why in (("python3 -S test_cart.py\n", head, None), ("false | true", head, "`false | true` does not pass in a copy"), ("true", "another", "no commit to compare with")):
+        done = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step], cwd=clone, env={**env, "TESTS": tests, "GITHUB_SHA": sha}, capture_output=True, text=True, timeout=SECONDS_MAX)
         said = done.stdout + done.stderr
         assert done.returncode == 0, said
         notes = [line for line in said.splitlines() if line.startswith("::")]
-        if code == 2:
-            assert len(notes) == 1 and notes[0].startswith("::warning title=No answer from reflexe without::`false | true` does not pass in a copy"), said
-            assert "    reflexe without: `false | true` does not pass in a copy" in summary.read_text(), said
+        if why:
+            assert len(notes) == 1 and notes[0].startswith(f"::warning title=No answer from reflexe without::{why}"), said
+            assert f"    reflexe without: {why}" in summary.read_text(), said
             continue
         title = "title=No test would miss this::`python3 -S test_cart.py`"
         assert notes[0] == f"::notice file=src/cart.py,line=10,endLine=11,{title} stays green without this.", said
