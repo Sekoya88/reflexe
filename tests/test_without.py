@@ -109,6 +109,22 @@ def test_a_test_holds_each_part(shop):
 
 
 @shop
+def test_a_file_that_the_tests_never_open(shop):
+    """One line for the file, one run more, and nothing else is tried in it. Better assertions would change nothing."""
+    page = "def page(words):\n    return words.upper()\n\n\n"
+    shop.write("src/page.py", page + "def foot():\n    return 1\n"), shop.commit(), shop.git("branch", "-f", "main")
+    shop.write("src/page.py", page.replace("upper", "lower") + "HEAD = 1\n\n\ndef foot():\n    return 2\n")
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + STRONG)
+    said = shop.expect(1, "`python3 -S test_cart.py` passes with these files broken too. It does not read them, or a build comes first:\n  src/page.py\n14 runs, ", words=("--copies", "1"),
+                       tests=("python3", "-S", "test_cart.py"))
+    assert "stays green without" not in said and "a test holds" not in said, said
+    shop.write("test_cart.py", HEAD + WEAK)
+    shop.expect(1, "stays green without:\n  src/cart.py:10-11", "The tests are too weak", "comes first:\n  src/page.py\n")
+    shop.write("test_cart.py", "import os\nassert os.path.exists('src/cart.py')\n")
+    shop.expect(1, "It proves nothing about it.\n", "comes first:\n  src/cart.py\n  src/page.py\n4 runs, ")
+
+
+@shop
 def test_a_test_that_proves_nothing(shop):
     """The new file goes and the old one comes back, before the tests of the change run."""
     shop.git("rm", "-q", "src/cart.py")
@@ -123,7 +139,7 @@ def test_rights_and_programs(shop):
     (shop.root / "tool").unlink(), shop.write("new", "#!/bin/sh\necho new\n"), (shop.root / "new").chmod(0o755)
     shop.write("src/cart.py", AFTER), (shop.root / "src/cart.py").chmod(0o444), (shop.root / "vendor").chmod(0o555), (shop.root / "locked").mkdir(0)
     try:
-        shop.expect(1, "the copy is not whole: ", "locked", "src/cart.py:", tests=("sh", "-c", 'test "$(./new)" = new'))
+        shop.expect(1, "the copy is not whole: ", "locked", "broken too", "  src/cart.py\n", tests=("sh", "-c", 'test "$(./new)" = new'))
         shop.expect(1, "proves nothing", words=("--base", "HEAD"), tests=("sh", "-c", 'test "$(./new || ./tool)"'))
     finally:
         (shop.root / "vendor").chmod(0o755), (shop.root / "locked").chmod(0o755)
@@ -135,7 +151,8 @@ def test_what_changes_nothing(shop):
     typed = BEFORE.replace("prices)", "prices: list) -> float", 1).replace("    return", "    words: str = 'a'\n    return")
     shop.write("src/cart.py", BEFORE.replace("    return", "    words = 'a'\n    return")), shop.write("page.js", "f(a, b)\n"), shop.commit()
     shop.write("src/cart.py", '"""A cart."""\n__version__ = "2"\nlogger = print\n' + typed), shop.write("page.js", "f(\n  a,\n  b)\n")
-    assert "2 runs" in shop.expect(1, "passes without any of this change too"), "a version is not a part"
+    # A version is not a part. The tests open cart.py, and page.js is new.
+    shop.expect(1, "passes without any of this change too. It proves nothing about it.\n", "comes first:\n  page.js\n4 runs, ")
     shop.write("src/cart.py", typed)
     shop.expect(2, "tests, comments, types and styles apart", words=("--base", "HEAD"))
     shop.write("src/cart.py", typed + "class Coupon:\n    old: bool\n")
@@ -151,9 +168,9 @@ def test_types_are_no_parts(shop):
     shop.write("src/cart.ts", start.replace("string\n", "string\n  town?: string\n").replace("[]\n", "[]\n  coupon?: string\n}\nfunction pay(cart: Cart) {\n  return cart.coupon\n"))
     held = ("sh", "-c", "grep -q 'function pay' src/cart.ts")
     said = shop.expect(1, "stays green without:\n  src/cart.ts:11  return cart.coupon\nThe tests", words=("--base", "HEAD"), tests=held)
-    assert "\n5 runs, " in said, said
+    assert "\n6 runs, " in said, said
     shop.write("src/b.ts", "let b = 1\n")
-    shop.expect(1, "  src/cart.ts:8-11  function pay(cart: Cart) {\n", words=("--base", "HEAD"), tests=("sh", "-c", "test -f src/b.ts"))
+    shop.expect(1, "  src/cart.ts:8-11  function pay(cart: Cart) {\n", words=("--base", "HEAD"), tests=("sh", "-c", "grep -q prices src/cart.ts && test -f src/b.ts"))
 
 
 @shop
@@ -206,7 +223,7 @@ def test_a_run_that_never_ends():
         assert copy.run(0.5) is None and time.monotonic() - start < 10
         assert gone((copy.tree / "child").read_text().strip()), "its children go with it"
         part = without.Part("src/cart.py", 0, 2, ())
-        assert without.search(None, [copy], {"src/cart.py": ["a\n", "b\n"]}, [part], 0, 1, print) == ([], [part], 0), "what was not tried is counted"
+        assert without.search(None, [copy], {"src/cart.py": ["a\n", "b\n"]}, [part], 0, 1, print) == ([], [], [part], 0), "what was not tried is counted"
 
 
 @shop

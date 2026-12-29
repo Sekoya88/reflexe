@@ -453,6 +453,9 @@ What `receipts` does not see:
    tried. If they fail, it is cut: each changed line goes back to the old line it looks like, then each statement goes away with the deeper
    lines that follow it, then the statements inside. The largest first, until the time is over. The copies are in that time. To throw them away
    comes last and is only estimated, from the time that the first one took: on a machine that slows down, the command can end late.
+5. **The files that no test opens.** Once a part of a file can go, a line that no language takes stands in for the file, for one run. If the
+   tests still pass, they do not read it, or they read a build of it: the file gets one line, and nothing more is tried in it. When the whole
+   change can go, each file with a part gets this run.
 
 It accuses only on a run that ended with 0. A failure, a run that lasts three times the first one and ten seconds more, or a version that is
 not code any more all count as "a test holds it". Nothing is run for a comment, a type, an import, a line for a log, a version, a text that
@@ -467,4 +470,5 @@ Python is read as a tree. Elsewhere the look of a line decides, and the lines ab
 | Tests that answer at random | A green run by luck names a part that is held. The other way round, a part is missed |
 | Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout, and the copies share it with each other. If that breaks a run only now and then, a part is missed: `--copies 1` |
 | Two parts that do the same work | Each one can go alone, so both are named |
-| A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing" |
+| A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing", and "broken too" for each file |
+| Tests that forgive a file which does not load, as an optional import | The file counts as one that they do not read |

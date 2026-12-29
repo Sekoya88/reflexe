@@ -20,6 +20,7 @@ from receipts import TEST_FILE, git, shown, tree_of
 
 # Claude Code waits two minutes for a command.
 MINUTES, SHOWN_MAX, TEXT_MAX, LIKE_MIN, LAST_LINES = 1.5, 20, 70, 0.6, 10
+BROKEN = ("?)(\n",)  # No language takes it: tests that pass with this in place of a file do not read the file.
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
@@ -300,15 +301,19 @@ def smaller(part, lines):
     return [one for one in found if not quiet(one.name, lines, one.start) and not alike(one.name, lines, taken(one, lines))]
 
 
+def broken(name, lines):
+    return Part(name, 0, len(lines), BROKEN)
+
+
 def search(pool, copies, now, queue, ends, seconds, say):
-    """The parts that can go while the tests stay green, those that nobody had the time to try, and the number of runs."""
-    free, late, runs, idle, busy = [], [], 0, list(copies), {}
+    """The parts that can go while the tests stay green, the files that the tests do not read, the parts that nobody had the time to try, and the number of runs."""
+    free, unread, asked, late, runs, idle, busy = [], set(), set(), [], 0, list(copies), {}
     while queue or busy:
         while queue and idle and time.monotonic() < ends:
             queue.sort(key=lambda part: part.start - part.end)
             part = queue.pop(0)
             lines = now[part.name]
-            if alike(part.name, lines, taken(part, lines)) is None:
+            if part.old is not BROKEN and alike(part.name, lines, taken(part, lines)) is None:
                 queue += smaller(part, lines)
                 continue
             copy = idle.pop()
@@ -320,13 +325,19 @@ def search(pool, copies, now, queue, ends, seconds, say):
             copy, part = busy.pop(done)
             idle.append(copy)
             green, runs = done.result(), runs + 1
-            if green is None and time.monotonic() >= ends:
+            if part.old is BROKEN:
+                unread |= {part.name} if green else set()
+            elif green is None and time.monotonic() >= ends:
                 late.append(part)
             elif green:
                 free.append(part)
+                if part.name not in asked:
+                    asked.add(part.name)
+                    queue.append(broken(part.name, now[part.name]))
             else:
                 queue += smaller(part, now[part.name])
-    return free, late + queue, runs
+            queue = [part for part in queue if part.name not in unread]
+    return [part for part in free if part.name not in unread], sorted(unread), [part for part in late + queue if part.old is not BROKEN], runs
 
 
 def without(folder, command, asked, minutes, most):
@@ -375,7 +386,9 @@ def without(folder, command, asked, minutes, most):
             why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes" + f", {cost:.0f} s of them to copy this checkout" * (cost > 5) + ": --minutes"
             print("\n".join([f"reflexe without: `{typed}` {why}", *map(shown, said)]), file=sys.stderr)
             return 2
-        free, left, runs = ([], [], 0) if nothing else search(pool, copies, now, parts, ends, 3 * slow + 10, say)
+        if nothing:
+            parts = [broken(name, now[name]) for name in {part.name for part in parts}]
+        free, unread, left, runs = search(pool, copies, now, parts, ends, 3 * slow + 10, say)
     finally:
         say("")
         for one in copies:
@@ -387,8 +400,7 @@ def without(folder, command, asked, minutes, most):
             shutil.rmtree(home, ignore_errors=True)
     spent = f"{runs + 2} runs, {time.monotonic() - start:.0f} s."  # Those that only try a copy say nothing of the change.
     if nothing:
-        print(f"`{typed}` passes without any of this change too. It proves nothing about it.\n{spent}")
-        return 1
+        print(f"`{typed}` passes without any of this change too. It proves nothing about it.")
     if free:
         print(f"`{typed}` stays green without:")
         rows = []
@@ -405,10 +417,13 @@ def without(folder, command, asked, minutes, most):
             print(f"  and {len(rows) - SHOWN_MAX} more")
         # An agent that reads "test these lines" forgets the others: measured.
         print("The tests are too weak for this change, and these lines only show where it was seen. Write the tests that would catch a mistake anywhere in the change.")
-    else:
+    if unread:
+        print(f"`{typed}` passes with these files broken too. It does not read them, or a build comes first:")
+        print("\n".join(f"  {shown(name)}" for name in unread[:SHOWN_MAX]) + f"\n  and {len(unread) - SHOWN_MAX} more" * (len(unread) > SHOWN_MAX))
+    if not (nothing or free or unread):
         print(f"`{typed}` fails without this change" + (", and without any part of it that was tried: a test holds each one." if runs else "."))
     print((f"Not tried, for lack of time: {len(left)}. --minutes gives more. " if left else "") + spent)
-    return 1 if free else 2 if left else 0
+    return 1 if nothing or free or unread else 2 if left else 0
 
 
 def main():
