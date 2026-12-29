@@ -90,7 +90,7 @@ for more than half of the parts, a report of coverage shows nothing missing: the
 at what it did.
 [How it was counted, and what it does not show](research.md#10-green-with-the-change-green-without-it).
 
-In TypeScript, on 39 other commits: in 27 a part can go, in 1 the whole change can go. There too, 13 of the 20 parts that we read should have
+In TypeScript or JavaScript, on 39 other commits: in 27 a part can go, in 1 the whole change can go. There too, 13 of the 20 parts that we read should have
 a test. Our first filter also named types and comments, which no test can hold: only 8 of 20 were worth it. We repaired it and counted
 again. [That count](research.md#and-in-typescript).
 
