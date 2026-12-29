@@ -28,15 +28,18 @@ CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|c
 QUIET = re.compile(r"""\s*(?:$|\#|//|\{?/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
     |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s
     |(?:console|log|logger|logging|_logger|\w+\.log|\w+\.logger)\.\w+\(|debugger\b|print(?:ln|f)?\(|echo\s
-    |(?!default\b)(?:readonly\s+)?(?:[\w$]+|\[[^\]]*\]|"[^"]*"|'[^']*')\??:\s(?:[^=(){}]|=>|(?<!\w)\([^()]*\)|\{[^{}]*\})*;\s*$
-    |["']?(?:\w*[dD]escription|desc|title|label|placeholder|tooltip|help|hint|caption)["']?\s*[:=]\s*["'`](?!.*\$\{)[^"'`\s]+\s
+    |["']?(?:\w*[dD]escription|desc|title|label|placeholder|tooltip|help|hint|caption)["']?\s*[:=]\s*(?P<mark>["'`])(?!.*\$\{)[^"'`\s]+\s(?:(?!(?P=mark))[^\\]|\\.)*(?P=mark)\s*[,;]?\s*$
     |__\w+__\s*[=:]|if\s+(?:__name__|(?:\w+\.)?TYPE_CHECKING)\b|(?:const\s+)?_?(?:log(?:ger)?|LOG(?:GER)?)\s*=\s)""", re.X)
 # What stands deeper than one of these is a type too, or a name.
 TYPES = re.compile(r"\s*(?:export\s+)?(?:declare\s+)?(?:(?:type|interface)\s+\w|import\s*(?:type\s*)?\{)")
-STYLE = re.compile(r"""\bclass(?:Name)?=(?:"[^"]*"|\{[^{}]*\})""")
+# `name: Type;` in the middle of a function. A field of an object ends with a comma, and a label comes before a loop.
+FIELD = re.compile(r"""\s*(?!default\b)(?:readonly\s+)?(?:[\w$]+|\[[^\]]*\]|"[^"]*"|'[^']*')\??:\s(?:[^=(){}]|=>|(?<!\w)\([^()]*\)|\{[^{}]*\})*;\s*$""")
+TYPED = re.compile(r"\.(?:[cm]?tsx?|vue|svelte)$")
+STYLE = re.compile(r"""(?<=\s)class(?:Name)?\s*=\s*(?:"[^"]*"|'[^']*'|\{[^{}]*\})""")
+STYLED = re.compile(r"\.(?:[jt]sx|vue|svelte)$")
 MARKS = re.compile(r"""\"{3}|'{3}|(?<!\\)`""")
 # These lines end or go on with the statement above them.
-CLOSES = re.compile(r"\s*(?:[)\]}]|(?:end|else|elif|elsif|except|rescue|catch|finally|ensure|fi|done|esac)\b)")
+CLOSES = re.compile(r"\s*(?:[)\]}]|(?:else|elif|elsif|except|rescue|catch|finally|ensure)\b|(?:end|fi|done|esac)\b(?!\s*[:=]))")
 
 
 class Part(NamedTuple):
@@ -71,8 +74,10 @@ class Plain(ast.NodeTransformer):
 
 def plain(name, lines):
     text = "".join(lines or ())
+    if STYLED.search(name):
+        text = STYLE.sub("", text)
     try:
-        return ast.dump(Plain().visit(ast.parse(text.encode(errors="surrogateescape")))) if name.endswith(".py") else "".join(STYLE.sub("", text).split())
+        return ast.dump(Plain().visit(ast.parse(text.encode(errors="surrogateescape")))) if name.endswith(".py") else "".join(text.split())
     except (SyntaxError, ValueError):
         return None
 
@@ -91,8 +96,8 @@ def depth(line):
     return len(line) - len(line.lstrip())
 
 
-def quiet(lines, index):
-    if QUIET.match(lines[index]):
+def quiet(name, lines, index):
+    if QUIET.match(lines[index]) or TYPED.search(name) and FIELD.match(lines[index]):
         return True
     deep = depth(lines[index])
     for above in range(index - 1, -1, -1):
@@ -270,7 +275,7 @@ def parts_of(root, base, now, before):
         if lines is None:
             continue
         for part in hunks(root, base, name) if before[name] is not None else [Part(name, 0, len(lines), ())]:
-            if any(not quiet(lines, start) for start, _ in statements(lines, part.start, part.end)) and not alike(name, lines, taken(part, lines)):
+            if any(not quiet(name, lines, start) for start, _ in statements(lines, part.start, part.end)) and not alike(name, lines, taken(part, lines)):
                 found.append(part)
     return found
 
@@ -292,7 +297,7 @@ def smaller(part, lines):
         if part.name.endswith(".py") and alike(part.name, lines, taken(one, lines)) is None:
             one = one._replace(old=(" " * depth(lines[start]) + "pass\n",))  # Python wants something in a block.
         found.append(one)
-    return [one for one in found if not quiet(lines, one.start) and not alike(one.name, lines, taken(one, lines))]
+    return [one for one in found if not quiet(one.name, lines, one.start) and not alike(one.name, lines, taken(one, lines))]
 
 
 def search(pool, copies, now, queue, ends, seconds, say):
@@ -392,7 +397,7 @@ def without(folder, command, asked, minutes, most):
             if rows and rows[-1][0] == part.name and not any(line.strip() for line in lines[rows[-1][2]:part.start]):
                 rows[-1][2] = max(rows[-1][2], part.end)
             else:
-                first = next((first for first, _ in statements(lines, part.start, part.end) if not quiet(lines, first)), part.start)
+                first = next((first for first, _ in statements(lines, part.start, part.end) if not quiet(part.name, lines, first)), part.start)
                 rows.append([part.name, part.start, part.end, lines[first].strip()])
         for name, first, last, text in rows[:SHOWN_MAX]:
             print(f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}")

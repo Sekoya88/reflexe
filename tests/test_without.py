@@ -326,6 +326,7 @@ def test_statements():
     assert cut('x = """\nwords\n  more\n"""\ny\n') == [(1, 4), (5, 5)]
     assert cut("const a = `\nwords\n`;\nb();\n") == [(1, 3), (4, 4)]
     assert cut("}\n  a\n") == [(2, 2)]
+    assert cut("start: 1,\nend: 2,\ndone: true\n") == [(1, 1), (2, 2), (3, 3)], "a field that has the name of a word of the shell"
     assert without.lines_of("a\r\nb\x0cc\u2028d".encode()) == ["a\r\n", "b\x0cc\u2028d"], "as Git counts lines"
 
 
@@ -355,6 +356,8 @@ async function pay(options: {
     title: `${retry} times`,
     label: names.pay,
     label: "paid",
+    hint: "Paid: " + total,
+    help: 'It is "paid" now',<
     price: 1, when: () => { go(); } };
   switch (plan.price) {
     default: return ask(cart,
@@ -367,11 +370,13 @@ async function pay(options: {
 """.splitlines(keepends=True)
     code = [line.replace("<\n", "\n") for line in text]
     closes = [line for line in code if without.CLOSES.match(line)]
-    wrong = [line for line, marked in zip(code, text) if line not in closes and without.quiet(code, code.index(line)) != marked.endswith("<\n")]
+    wrong = [line for line, marked in zip(code, text) if line not in closes and without.quiet("cart.ts", code, code.index(line)) != marked.endswith("<\n")]
     assert not wrong, wrong
-    old, new = '<p class="a">{total}</p>', '<p\n  class="b c"\n>{total}</p>'
+    assert not without.quiet("cart.c", ["fail: return 1;\n"], 0) and not without.quiet("cli.py", ['help="The cart to pay", type=int)\n'], 0)
+    old, new = '<p class="a">{total}</p>', "<p\n  class = 'b c'\n>{total}</p>"
     assert without.alike("cart.vue", [new], [old]) and without.alike("cart.tsx", [new.replace("class", "className")], ["<p className={big(a)}>{total}</p>"])
     assert not without.alike("cart.tsx", [new], [old.replace("total", "price")])
+    assert not without.alike("page.ts", ["find(' class=\"a\"')"], ["find(' class=\"b\"')"]), "a text of a program, not an element"
 
 
 if __name__ == "__main__":
