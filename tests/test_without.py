@@ -1,10 +1,13 @@
 """python3 tests/test_without.py: the parts of a change that no test would miss. Invented repositories, a test command that takes no time."""
+import contextlib
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
@@ -185,6 +188,7 @@ def test_a_run_that_never_ends():
     with tempfile.TemporaryDirectory(prefix="reflexe-test-") as folder:
         shop = Shop(folder)
         copy = without.Copy(str(shop.root), ["sh", "-c", "sleep 30 & echo $! >child; wait"], str(shop.root), str(shop.tmp))
+        assert without.Copy(str(shop.root), ["no-such-program"], str(shop.root), str(shop.tmp / "late")).run(0) is None, "nothing starts once the time is over"
         start = time.monotonic()
         assert copy.run(0.5) is None and time.monotonic() - start < 10
         assert gone((copy.tree / "child").read_text().strip()), "its children go with it"
@@ -211,6 +215,67 @@ def test_several_copies(shop):
     slow = f"pwd >>'{places}'; grep -q coupon=None src/cart.py || exit 1; sleep 4"
     shop.expect(1, "Not tried, for lack of time: ", words=("--minutes", "0.2", "--copies", "4"), tests=("sh", "-c", slow))
     assert len(set(places.read_text().splitlines())) == 1, "a slow suite has no time to lose"
+
+
+@shop
+def test_the_copy(shop):
+    """The same as with `cp`, whatever the way: links, rights, dates, a folder that nobody may write in, a file that is none."""
+    place = shop.root / "node_modules"
+    for name in ("a/b/c/d/e.js", "a/.hidden", "odd \u00e9 \n name", "run"):
+        shop.write(f"node_modules/{name}", name)
+    (place / "empty/one").mkdir(parents=True), (place / "run").chmod(0o755), os.mkfifo(place / "a/pipe")
+    (place / "link").symlink_to("a/b"), (place / "nowhere").symlink_to("not/there"), os.utime(place / "a/b/c/d/e.js", (1, 1)), os.utime(place / "a/b", (2, 2))
+    (place / "a/b/c").chmod(0o555)
+
+    def tree(root):
+        paths = sorted(root.rglob("*"))
+        return [(str(path.relative_to(root)), (at := path.lstat()).st_mode, path.is_symlink() or int(at.st_mtime), os.readlink(path) if path.is_symlink() else path.is_file() and path.read_bytes()) for path in paths]
+    try:
+        assert without.copied(str(shop.root), str(shop.tmp / "one")) == [] and len(tree(shop.root)) > 40
+        assert tree(shop.tmp / "one") == tree(shop.root)
+        (shop.tmp / "one/node_modules/run").write_text("changed")
+        assert (place / "run").read_text() == "run", "a copy, not the same file"
+    finally:
+        for root in (shop.root, shop.tmp / "one"):
+            (root / "node_modules/a/b/c").chmod(0o755)
+
+
+@shop
+def test_a_large_checkout(shop):
+    """What the copies cost is in the time that was asked for. An invented clock: a real one says little on a busy machine."""
+    shop.write("src/cart.py", AFTER + "".join(f"A{number} = {number}\n" for number in range(95)))  # More than the time allows.
+    clock, made, now, real = [0.0], [], SimpleNamespace(), (without.Copy, without.time, without.shutil, without.AWAY)
+
+    class Slow(without.Copy):
+        def __init__(self, *words):
+            super().__init__(*words)
+            clock[0] += now.cost
+            made.append(self)
+
+        def run(self, seconds):
+            clock[0] += max(0, min(seconds, now.suite))
+            (self.home / "output").touch()
+            return None if seconds < now.suite else "coupon=None" in (self.tree / "src/cart.py").read_text()
+
+    def rmtree(path, **words):
+        clock[0] += without.AWAY * now.cost * len(made)
+        real[2].rmtree(path, **words)
+    without.Copy, without.time = Slow, SimpleNamespace(monotonic=lambda: clock[0], time=time.time)
+    without.shutil = SimpleNamespace(**{**vars(real[2]), "rmtree": rmtree})
+    cases = (0, 1, 4, 4, 4), (2, 1, 4, 3, 4), (3, 1, 4, 2, 3), (20, 1, 4, 1, 1), (20, 25, 1, 1, 1), (40, 25, 1, 1, 1), (60, 25, 1, 1, 1)
+    try:
+        for now.cost, now.suite, most, *counts in cases:
+            for without.AWAY, count in zip((2, 1), counts):  # A Mac, then the others.
+                clock[0], made[:] = 0.0, []
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as said:
+                    without.without(str(shop.root), ["true"], None, 1.5, most)
+                late, named = "did not end in" in said.getvalue(), f"in 1.5 minutes, {now.cost} s of them to copy this checkout: " in said.getvalue()
+                assert (late or now.cost < 40) and late == named, (now, without.AWAY, said.getvalue())
+                assert len(made) == count, (now, without.AWAY, len(made))
+                # Runs at the same time are counted one after the other here: the last ones can pass the end.
+                assert clock[0] <= max(90, (1 + without.AWAY) * now.cost) + (count - 1) * now.suite, (now, without.AWAY, clock[0])
+    finally:
+        without.Copy, without.time, without.shutil, without.AWAY = real
 
 
 @shop

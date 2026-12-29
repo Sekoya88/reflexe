@@ -2,6 +2,7 @@
 import argparse
 import ast
 import contextlib
+import ctypes
 import difflib
 import os
 import re
@@ -20,6 +21,8 @@ from receipts import TEST_FILE, git, shown, tree_of
 # Claude Code waits two minutes for a command.
 MINUTES, SHOWN_MAX, TEXT_MAX, LIKE_MIN, LAST_LINES = 1.5, 20, 70, 0.6, 10
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
+# To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
+AWAY = 2 if sys.platform == "darwin" else 1
 CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
 # No test speaks of these: a comment, a type, an import, a line for a log, the version. A part that starts with one is left in peace.
 QUIET = re.compile(r"""\s*(?:$|\#|//|/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
@@ -124,6 +127,26 @@ def hunks(root, base, name):
     return [Part(name, start, end, tuple(old)) for start, end, old in found if end > start]
 
 
+def copied(source, target, depth=3):
+    """Copies a file or a folder, and gives what `cp` said. A Mac makes a whole folder in one call, six times faster than `cp`. Nobody else can
+    write during that call: three folders deep, each one is short."""
+    if sys.platform == "darwin" and os.lstat(source).st_dev == os.lstat(os.path.dirname(target)).st_dev:
+        with contextlib.suppress(OSError):
+            said, folder = [], os.path.isdir(source) and not os.path.islink(source)
+            if folder and depth:
+                names = os.listdir(source)
+                os.mkdir(target)
+                said = [line for name in names for line in copied(os.path.join(source, name), os.path.join(target, name), depth - 1)]
+            elif ctypes.CDLL(None).clonefile(os.fsencode(source), os.fsencode(target), 1):  # 1: a link stays a link.
+                raise OSError
+            if folder:
+                shutil.copystat(source, target)
+            return said
+        shutil.rmtree(target, ignore_errors=True)
+    clone = ["-Rpc"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
+    return subprocess.run(["cp", *clone, source, target], stderr=subprocess.PIPE, text=True, errors="replace").stderr.splitlines()
+
+
 class Copy:
     """The checkout as it is now, with what Git ignores: the tests need the packages that are installed."""
 
@@ -131,9 +154,7 @@ class Copy:
         self.root, self.home, self.running = root, Path(home), None
         self.tree, self.date = self.home / "tree" / Path(root).name, 0  # A project can be called "output" or "t", as our own files next to it.
         self.tree.parent.mkdir(parents=True)
-        clone = ["-Rpc"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
-        said = subprocess.run(["cp", *clone, root, str(self.tree)], stderr=subprocess.PIPE, text=True, errors="replace").stderr.splitlines()
-        for line in [line for line in said if "socket" not in line][:1]:
+        for line in [line for line in copied(root, str(self.tree)) if "socket" not in line][:1]:
             print(f"reflexe without: the copy is not whole: {shown(line)}", file=sys.stderr)
         self.folder = self.tree / os.path.relpath(folder, root)
         self.command = [self.moved(word) for word in command]
@@ -165,6 +186,8 @@ class Copy:
     def run(self, seconds):
         """Does the command pass? None if it did not end in time."""
         with open(self.home / "output", "wb") as output:
+            if seconds <= 0:
+                return None
             try:
                 self.running = running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
             except OSError as error:
@@ -297,14 +320,17 @@ def without(folder, command, asked, minutes, most):
     say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
     home, copies, pool = tempfile.mkdtemp(prefix="reflexe-without-"), [], ThreadPoolExecutor(most)
     try:
-        copies.append(copy := Copy(root, command, folder, Path(home, "0")))
         start = time.monotonic()
-        nothing, whole = None, copy.run(minutes * 60)
-        slow, ends = time.monotonic() - start, start + minutes * 60
+        copies.append(copy := Copy(root, command, folder, Path(home, "0")))
+        # A large checkout takes long to copy, and to throw away.
+        at = time.monotonic()
+        cost, ends = at - start, start + minutes * 60 - AWAY * (at - start)
+        nothing, whole = None, copy.run(ends - at)
+        slow = time.monotonic() - at
         if whole:
-            at = time.monotonic()
-            # A slow suite leaves no time to try the copies, and a large checkout takes long to copy.
-            while len(copies) < most and slow < minutes * 15 and time.monotonic() - at < minutes * 5:
+            # A slow suite leaves no time to try the copies.
+            while len(copies) < most and slow < minutes * 15 and (1 + AWAY) * cost * (len(copies) + 1) < minutes * 15:
+                ends -= AWAY * cost
                 copies.append(one := Copy(root, command, folder, Path(home, str(len(copies)))))
                 (one.home / "t").mkdir()  # Pytest deletes old folders there, now and then one that another run just made. Short: a socket has 104 bytes for its path.
                 one.env["TMPDIR"] = str(one.home / "t")
@@ -322,7 +348,7 @@ def without(folder, command, asked, minutes, most):
                 copy.write(name, lines)
         if not whole or nothing is None and time.monotonic() >= ends:
             said = (copy.home / "output").read_text(errors="replace").splitlines()[-LAST_LINES:]
-            why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes: --minutes"
+            why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes" + f", {cost:.0f} s of them to copy this checkout" * (cost > 5) + ": --minutes"
             print("\n".join([f"reflexe without: `{typed}` {why}", *map(shown, said)]), file=sys.stderr)
             return 2
         free, left, runs = ([], [], 0) if nothing else search(pool, copies, now, parts, ends, 3 * slow + 10, say)
