@@ -137,10 +137,23 @@ def test_what_changes_nothing(shop):
     shop.write("src/cart.py", '"""A cart."""\n__version__ = "2"\nlogger = print\n' + typed), shop.write("page.js", "f(\n  a,\n  b)\n")
     assert "2 runs" in shop.expect(1, "passes without any of this change too"), "a version is not a part"
     shop.write("src/cart.py", typed)
-    shop.expect(2, "tests, comments and types apart", words=("--base", "HEAD"))
+    shop.expect(2, "tests, comments, types and styles apart", words=("--base", "HEAD"))
     shop.write("src/cart.py", typed + "class Coupon:\n    old: bool\n")
     shop.write("test_cart.py", HEAD + "import cart\nassert cart.Coupon\n")
     shop.expect(1, "src/cart.py:5  old: bool", words=("--base", "HEAD"))
+
+
+@shop
+def test_types_are_no_parts(shop):
+    """A field of a type is not tried: alone, beside code that a test holds, or at the head of a block that can go."""
+    start = "interface Shop {\n  name: string\n}\nlet a = 1\ninterface Cart {\n  prices: number[]\n}\n"
+    shop.write("src/cart.ts", start), shop.commit()
+    shop.write("src/cart.ts", start.replace("string\n", "string\n  town?: string\n").replace("[]\n", "[]\n  coupon?: string\n}\nfunction pay(cart: Cart) {\n  return cart.coupon\n"))
+    held = ("sh", "-c", "grep -q 'function pay' src/cart.ts")
+    said = shop.expect(1, "stays green without:\n  src/cart.ts:11  return cart.coupon\nThe tests", words=("--base", "HEAD"), tests=held)
+    assert "\n5 runs, " in said, said
+    shop.write("src/b.ts", "let b = 1\n")
+    shop.expect(1, "  src/cart.ts:8-11  function pay(cart: Cart) {\n", words=("--base", "HEAD"), tests=("sh", "-c", "test -f src/b.ts"))
 
 
 @shop
@@ -326,7 +339,58 @@ def test_statements():
     assert cut('x = """\nwords\n  more\n"""\ny\n') == [(1, 4), (5, 5)]
     assert cut("const a = `\nwords\n`;\nb();\n") == [(1, 3), (4, 4)]
     assert cut("}\n  a\n") == [(2, 2)]
+    assert cut("start: 1,\nend: 2,\ndone: true\n") == [(1, 1), (2, 2), (3, 3)], "a field that has the name of a word of the shell"
     assert without.lines_of("a\r\nb\x0cc\u2028d".encode()) == ["a\r\n", "b\x0cc\u2028d"], "as Git counts lines"
+
+
+def test_quiet():
+    """Each line marked with < is a type, a comment or words, and each other one is code."""
+    text = """import {<
+  total,<
+} from './cart'
+export interface Cart {<
+  coupon?: {<
+    old: boolean<
+  }
+  prices: number[]<
+}
+type State =<
+  | 'open'<
+  | 'paid'<
+async function pay(options: {
+  cart: Cart;<
+  done: (state: State) => void;<
+  how: { card: string; code: number };<
+  first = 3;
+  fail: free(cart);
+}, retry?: number) {
+  const plan = {
+    description: "Pay the cart",<
+    title: `${retry} times`,
+    label: names.pay,
+    label: "paid",
+    hint: "Paid: " + total,
+    help: 'It is "paid" now',<
+    caption: "Don't pay twice",<
+    price: 1, when: () => { go(); } };
+  switch (plan.price) {
+    default: return ask(cart,
+      retry: 2);
+  }
+  type Local = Cart<
+  {/* the total */}<
+  { /a/.test(b) }
+}
+""".splitlines(keepends=True)
+    code = [line.replace("<\n", "\n") for line in text]
+    closes = [line for line in code if without.CLOSES.match(line)]
+    wrong = [line for line, marked in zip(code, text) if line not in closes and without.quiet("cart.ts", code, code.index(line)) != marked.endswith("<\n")]
+    assert not wrong, wrong
+    assert not without.quiet("cart.c", ["fail: return 1;\n"], 0) and not without.quiet("cli.py", ['help="The cart to pay", type=int)\n'], 0)
+    old, new = '<p class="a">{total}</p>', "<p\n  class = 'b c'\n>{total}</p>"
+    assert without.alike("cart.vue", [new], [old]) and without.alike("cart.tsx", [new.replace("class", "className")], ["<p className={big(a)}>{total}</p>"])
+    assert not without.alike("cart.tsx", [new], [old.replace("total", "price")])
+    assert not without.alike("page.ts", ["find(' class=\"a\"')"], ["find(' class=\"b\"')"]), "a text of a program, not an element"
 
 
 if __name__ == "__main__":

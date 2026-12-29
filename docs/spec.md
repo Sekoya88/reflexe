@@ -456,7 +456,8 @@ What `receipts` does not see:
 
 It accuses only on a run that ended with 0. A failure, a run that lasts three times the first one and ten seconds more, or a version that is
 not code any more all count as "a test holds it". Nothing is run for a comment, a type, an import, a line for a log, a version, a text that
-stands alone, or a new layout: a test has nothing to say about them.
+stands alone, a field of words such as `description: "..."`, the classes of an element, or a new layout: a test has nothing to say about them.
+Python is read as a tree. Elsewhere the look of a line decides, and the lines above it: what stands inside an `interface` is a type.
 
 | It does not see | What happens |
 | --- | --- |
