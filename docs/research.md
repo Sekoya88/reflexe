@@ -780,6 +780,21 @@ The repair was written on six commits, and corrected on four of them, before the
 details changed, one of them found by a review, and the three commits that they could touch were played again. Five commits are few for the first
 rule. Rust, Java, C# and Swift accept a name that nobody uses, and nobody counted there. One model wrote the tool and read the lines.
 
+### How long does it take?
+
+The time that each answer above gives on its last line, with a limit of two minutes, on a laptop with ten processors, often two commits at a
+time. In Python the command was often the whole suite, elsewhere the test files of the commit:
+
+| Commits with an answer | Middle one | Under a minute | Cut by the limit |
+| --- | --- | --- | --- |
+| Python: 54 | 6 s | 50 | 2 |
+| TypeScript or JavaScript: 41 | 45 s | 26 | 10 |
+| Go: 31 | 26 s | 24 | 6 |
+| **All: 126** | **18 s** | **100** | **18** |
+
+A machine of GitHub has fewer processors, so fewer copies work side by side there. Nobody measured it on these commits. And
+the table only holds the commits that had an answer: a suite of several minutes takes longer than that.
+
 ### Files that the tests never open
 
 A part can go for two reasons: the tests look at too little, or they never open its file. [The rule was written before the

@@ -175,7 +175,7 @@ GNU), `zsh-glob` (a glob without a match).
 | `reflexe audit [--days N]` | For each agent, counts the checks of its past sessions and those in a pipe, then the piped commands that came back as a success with a failure in their text, and how many of these the layer announced. Those of the sessions without a single note are counted apart: the layer may not have been loaded there. Reads Claude Code, Codex CLI, OpenCode, Pi and Gemini CLI. Then how many commands zsh threw away for a glob without a match, and how many since the patch of this trap is on. Then the trial, if there is one | 0 |
 | `reflexe relabel [path ...] [--days N]` | One JSON line for each past command that ran a check: the result that was recorded, the real one, and why (section 12) | 0, 2 if a path is missing |
 | `reflexe receipts [folder] [--days N] [--since SECONDS] [--markdown]` | The last run of each check in this checkout, and what changed since (section 13) | 0 if a test ran, every check passed and no file that Git lists changed since, 1 if not, 2 if no repository or no session |
-| `reflexe without [--base COMMIT] [--minutes N] [--copies N] -- <tests>` | Takes each part of the change away, in a copy, and names those without which the tests stay green (section 14) | 0 if the tests fail without the change and without each part that can be tried, 1 if not, 2 if it cannot tell or had no time to try them all |
+| `reflexe without [--base COMMIT] [--minutes N] [--copies N] [--notes COMMIT] -- <tests>` | Takes each part of the change away, in a copy, and names those without which the tests stay green (section 14) | 0 if the tests fail without the change and without each part that can be tried, 1 if not, 2 if it cannot tell or had no time to try them all |
 | `reflexe doctor` | Tests the layer in each shell, runs the probes, lists the agents found and says whether their version was seen. Its canaries do not enter the journal | 0 |
 | `reflexe canary` | Fails, with a last line that looks healthy | 1 |
 | `reflexe fix <trap>` | Proves a patch and turns it on | 1 if refused |
@@ -472,6 +472,13 @@ that lost its `return`. When it is the only one to fail, the part is asked again
 - `sum := 0` or `return nil` is empty already, so there is nothing to ask.
 
 A part that still does not build, as most constants, is counted apart: "No test was asked for 2 parts". If no other part can go, the answer is 2.
+
+**On a pull request.** `--notes COMMIT` adds a line for each place, that GitHub Actions shows as a note under the diff of this commit, with
+the numbers that the lines have there: ten at most, since it drops the others without a word. A file that no test opens gets one, on the
+first line of code that changed. The list in the output is whole then, and not cut at 20. When the tests do not pass in the copy, or when
+there is no commit to compare with, one warning says so. The [action](https://github.com/Sekoya88/reflexe/blob/main/action.yml) runs it on
+the merge that GitHub makes of the pull request, against its first parent, and puts the list in the summary. It ends with 0 whatever the
+answer. A command that a shell runs is shown without the shell.
 
 | It does not see | What happens |
 | --- | --- |
