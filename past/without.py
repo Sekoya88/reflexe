@@ -155,8 +155,7 @@ def hunks(root, base, name):
     for line in text.decode(errors="surrogateescape").split("\n"):
         head = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
         if head:
-            old, count = [], int(head[2] or 1)
-            start = int(head[1]) - (count > 0)  # Lines that only went away have the number of the one above.
+            old, start, count = [], int(head[1]) - 1, int(head[2] or 1)
             found.append((start, start + count, old))
         elif line.startswith("-") and found:
             old.append(line[1:] + "\n")
