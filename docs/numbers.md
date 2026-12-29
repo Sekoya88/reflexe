@@ -94,6 +94,9 @@ In TypeScript or JavaScript, on 39 other commits: in 27 a part can go, in 1 the 
 a test. Our first filter also named types and comments, which no test can hold: only 8 of 20 were worth it. We repaired it and counted
 again. [That count](research.md#and-in-typescript).
 
+Sometimes the tests do not even open the file: this is so in 23 commits of the 71 where a part can go. `without` names that file on a line
+of its own, because better tests in the same place would change nothing. [That count](research.md#files-that-the-tests-never-open).
+
 **Then, how to get the missing tests?** Ask for them. On 12 of these commits, 215 faults put by a program pass the tests. Claude Opus 5.6
 wrote tests that catch 185 of them, in a new session, with the diff of the commit and this request:
 

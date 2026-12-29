@@ -745,6 +745,40 @@ Most of the others were types, comments, classes of style, words. The compiler o
 
 The commits whose tests pass without the change were not read one by one. One model wrote the tool, repaired it and read the parts.
 
+### Files that the tests never open
+
+A part can go for two reasons: the tests look at too little, or they never open its file. [The rule was written before the
+count](https://github.com/Sekoya88/reflexe/issues/167): say it file by file if this happens in a quarter of the commits where a part can go, if no commit loses
+its answer, and if no more parts are left for lack of time. Counted on 2026-12-29, on the commits of the two sections above.
+
+Once a part of a file can go, a line that no language takes stands in for the file, and the tests run once more. "Never open" below means that they still pass.
+A test that reads the file as a plain text, or after a build that makes it again, passes too.
+
+| Commits where a part can go | With a file that the tests never open |
+| --- | --- |
+| Python: 44 | 11 |
+| TypeScript or JavaScript, all their tests run here: 27 | 12 |
+| **Both** | **23 of 71, or 32 %** |
+| TypeScript or JavaScript, some tests were left out: 9 | 8 |
+
+- **The last row is our bench, not the commits**: the test that opens the file may be one that we left out. It is not in the total.
+- Where the command was the whole suite, in Python, it is 8 commits of 30: no test of the project opens the file.
+- **The list gets shorter.** On the 54 of the 71 commits where nothing was left for lack of time, before and after: 224 lines and not 336, with 47 files on
+  a line of their own, for 2,275 runs and not 2,193.
+- When the whole change can go, 11 commits of 15 hold such a file.
+- No commit lost its answer, and fewer parts were left. The Python count is older than the copies that run side by side, so this is not a gain
+  of the change.
+- 14 of these files were drawn and read, 6 in Python and 8 in TypeScript or JavaScript: the tests of the command open none of them but one. For four, another
+  test of the project opens it, and in two of these our bench had left that test out. This case costs the least to repair: put the test in the command.
+- **The one was our mistake, and the reading by hand had missed it.** A test builds the whole application, and Svelte took our broken line for a text to
+  show. A review of the code saw it. The line is now one that Svelte refuses, and the three commits with such files were played again: the table counts them so.
+
+**It does not say which test to add.** We tried to give the one that has the name of the file, with [a rule written before](https://github.com/Sekoya88/reflexe/issues/171):
+right 9 times in 10. It was right 15 times of 17, then, once repaired, 15 of 20 in other projects. A name is not a proof, so none is given.
+
+A tool that reads the imports would say it without a run, for one language at a time. Not known: tests that forgive a file which does not load. And
+the commands are ours: in TypeScript, always the test files of the commit. A person who types the whole suite will see fewer of these files.
+
 ### Does the list help an agent?
 
 We asked Claude Opus 5.6 for the tests that 12 of these commits lack, on 2026-12-28. The rule was written before the first session, and the
@@ -831,6 +865,10 @@ prints, a second turn is played. If not, there is no loop.
 
 Not known: another model, another language, an agent that can run its tests, a second session of the same project. The faults are made by
 a program, and were kept because the first tests miss them: a real bug is not drawn this way.
+
+**So we made it try wrong values, and dropped it.** One more, the other boolean, `>=` for `>`, `or` for `and`, in the changed lines that a test holds.
+[The rule, written before](https://github.com/Sekoya88/reflexe/issues/172): 30 % of the commits where `without` finds nothing today have such a value that stays green.
+It is 5 of 26, or 19 %: 1 of 16 in Python, 4 of 10 in TypeScript or JavaScript. Changes that small rarely hold a number or a comparison.
 
 ### Could it run by itself, when a turn ends?
 
