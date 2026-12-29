@@ -394,6 +394,8 @@ def without(folder, command, asked, minutes, most):
         for one in copies:
             one.stop()
         pool.shutdown()
+        with contextlib.suppress(FileNotFoundError):  # A test can start a process in a session of its own. This name is in no other command.
+            subprocess.run(["pkill", "-KILL", "-f", os.path.basename(home)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         shutil.rmtree(home, ignore_errors=True)
         if os.path.exists(home):  # A folder that nobody may write in, as Go makes.
             subprocess.run(["chmod", "-R", "u+rwX", home], stderr=subprocess.DEVNULL)

@@ -227,6 +227,24 @@ def test_a_run_that_never_ends():
 
 
 @shop
+def test_nothing_is_left_running(shop):
+    """A process that the tests started in its own session goes with the copy. One that works in the checkout stays."""
+    shop.write("src/cart.py", AFTER)
+    pids, sleep = shop.root.parent / "pids", "import time; time.sleep(300)"
+    shop.write("test_cart.py", HEAD + f"""import os, subprocess
+child = subprocess.Popen([sys.executable, "-c", {sleep!r}, os.getcwd()], start_new_session=True)
+open({str(pids)!r}, "a").write(f"{{child.pid}}\\n")
+""")
+    mine = subprocess.Popen([sys.executable, "-c", sleep, str(shop.root)], cwd=shop.root)
+    try:
+        shop.expect(1, "proves nothing")
+        left = pids.read_text().split()
+        assert len(left) > 1 and all(gone(pid) for pid in left) and mine.poll() is None, left
+    finally:
+        mine.kill(), mine.wait()
+
+
+@shop
 def test_several_copies(shop):
     """The same answer with one copy or four, and with tests that fail in each copy but the first."""
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)

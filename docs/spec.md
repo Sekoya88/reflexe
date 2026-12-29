@@ -469,6 +469,7 @@ Python is read as a tree. Elsewhere the look of a line decides, and the lines ab
 | A language that refuses a name nobody uses, as Go | The build fails instead of a test: the part counts as held |
 | Tests that answer at random | A green run by luck names a part that is held. The other way round, a part is missed |
 | Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout, and the copies share it with each other. If that breaks a run only now and then, a part is missed: `--copies 1` |
+| A process that a test starts in a session of its own | It ends with the copies if its command holds their path. A bare `sleep 1000` goes on |
 | Two parts that do the same work | Each one can go alone, so both are named |
 | A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing", and "broken too" for each file |
 | Tests that forgive a file which does not load, as an optional import | The file counts as one that they do not read |
