@@ -454,8 +454,8 @@ What `receipts` does not see:
    lines that follow it, then the statements inside. The largest first, until the time is over. The copies are in that time. To throw them away
    comes last and is only estimated, from the time that the first one took: on a machine that slows down, the command can end late.
 5. **The files that no test opens.** Once a part of a file can go, a line that no language takes stands in for the file, for one run. If the
-   tests still pass, they do not read it, or they read a build of it: the file gets one line, and nothing more is tried in it. When the whole
-   change can go, each file with a part gets this run.
+   tests still pass, they do not need what is in it, or they read a build of it: the file gets one line, and no other run is started for it (those
+   already going end, and count). When the whole change can go, each file with a part gets this run.
 
 It accuses only on a run that ended with 0. A failure, a run that lasts three times the first one and ten seconds more, or a version that is
 not code any more all count as "a test holds it". Nothing is run for a comment, a type, an import, a line for a log, a version, a text that

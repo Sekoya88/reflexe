@@ -751,13 +751,14 @@ A part can go for two reasons: the tests look at too little, or they never open 
 count](https://github.com/Sekoya88/reflexe/issues/167): say it file by file if this happens in a quarter of the commits where a part can go, if no commit loses
 its answer, and if no more parts are left for lack of time. Counted on 2026-12-29, on the commits of the two sections above.
 
-Once a part of a file can go, a line that no language takes stands in for the file, and the tests run once more. If they still pass, they do not read it.
+Once a part of a file can go, a line that no language takes stands in for the file, and the tests run once more. "Never open" below means that they still pass.
+A test that reads the file as a plain text, or after a build that makes it again, passes too.
 
 | Commits where a part can go | With a file that the tests never open |
 | --- | --- |
 | Python: 44 | 11 |
-| TypeScript or JavaScript, all their tests run here: 27 | 13 |
-| **Both** | **24 of 71, or 34 %** |
+| TypeScript or JavaScript, all their tests run here: 27 | 12 |
+| **Both** | **23 of 71, or 32 %** |
 | TypeScript or JavaScript, some tests were left out: 9 | 8 |
 
 - **The last row is our bench, not the commits**: the test that opens the file may be one that we left out. It is not in the total.
@@ -767,8 +768,10 @@ Once a part of a file can go, a line that no language takes stands in for the fi
 - When the whole change can go, 11 commits of 15 hold such a file.
 - No commit lost its answer, and fewer parts were left. The Python count is older than the copies that run side by side, so this is not a gain
   of the change.
-- 14 of these files were drawn and read, 6 in Python and 8 in TypeScript or JavaScript: the tests of the command open none of them. For four, another test
-  of the project opens it, and in two of these our bench had left that test out. This case costs the least to repair: put the test in the command.
+- 14 of these files were drawn and read, 6 in Python and 8 in TypeScript or JavaScript: the tests of the command open none of them but one. For four, another
+  test of the project opens it, and in two of these our bench had left that test out. This case costs the least to repair: put the test in the command.
+- **The one was our mistake, and the reading by hand had missed it.** A test builds the whole application, and Svelte took our broken line for a text to
+  show. A review of the code saw it. The line is now one that Svelte refuses, and the three commits with such files were played again: the table counts them so.
 
 **It does not say which test to add.** We tried to give the one that has the name of the file, with [a rule written before](https://github.com/Sekoya88/reflexe/issues/171):
 right 9 times in 10. It was right 15 times of 17, then, once repaired, 15 of 20 in other projects. A name is not a proof, so none is given.

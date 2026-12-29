@@ -176,10 +176,10 @@ in the change.
 Here the agent wrote that an expired coupon is refused, and no test tries one. A report of coverage can call line 7 covered: it ran, and
 nobody looked at its result.
 
-**Sometimes the tests never open the file.** Then no better assertion can help, and the answer is another one:
+**Sometimes the tests never open the file**, or never need what is in it. Then no better assertion can help, and the answer is another one:
 
 ```
-`pytest -q tests/test_cart.py` passes with these files broken too. It does not read them, or a build comes first:
+`pytest -q tests/test_cart.py` passes with these files broken too. It does not need them, or a build comes first:
   src/invoice.py
 ```
 

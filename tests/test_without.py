@@ -115,7 +115,7 @@ def test_a_file_that_the_tests_never_open(shop):
     shop.write("src/page.py", page + "def foot():\n    return 1\n"), shop.commit(), shop.git("branch", "-f", "main")
     shop.write("src/page.py", page.replace("upper", "lower") + "HEAD = 1\n\n\ndef foot():\n    return 2\n")
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + STRONG)
-    said = shop.expect(1, "`python3 -S test_cart.py` passes with these files broken too. It does not read them, or a build comes first:\n  src/page.py\n14 runs, ", words=("--copies", "1"),
+    said = shop.expect(1, "`python3 -S test_cart.py` passes with these files broken too. It does not need them, or a build comes first:\n  src/page.py\n14 runs, ", words=("--copies", "1"),
                        tests=("python3", "-S", "test_cart.py"))
     assert "stays green without" not in said and "a test holds" not in said, said
     shop.write("test_cart.py", HEAD + WEAK)
