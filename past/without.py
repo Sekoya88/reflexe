@@ -413,6 +413,10 @@ def note(root, commit, name, first, last, text):
     print(f"::notice file={name},line={first - more},endLine={last - more},title=No test would miss this::" + text.replace("%", "%25"))
 
 
+def listed(lines, most):
+    return "\n".join(lines[:most] + [f"  and {len(lines) - most} more"] * (len(lines) > most))
+
+
 def no_answer(notes, why, said=()):
     print("\n".join([f"reflexe without: {why}", *map(shown, said)]), file=sys.stderr)
     if notes:  # A diff without a note must not pass for one where a test holds each part.
@@ -492,17 +496,15 @@ def without(folder, command, asked, minutes, most, notes=None):
             else:
                 first = next((first for first, _ in statements(lines, part.start, part.end) if not quiet(part.name, lines, first)), part.start)
                 rows.append([part.name, part.start, part.end, lines[first].strip()])
-        for name, first, last, text in rows[:shown_max]:
-            print(f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}")
-        if len(rows) > shown_max:
-            print(f"  and {len(rows) - shown_max} more")
+        print(listed([f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}" for name, first, last, text in rows], shown_max))
         # An agent that reads "test these lines" forgets the others: measured.
         print("The tests are too weak for this change, and these lines only show where it was seen. Write the tests that would catch a mistake anywhere in the change.")
     if unread:
         print(f"`{typed}` passes with these files broken too. It does not need them, or a build comes first:")
-        print("\n".join(f"  {shown(name)}" for name in unread[:shown_max]) + f"\n  and {len(unread) - shown_max} more" * (len(unread) > shown_max))
+        print(listed([f"  {shown(name)}" for name in unread], shown_max))
     if notes:
-        told = [(name, first + 1, last, f"`{typed}` stays green without this.") for name, first, last, _ in rows]
+        told = [(name, tops[name], tops[name], f"`{typed}` passes without any of this change too. Fine if it was only moved around, not for a new behaviour.") for name in sorted(tops)[:1] if nothing]
+        told += [(name, first + 1, last, f"`{typed}` stays green without this.") for name, first, last, _ in rows]
         told += [(name, tops[name], tops[name], f"`{typed}` passes with this file broken too. It does not need it, or a build comes first.") for name in unread]
         for index, (*place, text) in enumerate(told[:NOTES_MAX], 1):
             note(root, notes, *place, text + f" {len(told) - index} more in the summary of the run." * (index == NOTES_MAX < len(told)))

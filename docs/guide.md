@@ -231,7 +231,9 @@ the notes are for the person who reviews, and block nobody.
   the commit before, there is nothing to compare with.
 - GitHub runs the tests on the merge of your branch with the main one, and shows the lines of your branch. The notes follow the page, the list in
   the summary follows the merge: when the main one changed the same file, the two can differ by a few lines.
-- `@main` follows this repository. To choose when it changes, write the commit in the place of `main`.
+- `@main` follows this repository. To choose when it changes, write the full commit in the place of `main`. Some repositories only accept that:
+  with `@main`, the workflow does not start there, and only the page of the run says why.
+- [Ours](https://github.com/Sekoya88/reflexe/blob/main/.github/workflows/without.yml) names a commit, and gives it the test files of the change only.
 
 ## End a loop
 
