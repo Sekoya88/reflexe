@@ -36,7 +36,7 @@ RUST_WORDS = r"""//.*|/\*[\s\S]*?\*/|\bb?r(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*
 OWN_TESTS = re.compile(RUST_WORDS + r"|^#\[cfg\((?:all\((?:.*,)?\s*)?test\s*[,)].*\]\s*(?:(?:#|//).*\n\s*)*(?:pub\S*\s+)?mod\s+(?P<module>\w+)\s*(?:;|(?P<tests>\{))", re.M)
 # An error with a number, or a warning that the project forbids. Without either, the piece that is left is no code by itself.
 RUST_REFUSED = re.compile(r"\berror\[E\d+\]|`-[DF] [\w-]+`|the lint level is defined here")
-RUST_RAN = re.compile(r"^(?:running|\s*Starting) \d+ tests?\b", re.M)
+RUST_FAILED = re.compile(r"^test result: FAILED|^error: test run failed", re.M)  # `cargo test`, then `cargo nextest`.
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
@@ -119,8 +119,8 @@ def named(name, lines):
     for one in OWN_TESTS.finditer(text):
         if one["tests"]:
             break  # What follows is no code: it stays anyway.
-        path = re.search(r'(?:^|\])\s*#\[path\s*=\s*r?"(.+?)"', one[0], re.M)
-        if one["module"] and TEST_FILE.search(path[1] if path else one["module"] + ".rs"):
+        paths = re.findall(r'//.*|#\[path\s*=\s*r?"(.+?)"', one[0])  # A comment gives an empty one.
+        if one["module"] and TEST_FILE.search("".join(paths) or one["module"] + ".rs"):
             found.append((text.count("\n", 0, one.start()), text.count("\n", 0, one.end()) + 1))
     return found
 
@@ -289,7 +289,7 @@ class Copy:
                 self.write(part.name, text)
                 green = self.run(ends - time.monotonic())
                 said = "" if green is not False or not part.name.endswith((".go", ".rs")) else (self.home / "output").read_text(errors="replace")
-                if "error: could not compile" in said and RUST_REFUSED.search(said) and not RUST_RAN.search(said):
+                if "error: could not compile" in said and RUST_REFUSED.search(said) and not RUST_FAILED.search(said):
                     return UNBUILT
                 if not re.search(r"\[(?:build|setup) failed\]", said) or "--- FAIL" in said or not turn and ": syntax error: " in said:
                     return green

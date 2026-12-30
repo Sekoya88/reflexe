@@ -204,7 +204,8 @@ def test_what_the_compiler_of_rust_refuses(shop):
     shop.write("src/cart.rs", "A = 1\nB = 2\n")
     end = "error: could not compile `shop` (lib) due to 1 previous error\n"
     number, lint = "error[E0425]: cannot find value `floor` in this scope\n", "error: unused variable: `floor`\n  = note: `-D unused-variables` implied by `-D warnings`\n"
-    for words, asked in ((number + end, False), (lint + end, False), ("error: expected expression, found `}`\n" + end, True), ("running 1 test\n" + number + end, True), (number, True)):
+    for words, asked in ((number + end, False), (lint + end, False), ("error: expected expression, found `}`\n" + end, True), (number + end + "test result: FAILED. 0 passed; 1 failed\n", True),
+                         ("running 1 test\ntest result: ok. 1 passed\n" + number + end, False), (number + end + "error: test run failed\n", True), (number, True)):
         (shop.root.parent / "words").write_text(words)
         tests = ("sh", "-c", f"grep -q A src/cart.rs || {{ [ $CARGO_TERM_COLOR = never ] && cat '{shop.root.parent}/words'; exit 1; }}; grep -q B src/cart.rs")
         with patch.dict(os.environ, CARGO_TERM_COLOR="always"):  # As the usual workflow of GitHub: the words would hold colors.
@@ -310,7 +311,7 @@ def test_the_lines_around_the_tests():
     """What is code in a file of Rust, and what each part was before."""
     def lines(text):
         return without.lines_of(text.encode())
-    for line, start, end in (("#[cfg(test)]\nmod tests;\n", 1, 3), ('#[cfg(test)]\n#[path = "cart_tests.rs"]\nmod slow;\n', 1, 4), ("#[cfg(test)] pub(crate) mod test_cart;\n", 1, 2), ("#[cfg(test)]\nmod helpers;\n", 0, 0), ('#[cfg(test)]\n// #[path = "tests.rs"]\nmod helpers;\n', 0, 0),
+    for line, start, end in (("#[cfg(test)]\nmod tests;\n", 1, 3), ('#[cfg(test)]\n#[path = "cart_tests.rs"]\nmod slow;\n', 1, 4), ("#[cfg(test)] pub(crate) mod test_cart;\n", 1, 2), ("#[cfg(test)]\nmod helpers;\n", 0, 0), ('#[cfg(test)]\n// ] #[path = "tests.rs"]\nmod helpers;\n', 0, 0),
                              ('#[cfg(test)]\n#[cfg_attr(windows, path = "tests.rs")]\nmod helpers;\n', 0, 0), ('#[cfg(test)] #[path = "helpers.rs"] mod tests;\n', 0, 0),
                              ('#[cfg(test)]\n#[allow(unused)] #[path = r"a//tests.rs"]\nmod slow;\n', 1, 4), ("mod tests;\n", 0, 0), ("// #[cfg(test)] mod tests;\n", 0, 0)):
         text = lines("fn a() {}\n" + line + "fn b() {}\n")

@@ -812,7 +812,7 @@ One model wrote the tool and read the answers.
 ### How long does it take?
 
 The time that each answer above gives on its last line, with a limit of two minutes, on a laptop with ten processors, often two commits at a
-time. In Python the command was often the whole suite, elsewhere the test files of the commit:
+time. In Python the command was often the whole suite, elsewhere the test files of the commit. The times of Rust are above, and not in this table:
 
 | Commits with an answer | Middle one | Under a minute | Cut by the limit |
 | --- | --- | --- | --- |

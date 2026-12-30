@@ -481,7 +481,7 @@ A part that still does not build, as most constants, is counted apart: "No test 
 
 **In Rust, it is not one either**, and such a part is counted apart in the same way. Nothing is repaired there: [asking again gave too few
 answers](research.md#and-in-rust). A line that a test holds against what it was before has its answer, even if it cannot go. A piece that the
-compiler refuses without a number of error is no code by itself, as the head of a function without its body: it is left out.
+compiler refuses without a number of error is no code by itself, as the head of a function without its body: it is not in this number.
 
 **On a pull request.** `--notes COMMIT` adds a line for each place, that GitHub Actions shows as a note under the diff of this commit, with
 the numbers that the lines have there: ten at most, since it drops the others without a word. A file that no test opens gets one, on the
