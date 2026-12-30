@@ -115,6 +115,32 @@ pipes from 4 people: there, a code other than 0 can be an answer.
 These files go into a pipe less often than a runner, 7 % against 32 %. Counted with them, the share of lost codes above would be about 30 %
 instead of 33.5 %.
 
+### Which checks does the list miss?
+
+[The rules](https://github.com/Sekoya88/reflexe/issues/201) were written before each count. 56 names that the list did not know were looked for in public commits
+signed by Claude, from 1 to 14 December 2026.
+
+- **The first rule was wrong, and was dropped.** It asked that half of 100 messages hold the name as a command. Of ten names that the list knows
+  already, `pytest` and `eslint` among them, one passes it. It measured how people write a message.
+- **The second rule:** the commits, times the share that holds the name as a command, must reach 200, and again from 17 to 30 November. 21 names pass. Three of them
+  were read and went out: `busted`, `bandit` and `pest` are English words first. 18 go in, from `actionlint` to `svelte-check`. `just test`, `hadolint` and
+  `python manage.py test` stay out: a person can add them.
+- **An option hid the check.** `npx vitest | tail` was known, `npx -y vitest | tail` was not. That is repaired for each starter of the list.
+- **`pnpm vitest` too,** though pnpm documents it as `pnpm exec vitest`. Commits do not say how a command was typed, so the ways to start a check are
+  counted in public sessions: 10 calls from 3 people. `pnpm` passes. `yarn`, `bun`, `php`, `docker exec` and `mise exec` do not.
+
+Then both lists read 135,973 different commands of 212 people, from the three largest sets, as they are on 2026-12-30:
+
+| | |
+| --- | --- |
+| Checks that only the new list knows | 259, from 26 people |
+| In a pipe, where a failure can hide | 99 |
+| Read one by one, once copies are removed: no check | 3 of 178 |
+| Checks that only the old list knew | 0 |
+
+It is little: 0.8 % more checks, and nothing for 171 of the 197 people who run one. For two people, it is 19 and 26 % of their checks. The names were chosen in commits,
+and these sessions hold few of them: nobody there runs `rubocop`, `phpstan` or `actionlint` behind a pipe.
+
 ## 2. What the agent believes next
 
 Of the 1,308 checks that lost their code, 360 were drawn at random and read twice. The second reading did not see the first.

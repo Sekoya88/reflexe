@@ -159,6 +159,8 @@ SPEAKS = {
     "npm --workspace web test | tail -1": "npm --workspace web test",
     "mise run lint 2>&1 | tail -1": "mise run lint",
     "npm run -s test | tail -1": "npm run -s test",
+    "uv run --frozen pytest | tail -1": "uv run --frozen pytest",
+    "nice -n 10 pytest | tail -1": "nice -n 10 pytest",
     "npm run --workspace web verify | tail -1": "npm run --workspace web verify",
     "npm run compile | tail -1": "npm run compile",
     "npm run format:check | tail -1": "npm run format:check",
@@ -205,6 +207,76 @@ HEALTHY = [
     "pytest | tail -1; echo 'false | sort' >pipe.sh; . ./pipe.sh; x=1; y=2",
     "pytest | tail -1; f() { emulate -L zsh 2>/dev/null; false | sort; }; if f; then x=1; fi; y=2",
 ]
+# Each name, and each way to start one. `check.awk` alone answers for all of them at once.
+STARTED = """
+npx -y vitest run
+npx --no-install tsc --noEmit
+npx -p typescript tsc
+npm exec --no -- vitest
+bunx --bun vitest run
+bun x vitest
+yarn exec jest
+pnpm vitest run
+pnpm --filter web vitest run
+pnpm --filter web exec vitest run
+pnpm --filter web dlx vitest run
+uv run --frozen pytest -q
+uv run --with x pytest
+uvx ruff check
+uvx --from pytest pytest
+python -u -m pytest
+.venv/bin/python -X dev -m pytest
+nice -n 10 pytest
+env -u HOME pytest
+sudo -E pytest
+time -p pytest
+nohup pytest
+timeout 60 npx -y vitest run
+docker compose run --rm -e A=1 app pytest -q
+docker compose run app npm test
+composer test
+composer run-script test:unit
+bazel test //...
+R CMD check pkg.tar.gz
+nix flake check
+npx svelte-check
+pnpm astro check
+vendor/bin/phpstan analyse
+bundle exec rubocop
+npx stylelint a.css
+actionlint
+yamllint .
+npx markdownlint-cli2 a.md
+npx knip
+detekt
+ktlint
+staticcheck ./...
+""".split("\n")[1:-1]
+NOT_STARTED = """
+command -v pytest
+python3 a.py -m pytest
+python3 -m json.tool
+php a.php
+php -l phpunit.php
+npx create-app jest
+pnpm why vitest
+pnpm list eslint
+yarn why jest
+yarn dev
+bun run dev
+uvx cowsay hi
+uv pip list
+docker compose up app
+docker compose logs pytest
+docker compose run --rm app bash
+composer install
+bazel build //...
+R CMD INSTALL .
+nix flake show
+npx astro build
+cat phpstan.neon
+git log --grep knip
+""".split("\n")[1:-1]
 CASES = {
     "quotes": """printf '%s\\n' "it's" 'say "hi"' "\\$HOME" $'t\\tab' "a  b" 'back\\\\slash' | cat""",
     "newlines": "printf 'one\\n' | cat\n\n\necho 'two\nthree'\n",
@@ -293,6 +365,13 @@ def test_load(shell, machine):
     shutil.rmtree(machine.root)
     done = machine.run([shell, "-c", load + "echo ok"], layer=False)
     check(f"{shell}: a session survives the removal of the plugin", done == (0, b"ok\n", b""), done)
+
+
+def test_starts(shell, machine):
+    text = "".join(f"{command} | tail -1\n" for command in [*NOT_STARTED, *STARTED])
+    words = ["awk", "-v", "codes=list", "-f", str(machine.root / "shell/check.awk"), str(machine.root / "shell/checks.tsv"), "-"]
+    seen = [line.split("\t")[2] for line in machine.run(words, layer=False, stdin=text.encode())[1].decode().splitlines()]
+    check("each name, and each way to start it", seen == STARTED, sorted(set(seen) ^ set(STARTED)))
 
 
 def test_speaks(shell, machine):
