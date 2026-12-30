@@ -549,6 +549,33 @@ def test_what_cannot_be_told(shop):
 
 
 @shop
+def test_a_full_path_in_the_command(shop):
+    """It becomes the one of the copy, whatever comes after it. A folder beside the checkout keeps its own."""
+    shop.write("src/cart.py", "A = 1\n"), shop.commit()
+    shop.write("src/cart.py", "A = 1\nB = 2\n")
+    beside = Path(f"{shop.root}-old")
+    beside.mkdir()
+    back = str(shop.root).replace(" ", "\\ ")
+    for command in (f"cd '{shop.root}' && grep -q B src/cart.py", f"cd {back} && grep -q B src/cart.py", f"cd '{beside}' && cd '{shop.root}/src' && grep -q B cart.py"):
+        shop.expect(0, "a test holds each one", words=("--base", "HEAD"), tests=("sh", "-c", command))
+    link = shop.root.parent / "link"
+    link.symlink_to(shop.root)
+    shop.write(".gitignore", ".venv\n"), shop.write(".venv/pyvenv.cfg", "home = /usr/bin\n"), shop.write(".venv/bin/check", f"#!/bin/sh\ngrep -q B '{link}/src/cart.py'\n")
+    (shop.root / ".venv/bin/check").chmod(0o755)
+    for folder, tests in ((link, ("grep", "-q", "B", f"{link}/src/cart.py")), (link / "src", ("grep", "-q", "B", f"{link}/src/cart.py")),
+                          (link, ("sh", "-c", 'grep -q B "$CART"')), (link, (".venv/bin/check",))):
+        with patch.dict(os.environ, PWD=str(folder), CART=f"{link}/src/cart.py"):
+            shop.expect(0, "a test holds each one", words=("--base", "HEAD"), tests=tests, folder=folder)
+    here = os.getcwd()
+    os.chdir(shop.root)
+    try:
+        with patch.dict(os.environ, PWD="."):
+            assert without.Copy(str(shop.root), ["./a"], str(shop.root), str(shop.tmp / "copy")).command == ["./a"], "a name that is not a full path moves nothing"
+    finally:
+        os.chdir(here)
+
+
+@shop
 def test_a_virtual_environment(shop):
     """Its programs start with the path of the checkout: in the copy, they must read the code of the copy."""
     tool = shop.root / ".venv/bin/check"

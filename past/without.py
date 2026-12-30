@@ -227,6 +227,8 @@ class Copy:
         for line in [line for line in copied(root, str(self.tree)) if "socket" not in line][:1]:
             print(f"reflexe without: the copy is not whole: {shown(line)}", file=sys.stderr)
         self.folder = self.tree / os.path.relpath(folder, root)
+        link = os.path.normpath(os.path.join(os.environ.get("PWD", folder), os.path.relpath(root, folder)))  # As the person came here.
+        self.names = [root, link] if os.path.isabs(link) and link != root and os.path.realpath(link) == root else [root]
         self.command = [self.moved(word) for word in command]
         self.env = {name: self.moved(value) for name, value in os.environ.items()}
         # Python trusts the date and the size of a file for its cache. In a worktree, the copy shares the index of the person.
@@ -241,11 +243,15 @@ class Copy:
         # The programs and the links of a virtual environment hold the path of the checkout: they would test the code of the person.
         for home in [config.parent for depth in ("", "*/", "*/*/", "*/*/*/") for config in self.tree.glob(f"{depth}pyvenv.cfg")]:
             for path in [path for name in ("bin/*", "lib/python*/site-packages/*.pth", "lib/python*/site-packages/__editable__*") for path in home.glob(name)]:
-                if path.is_file() and not path.is_symlink() and root.encode() in (text := path.read_bytes()):
-                    path.write_bytes(text.replace(root.encode(), str(self.tree).encode()))
+                if path.is_file() and not path.is_symlink() and any(name.encode() in path.read_bytes() for name in self.names):
+                    path.write_bytes(self.moved(path.read_bytes().decode(errors="surrogateescape")).encode(errors="surrogateescape"))
 
     def moved(self, text):
-        return re.sub(re.escape(self.root) + r"(?=/|:|$)", lambda _: str(self.tree), text)
+        """Not the name of a folder beside the checkout. A shell can write a space as `\\ `."""
+        for name in self.names:
+            for space in [" ", "\\ "][:1 + (" " in name)]:
+                text = str(self.tree).replace(" ", space).join(re.split(re.escape(name.replace(" ", space)) + r"(?![\w.-])", text))
+        return text
 
     def write(self, name, lines):
         path = self.tree / name
