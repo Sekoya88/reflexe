@@ -66,7 +66,7 @@ STYLED = re.compile(r"\.(?:[jt]sx|vue|svelte)$")
 # What a text and a comment look like. A comment opens only at the start of a line: `rm /tmp/*` opens nothing, and `/*)` is a case of the shell.
 QUOTED = r"""(\"{3}|'{3})(?:\\[\s\S]|[^\\])*?\1|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|"""
 COMMENTED = r"""^[ \t]*\{?/\*(?![)|])[\s\S]*?\*/|//.*|^[ \t]*\#[ \#!].*|"""
-SOUGHT = r"""(?:^|[(,=:\[!&|?{};>]|\breturn)[ \t]*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/|"""  # A regular expression can hold one quote.
+SOUGHT = r"""(?:^|[(,=:\[!&|?{};>]|\breturn)[ \t]*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n]){0,99}\]|[^/\\\[\n])+/|"""  # A regular expression can hold one quote.
 # Python has no text in backticks. In Go, `\` is a whole one.
 WORDS = {end: re.compile(words, re.M) for end, words in {
     ".py": QUOTED + r"\#.*", ".go": COMMENTED + QUOTED + "`[^`]*`", "": COMMENTED + QUOTED + SOUGHT + r"(?<!\\)`(?:\\[\s\S]|[^`\\])*`"}.items()}
