@@ -261,6 +261,52 @@ def test_a_new_file_with_its_own_tests(shop):
 
 
 @shop
+def test_a_program_of_rust(shop):
+    """Its test holds the path of the program: in a copy, the one of the copy, even if the checkout was built before."""
+    if not shutil.which("cargo"):
+        print("  no cargo here: no program is built")
+        return
+    shop.write("Cargo.toml", '[package]\nname = "cart"\nversion = "0.1.0"\nedition = "2021"\n'), shop.write(".gitignore", "target\n")
+    shop.write("src/main.rs", 'fn main() {}\n'), shop.commit()
+    shop.write("src/main.rs", 'fn main() {\n    println!("cart 1");\n}\n')
+    shop.write("tests/cli.rs", '#[test]\nfn says() {\n    let done = std::process::Command::new(env!("CARGO_BIN_EXE_cart")).output().unwrap();\n    assert_eq!(done.stdout, b"cart 1\\n");\n}\n')
+    subprocess.run(["cargo", "test", "-q", "--offline"], cwd=shop.root, check=True, capture_output=True)
+    shop.expect(0, "fails without this change", words=("--base", "HEAD"), tests=("cargo", "test", "-q", "--offline"))
+
+
+@shop
+def test_the_files_of_cargo(shop):
+    """In a copy, each file of Rust is new, and the builds go in the copy."""
+    outside = shop.root.parent / "outside.rs"
+    outside.write_text(""), shop.write("src/lib.rs", ""), shop.write("target/a.rs", ""), shop.write(".gitignore", "target\n"), shop.write("gone.rs", ""), shop.commit()
+    (shop.root / "link.rs").symlink_to(outside), (shop.root / "gone.rs").unlink()
+    for path in (outside, shop.root / "src/lib.rs", shop.root / "target/a.rs"):
+        os.utime(path, (1, 1))
+    start, names = time.time() - 2, ("CARGO_TARGET_DIR", "CARGO_BUILD_TARGET_DIR", "CARGO_BUILD_BUILD_DIR")
+    kept = {name: os.environ.pop(name) for name in names if name in os.environ}
+
+    def builds(name):
+        shutil.rmtree(shop.tmp / "copy", ignore_errors=True)
+        copy = without.Copy(str(shop.root), ["true"], str(shop.root), str(shop.tmp / "copy"))
+        return copy, (copy.env.get(name) or "").replace(str(copy.home), "HOME")
+
+    try:
+        for name in names:
+            for asked, inside in {"target": "target", str(shop.root / "target"): "HOME/tree/my shop/target", "../shared": f"HOME/{name}", "/nowhere/shared": f"HOME/{name}"}.items():
+                os.environ[name] = asked
+                assert builds(name)[1] == inside, (name, asked)
+            del os.environ[name]
+            assert not builds(name)[1], name
+        copy = builds(name)[0]
+        assert (copy.tree / "src/lib.rs").stat().st_mtime > start
+        assert (copy.tree / "target/a.rs").stat().st_mtime == outside.stat().st_mtime == (shop.root / "src/lib.rs").stat().st_mtime == 1
+        (shop.root / "target").rename(shop.tmp / "builds"), (shop.root / "target").symlink_to(shop.tmp / "builds")
+        assert builds("CARGO_TARGET_DIR")[1] == "HOME/CARGO_TARGET_DIR", "a link out of the checkout"
+    finally:
+        os.environ.update(kept)
+
+
+@shop
 def test_what_no_test_would_miss(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
     said = shop.expect(1, "stays green without:\n  src/cart.py:10-11  if coupon and coupon[\"old\"]:\n  src/cart.py:15  return round(sum(prices), 2)\nThe tests are too weak for this change", "\n11 runs, ")  # The file is broken once, not for each part.
