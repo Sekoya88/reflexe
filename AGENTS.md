@@ -51,5 +51,5 @@ A mistake seen twice becomes a rule, in the file that would have stopped it.
 | --- | --- |
 | can be seen in a diff or a description | `scripts/guard.py`, with its bad case in `test_guard.py` |
 | can be reproduced by a command | a test |
-| is a check that nobody recognized | `shell/checks.tsv`, with its case in `SPEAKS` |
+| is a check that nobody recognized | `shell/checks.tsv`, with its case in `STARTED` |
 | needs judgment | one line here |
