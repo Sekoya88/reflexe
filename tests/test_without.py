@@ -459,8 +459,8 @@ def test_notes_under_the_diff(shop):
         assert "src/page9.py" in summary.read_text() and " more\n" not in summary.read_text(), "the whole list"
         assert "    `python3 -S test_cart.py` stays green without:\n      src/cart.py:10-11  if coupon" in summary.read_text() and "::" not in summary.read_text(), summary.read_text()
     shop.expect(1, "comes first:\n  src/a, 100%.py\n", "\n  and 2 more\n", words=("--base", "HEAD^1"), tests=("python3", "-S", "test_cart.py"))
-    said = shop.expect(1, "It proves nothing", words=("--base", "HEAD^1", "--notes", "HEAD^2"), tests=("true",))
-    assert "::notice file=src/a%2C 100%25.py,line=1,endLine=1,title=No test would miss this::`true` passes without any of this change too." in said and said.count("any of this change too. Fine") == 1, said
+    said = shop.expect(1, "It proves nothing", words=("--base", "HEAD^1", "--notes", "HEAD^2"), tests=("grep", "-q", "cart", "test_cart.py"))
+    assert "::notice file=src/a%2C 100%25.py,line=1,endLine=1,title=No test would miss this::`grep -q cart test_cart.py` passes without any of this change too." in said and said.count("any of this change too. Fine") == 1, said
 
 
 @shop
@@ -482,7 +482,7 @@ def test_a_file_that_the_tests_never_open(shop):
     shop.write("test_cart.py", HEAD + WEAK)
     shop.expect(1, "stays green without:\n  src/cart.py:10-11", "The tests are too weak", "comes first:\n  src/page.py\n")
     shop.write("test_cart.py", "import os\nassert os.path.exists('src/cart.py')\n")
-    shop.expect(1, "It proves nothing about it.\n", "comes first:\n  src/cart.py\n  src/page.py\n4 runs, ")
+    shop.expect(1, "It proves nothing about it.\n", "comes first:\n  src/cart.py\n  src/page.py\n5 runs, ")
 
 
 @shop
@@ -491,6 +491,19 @@ def test_a_test_that_proves_nothing(shop):
     shop.git("rm", "-q", "src/cart.py")
     shop.write("src/basket.py", AFTER), shop.write("test_cart.py", "import os\nassert os.path.exists('src/cart.py') != os.path.exists('src/basket.py')\n")
     shop.expect(1, "passes without any of this change", "It proves nothing about it.")
+
+
+@shop
+def test_another_folder(shop):
+    """A command that does not test the copy says nothing of the change: it was "proves nothing"."""
+    shop.write(".gitignore", "where\nbuild\n"), shop.write("where", f"{shop.root}\n"), shop.write("build/check.py", "import sys\n")
+    shop.write("check", "#!/bin/sh\nexit 0\n"), (shop.root / "check").chmod(0o755), shop.commit(), shop.git("branch", "-f", "main")
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
+    for tests in (("sh", "-c", 'cd "$(cat where)" && python3 -S test_cart.py'), (sys.executable, "-S", "build/check.py"), ("true",)):
+        shop.expect(2, "passes with all the code broken too, tests included. It does not test a copy of this checkout: ", tests=tests)
+    shop.expect(1, "It proves nothing about it.\n", "comes first:\n  src/cart.py\n", tests=("./check",))
+    slow = "grep -q import test_cart.py || sleep 30"  # Two runs in time, and not the third one.
+    shop.expect(2, "no time was left to see if it tests the copy: --minutes", words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", slow))
 
 
 @shop
@@ -513,7 +526,7 @@ def test_what_changes_nothing(shop):
     shop.write("src/cart.py", BEFORE.replace("    return", "    words = 'a'\n    return")), shop.write("page.js", "f(a, b)\n"), shop.commit()
     shop.write("src/cart.py", '"""A cart."""\n__version__ = "2"\nlogger = print\n' + typed), shop.write("page.js", "f(\n  a,\n  b)\n")
     # A version is not a part. The tests open cart.py, and page.js is new.
-    shop.expect(1, "passes without any of this change too. It proves nothing about it.\n", "comes first:\n  page.js\n4 runs, ")
+    shop.expect(1, "passes without any of this change too. It proves nothing about it.\n", "comes first:\n  page.js\n5 runs, ")
     shop.write("src/cart.py", typed)
     shop.expect(2, "tests, comments, types and styles apart", words=("--base", "HEAD"))
     shop.write("src/cart.py", typed + "class Coupon:\n    old: bool\n")
@@ -622,7 +635,7 @@ def test_the_folder_of_cmake(shop):
                 shop.expect(2, "does not pass in a copy", tests=tests)
         assert outside.read_text() == f"HOME={shop.root}\n", "a cache behind a link is not ours to touch"
         shop.write("CMakeCache.txt", f"HOME={shop.root}\n"), shop.write("Makefile", "")
-        shop.expect(1, "proves nothing", words=("--base", "HEAD"), tests=("sh", "-c", "test -e src/cart.cpp && test ! -e Makefile"))  # The code is there too: it stays.
+        shop.expect(2, "passes with all the code broken too", words=("--base", "HEAD"), tests=("sh", "-c", "test -e src/cart.cpp && test ! -e Makefile"))  # The code is there too: it stays.
     assert not (shop.root.parent / "person").exists()
     shop.write("CMakeFiles/4/id.c", "int a;\n"), shop.write("other/CMakeCache.txt", ""), shop.write("other/id.c", "int a;\n"), shop.write("src/new.c", "int a;\n")
     assert sorted(without.changed(str(shop.root), "HEAD")[0]) == ["src/cart.cpp", "src/new.c"], "what CMake writes is not a part of the change"

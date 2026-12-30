@@ -106,6 +106,9 @@ there, so `without` only says how many parts no test was asked for. [That count]
 of 889, on 24 commits, and a test 129. [That count](research.md#and-in-swift). In C and C++ it is 160 of 312, on 37 commits, and a test 70.
 [That count](research.md#and-in-c-and-c).
 
+Before it says that tests prove nothing, `without` breaks all the code of its copy and runs them once more: a command that stays green tests
+something else, and gets no answer. It stops 35 wrong answers of 35, and loses none of 41 right ones. [That count](research.md#does-the-command-test-the-copy).
+
 **Then, how to get the missing tests?** Ask for them. On 12 of these commits, 215 faults put by a program pass the tests. Claude Opus 5.6
 wrote tests that catch 185 of them, in a new session, with the diff of the commit and this request:
 

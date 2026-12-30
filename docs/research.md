@@ -863,6 +863,26 @@ another reason.
 Few projects configure without their libraries, so these are the small ones, and only on a Mac. Two of the 12 hold the same change. The lines that are named were
 not read one by one. One model wrote the tool and read the answers.
 
+### Does the command test the copy?
+
+[The rule](https://github.com/Sekoya88/reflexe/issues/199) was written before the count. Cargo, CMake and a full path in the command each made `without` test the
+checkout, and each was repaired alone. The next tool would do it again. So before "it proves nothing", all the code of the copy is broken, the
+tests too, and the command runs once more. Still green, it tests something else, and there is no answer.
+
+| Played again on 2026-12-30 | Asked | Seen |
+| --- | --- | --- |
+| The 35 wrong answers in C and C++, with the version from before the repair of CMake: no answer | 90 % | **35 of 35** |
+| "It proves nothing", read before and right, in five languages: still said | all | **41 of 41** |
+
+- For 33 of the 35 the reason is the right one. For 2 the time was over before that run, and the answer says so.
+- **A first version let 4 wrong answers through**, where slow tests left no time for that run. No time left is no answer now, and all was
+  played again.
+- The 41 are 12 commits in C and C++, 10 in Python, 9 in Rust, 5 in Go, and 5 in TypeScript or JavaScript.
+- It costs one run, and only to commits that would hear "it proves nothing".
+
+It sees a command that reads nothing in the copy. When the tests are read there and the code is not, as with a package installed by its full
+path, the run fails and the wrong answer stays. The 35 are all from one tool.
+
 ### How long does it take?
 
 The time that each answer above gives on its last line, with a limit of two minutes, on a laptop with ten processors, often two commits at a

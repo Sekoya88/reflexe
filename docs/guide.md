@@ -186,6 +186,9 @@ nobody looked at its result.
 Three things to look at: the test file that speaks of it is not in the command, no test does, or the tests run a build, and the command has to
 make it again: `-- sh -c "npm run build && npm test"`.
 
+If the tests pass with all the code broken, their own files too, `without` gives no answer: the command tests another folder, or a build made
+before.
+
 The change is the code that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after
 a minute and a half, because Claude Code waits two for a command, and says what it had no time to try: `--minutes 10` gives it
 more. It ends with 0 only when a test holds each part. In Go, the compiler often refuses the code before a test sees it: `without` repairs
