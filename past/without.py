@@ -33,7 +33,7 @@ EMPTY = re.compile(rf"\s*(?:var\s+{NAMES}\s+[^=]+|(?:(?:var\s+)?{NAMES}(?:\s+[\w
 # In Rust, a unit test stands at the end of the file that it tests.
 # What a comment, a string or a character holds is read first, and left aside.
 RUST_WORDS = r"""//.*|/\*[\s\S]*?\*/|\bb?r(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.[^'\n]*|[^'\\\n])'"""
-OWN_TESTS = re.compile(RUST_WORDS + r"|(?P<tests>^#\[cfg\((?:all\((?:.*,)?\s*)?test\s*[,)].*\]\s*(?:(?:#|//).*\n\s*)*(?:pub\S*\s+)?mod\s+\w+\s*\{)", re.M)
+OWN_TESTS = re.compile(RUST_WORDS + r"|^#\[cfg\((?:all\((?:.*,)?\s*)?test\s*[,)].*\]\s*(?:(?:#|//).*\n\s*)*(?:pub\S*\s+)?mod\s+(?P<module>\w+)\s*(?:;|(?P<tests>\{))", re.M)
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
@@ -108,6 +108,24 @@ def code_of(name, lines):
     text = "".join(lines) if name.endswith(".rs") else ""
     start = next((found.start() for found in OWN_TESTS.finditer(text) if found["tests"]), None)
     return len(lines) if start is None else text.count("\n", 0, start)
+
+
+def named(name, lines):
+    """Where a file of Rust names a file of tests, that nothing runs without this: `#[cfg(test)] mod tests;`."""
+    text, found = "".join(lines) if name.endswith(".rs") else "", []
+    for one in OWN_TESTS.finditer(text):
+        if one["tests"]:
+            break  # What follows is no code: it stays anyway.
+        path = re.search(r'#\[path\s*=\s*"(.+?)"\s*\]', re.sub("//.*", "", one[0]))
+        if one["module"] and TEST_FILE.search(path[1] if path else one["module"] + ".rs"):
+            found.append((text.count("\n", 0, one.start()), text.count("\n", 0, one.end()) + 1))
+    return found
+
+
+def bare(name, lines):
+    """The code of a file, without its tests and the lines that name some."""
+    gone = {index for start, end in named(name, lines) for index in range(start, end)}
+    return [line for index, line in enumerate(lines[:code_of(name, lines)]) if index not in gone]
 
 
 def taken(part, lines):
@@ -348,7 +366,7 @@ def changed(root, base):
             continue
         now[name], before[name] = None if text is None else lines_of(text), None if old is None else lines_of(old)
         if None not in (text, old):  # The tests of today stay.
-            before[name] = before[name][:code_of(name, before[name])] + now[name][code_of(name, now[name]):]
+            before[name] = bare(name, before[name]) + [line for start, end in named(name, now[name]) for line in now[name][start:end]] + now[name][code_of(name, now[name]):]
     return now, before
 
 
@@ -358,11 +376,14 @@ def parts_of(root, base, now, before):
     for name, lines in now.items():
         if lines is None:
             continue
-        last = code_of(name, lines)
+        last, tests = code_of(name, lines), named(name, lines)
         for part in hunks(root, base, name) if before[name] is not None else [Part(name, 0, len(lines), ())]:
-            part = part._replace(end=min(part.end, last), old=part.old[:code_of(name, part.old)])
-            if any(not quiet(name, lines, start) for start, _ in statements(lines, part.start, part.end)) and not alike(name, lines, taken(part, lines)):
-                found.append(part)
+            part = part._replace(end=min(part.end, last), old=tuple(bare(name, part.old)))
+            cuts = [part.start, *(max(part.start, min(part.end, cut)) for place in tests for cut in place), part.end]
+            for index, (start, end) in enumerate([cut for cut in zip(cuts[::2], cuts[1::2]) if cut[0] < cut[1]]):
+                one = part._replace(start=start, end=end, old=() if index else part.old)
+                if any(not quiet(name, lines, first) for first, _ in statements(lines, start, end)) and not alike(name, lines, taken(one, lines)):
+                    found.append(one)
     return found
 
 
@@ -492,7 +513,7 @@ def without(folder, command, asked, minutes, most, notes=None):
             why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes" + f", {cost:.0f} s of them to copy this checkout" * (cost > 5) + ": --minutes"
             return no_answer(notes, f"`{typed}` {why}", said)
         # The tests inside a new file go with it: that they do not fail then says nothing about them.
-        alone = nothing and any(before[name] is None and code_of(name, lines) < len(lines) for name, lines in now.items() if lines is not None)
+        alone = nothing and any(before[name] is None and (code_of(name, lines) < len(lines) or named(name, lines)) for name, lines in now.items() if lines is not None)
         nothing = nothing and not alone
         if nothing:
             parts = [broken(name, now[name]) for name in sorted({part.name for part in parts})]
