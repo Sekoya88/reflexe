@@ -570,7 +570,7 @@ def test_a_full_path_in_the_command(shop):
     os.chdir(shop.root)
     try:
         with patch.dict(os.environ, PWD="."):
-            assert without.Copy(str(shop.root), ["a.b"], str(shop.root), str(shop.tmp / "copy")).command == ["a.b"], "a name that is not a full path moves nothing"
+            assert without.Copy(str(shop.root), ["./a"], str(shop.root), str(shop.tmp / "copy")).command == ["./a"], "a name that is not a full path moves nothing"
     finally:
         os.chdir(here)
 
