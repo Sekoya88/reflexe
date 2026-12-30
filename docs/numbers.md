@@ -103,7 +103,8 @@ repairs the copy and asks again: a test holds 113 of the 199, 37 can go, and 49 
 
 In Rust, the compiler does even more of the work: of 214 parts, on 29 commits, it alone held 134, and a test 27. To ask again gave too few answers
 there, so `without` only says how many parts no test was asked for. [That count](research.md#and-in-rust). In Swift it is 558
-of 889, on 24 commits, and a test 129. [That count](research.md#and-in-swift).
+of 889, on 24 commits, and a test 129. [That count](research.md#and-in-swift). In C and C++ it is 160 of 312, on 37 commits, and a test 70.
+[That count](research.md#and-in-c-and-c).
 
 **Then, how to get the missing tests?** Ask for them. On 12 of these commits, 215 faults put by a program pass the tests. Claude Opus 5.6
 wrote tests that catch 185 of them, in a new session, with the diff of the commit and this request:
