@@ -778,12 +778,41 @@ as in TypeScript, two commits at a time. In 10 of the 31, some tests open a port
 
 The repair was written on six commits, and corrected on four of them, before the count: these are in it. After the count, two
 details changed, one of them found by a review, and the three commits that they could touch were played again. Five commits are few for the first
-rule. Rust, Java, C# and Swift accept a name that nobody uses, and nobody counted there. One model wrote the tool and read the lines.
+rule. Java, C# and Swift accept a name that nobody uses, and nobody counted there. One model wrote the tool and read the lines.
+
+### And in Rust?
+
+[The rules are the ones of Go](https://github.com/Sekoya88/reflexe/issues/185), written before the count. To ask again, one of two things took the place of the
+part: an empty value, `Default::default()`, or a `panic!()` in front of the line. If the tests stay green with a panic there, none comes to it.
+
+**The draw.** Ten days of November and December 2026, commits signed by Claude whose message holds "cargo test", one for each project: 662. With 1 to 8
+files of code, 5 to 400 lines added there, and tests: 57. Four are copies of another one. 48 of the 53 were played, in a random order: 14 do not build
+here, 3 miss a package, 1 could not be fetched, and in 1 the tests do not pass, so 29 are left. In 10 of them some tests were left out, as the ones that open a port.
+
+**The answers were wrong first.** Each "it proves nothing" was read against its commit, and three faults came out: the tests that stand in the file
+of the code went away with it ([184](https://github.com/Sekoya88/reflexe/issues/184)), a test ran the program of the checkout ([187](https://github.com/Sekoya88/reflexe/issues/187)),
+and the line that names a file of tests went away too ([189](https://github.com/Sekoya88/reflexe/issues/189)). They are repaired in what follows.
+
+| | Asked | Seen |
+| --- | --- | --- |
+| "A test holds each one", and for a part it was the compiler | 30 % | 2 of 3 |
+| Parts that only the compiler held, and that get an answer when asked again | half | **32 of 84, or 38 %** |
+
+- **Most of what counted as held was the compiler.** Of 214 parts tried down to one statement, it alone held 134, and a test 27. 21 can go, 25
+  are no code by themselves, and 7 had no time.
+- **Asking again is not built.** Of the 84 that it reached in time, a test holds 18, 14 can go, and 52 have no answer. A function that no
+  test enters has 17 more lines inside: with them it is 49 of 101, still under the half. And a tool of coverage says better where no test goes.
+- **So the answer only says how many.** In 16 of the 29 commits, 171 parts in all, and two commits do not hear "a test holds each one" any more.
+- The middle command took 52 seconds. 17 of 28 end under a minute, and the limit of two minutes cut 5.
+
+Three commits are few for the first rule, and one commit holds 39 of the 134 parts. The second rule was counted before the last of the three
+repairs, which touches three commits. One project has a test that must answer in 200 ms: two lines were named in one run and not in the next.
+One model wrote the tool and read the answers.
 
 ### How long does it take?
 
 The time that each answer above gives on its last line, with a limit of two minutes, on a laptop with ten processors, often two commits at a
-time. In Python the command was often the whole suite, elsewhere the test files of the commit:
+time. In Python the command was often the whole suite, elsewhere the test files of the commit. The times of Rust are above, and not in this table:
 
 | Commits with an answer | Middle one | Under a minute | Cut by the limit |
 | --- | --- | --- | --- |
