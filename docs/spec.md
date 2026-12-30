@@ -488,8 +488,8 @@ not in this number either. The file that describes the package, `Package.swift`,
 
 **In C and C++, the same**, and for the linker too. CMake writes full paths where it builds, so a copy of that folder would build your code and not its
 own: the path of the copy goes in each `CMakeCache.txt`, and `cmake` generates again, for a minute at most. Each copy then builds everything once.
-If that fails, the copy has nothing to build with, and the answer is "does not pass in a copy". On a Mac, each run of C or C++ starts with a new second: its `make`
-reads whole seconds, and does not link again what two runs build in the same one.
+If that fails, the copy has nothing to build with, and the answer is "does not pass in a copy". On a Mac, each run after a change in a file of C
+or C++ starts with a new second: its `make` reads whole seconds, and does not link again what two runs build in the same one.
 
 **On a pull request.** `--notes COMMIT` adds a line for each place, that GitHub Actions shows as a note under the diff of this commit, with
 the numbers that the lines have there: ten at most, since it drops the others without a word. A file that no test opens gets one, on the
@@ -510,6 +510,6 @@ the shell.
 | A process that a test starts in a session of its own | It ends with the copies if its command holds their path. A bare `sleep 1000` goes on |
 | Two parts that do the same work | Each one can go alone, so both are named |
 | A folder of builds that the settings of Cargo put outside the checkout | The copies and the checkout build in the same place: the answer can be wrong. `CARGO_TARGET_DIR=target` before the command |
-| A folder of builds outside the checkout, as `cmake -B ../build`, or made by Meson | It builds your files instead of the copy: "proves nothing", and "broken too" for each file |
+| A folder of builds outside the checkout, as `cmake -B /somewhere/build`, or made by Meson | It builds your files instead of the copy: "proves nothing", and "broken too" for each file |
 | A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing", and "broken too" for each file |
 | Tests that forgive a file which does not load, as an optional import | The file counts as one that they do not read |

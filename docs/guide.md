@@ -190,7 +190,7 @@ The change is the code that differs from the main branch, committed or not. `--b
 a minute and a half, because Claude Code waits two for a command, and says what it had no time to try: `--minutes 10` gives it
 more. It ends with 0 only when a test holds each part. In Go, the compiler often refuses the code before a test sees it: `without` repairs
 what it can in the copy, and says how many parts no test was asked for. In Rust, Swift, C and C++ it only says how many, and
-they are often [most of the change](research.md#and-in-swift). [How](spec.md#14-without).
+they are often most of the change: [Swift](research.md#and-in-swift), [C and C++](research.md#and-in-c-and-c). [How](spec.md#14-without).
 
 It tries several parts at the same time, each in its own copy: one copy for two processors, four at most. It keeps to one if your tests take
 more than a quarter of the time, or if they refuse to run side by side. `--copies 1` asks for one from the start.

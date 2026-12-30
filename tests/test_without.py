@@ -614,10 +614,18 @@ def test_the_folder_of_cmake(shop):
     with patch.dict(os.environ, PATH=f"{shop.root}/bin:{os.environ['PATH']}"):
         shop.expect(0, "a test holds each one", words=("--copies", "1"), tests=("sh", "build/Makefile"))
         assert (shop.root.parent / "asked").read_text().count("\n") == 1, "a cache inside another one is generated with it"
-        for broken in ("#!/bin/sh\nexit 1\n", "#!/no/such/program\n"):
+        outside = shop.root.parent / "outside"
+        outside.write_text(f"HOME={shop.root}\n"), (shop.root / "build/linked").mkdir(), (shop.root / "build/linked/CMakeCache.txt").symlink_to(outside)
+        for broken in ("#!/no/such/program\n", "#!/bin/sh\nexit 1\n"):
             shop.write("bin/cmake", broken), (shop.root / "bin/cmake").chmod(0o755)
-            shop.expect(2, "does not pass in a copy", tests=("sh", "build/Makefile"))
+            for tests in (("sh", "build/Makefile"), ("test", "-d", "build")):
+                shop.expect(2, "does not pass in a copy", tests=tests)
+        assert outside.read_text() == f"HOME={shop.root}\n", "a cache behind a link is not ours to touch"
+        shop.write("CMakeCache.txt", f"HOME={shop.root}\n"), shop.write("Makefile", "")
+        shop.expect(1, "proves nothing", words=("--base", "HEAD"), tests=("sh", "-c", "test -e src/cart.cpp && test ! -e Makefile"))  # The code is there too: it stays.
     assert not (shop.root.parent / "person").exists()
+    shop.write("CMakeFiles/4/id.c", "int a;\n"), shop.write("other/CMakeCache.txt", ""), shop.write("other/id.c", "int a;\n"), shop.write("src/new.c", "int a;\n")
+    assert sorted(without.changed(str(shop.root), "HEAD")[0]) == ["src/cart.cpp", "src/new.c"], "what CMake writes is not a part of the change"
 
 
 @shop

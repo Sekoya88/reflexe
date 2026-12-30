@@ -247,15 +247,18 @@ class Copy:
                 self.env[name] = str(self.home / name)
         # CMake writes whole paths where it builds: it would build the code of the person, there. A cache inside another one is generated with it.
         described = git(root, "ls-files", "-co", "--exclude-standard", "--", "*CMakeLists.txt")
-        caches = list(self.tree.rglob("CMakeCache.txt")) if described else []
+        caches = [path for path in self.tree.rglob("CMakeCache.txt") if not path.is_symlink()] if described else []
+        ends = time.monotonic() + GENERATE_SECONDS
         for path in caches:
             path.write_bytes(self.moved(path.read_bytes().decode(errors="surrogateescape")).encode(errors="surrogateescape"))
         for home in [path.parent for path in caches if not any(other.parent in path.parent.parents for other in caches)]:
             made = None
             with contextlib.suppress(OSError, subprocess.TimeoutExpired):
-                made = subprocess.run(["cmake", str(home)], env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=GENERATE_SECONDS)
-            for name in ("Makefile", "build.ninja") if not made or made.returncode else ():  # No build at all is better than the one of the person.
-                (home / name).unlink(missing_ok=True)
+                made = subprocess.run(["cmake", str(home)], env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=max(1, ends - time.monotonic()))
+            if made and not made.returncode:
+                continue
+            for path in [home / "Makefile", home / "build.ninja"] if (home / "CMakeLists.txt").exists() else [home]:  # No build at all is better than the one of the person.
+                path.unlink(missing_ok=True) if path.is_file() else shutil.rmtree(path, ignore_errors=True)
         # The programs and the links of a virtual environment hold the path of the checkout: they would test the code of the person.
         for home in [config.parent for depth in ("", "*/", "*/*/", "*/*/*/") for config in self.tree.glob(f"{depth}pyvenv.cfg")]:
             for path in [path for name in ("bin/*", "lib/python*/site-packages/*.pth", "lib/python*/site-packages/__editable__*") for path in home.glob(name)]:
@@ -285,7 +288,8 @@ class Copy:
     def run(self, seconds):
         """Does the command pass? None if it did not end in time."""
         if self.compiled and sys.platform == "darwin":  # The `make` of a Mac reads whole seconds: what two runs build in the same one is not linked again.
-            time.sleep(1 - time.time() % 1)
+            time.sleep(rest := 1 - time.time() % 1)
+            seconds -= rest
         with open(self.home / "output", "wb") as output:
             if seconds <= 0:
                 return None
@@ -389,7 +393,7 @@ def base_of(root, asked):
 def changed(root, base):
     """The files of code that changed, without the tests: as they are now, and as they were, None for a new one."""
     new = set(git(root, "ls-files", "-o", "--exclude-standard", "-z").split("\0")[:-1])
-    made = tuple(name[:-len("CMakeCache.txt")] for name in new if name.endswith("/CMakeCache.txt"))  # A folder of builds that Git does not ignore.
+    made = tuple(name[:-len("CMakeCache.txt")] or "CMakeFiles/" for name in new if os.path.basename(name) == "CMakeCache.txt")  # A build that Git does not ignore.
     new = {name for name in new if not name.startswith(made)}
     new |= set(git(root, "diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", base).split("\0")[:-1])
     now, before = {}, {}
