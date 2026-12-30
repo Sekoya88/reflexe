@@ -549,6 +549,23 @@ def test_what_cannot_be_told(shop):
 
 
 @shop
+def test_a_full_path_in_the_command(shop):
+    """It becomes the one of the copy, whatever comes after it. A folder beside the checkout keeps its own."""
+    shop.write("src/cart.py", "A = 1\n"), shop.commit()
+    shop.write("src/cart.py", "A = 1\nB = 2\n")
+    beside = Path(f"{shop.root}-old")
+    beside.mkdir()
+    back = str(shop.root).replace(" ", "\\ ")
+    for command in (f"cd '{shop.root}' && grep -q B src/cart.py", f"cd {back} && grep -q B src/cart.py", f"cd '{beside}' && cd '{shop.root}/src' && grep -q B cart.py"):
+        shop.expect(0, "a test holds each one", words=("--base", "HEAD"), tests=("sh", "-c", command))
+    link = shop.root.parent / "link"
+    link.symlink_to(shop.root)
+    for folder in (link, link / "src"):
+        with patch.dict(os.environ, PWD=str(folder)):
+            shop.expect(0, "a test holds each one", words=("--base", "HEAD"), tests=("grep", "-q", "B", f"{link}/src/cart.py"), folder=folder)
+
+
+@shop
 def test_a_virtual_environment(shop):
     """Its programs start with the path of the checkout: in the copy, they must read the code of the copy."""
     tool = shop.root / ".venv/bin/check"
