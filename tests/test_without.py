@@ -824,14 +824,24 @@ def test_cut_in_the_middle(shop):
 
 
 def test_statements():
-    def cut(text):
+    def cut(text, name="cart.ts"):
         lines = without.lines_of(text.encode())
-        return [(start + 1, end) for start, end in without.statements(lines, 0, len(lines))]
+        return [(start + 1, end) for start, end in without.statements(name, lines, 0, len(lines))]
     assert cut("if a:\n    b\nelse:\n    c\n\nd\n") == [(1, 4), (6, 6)]
     assert cut("function f() {\n  a();\n}\n\nf();\n") == [(1, 3), (5, 5)]
     assert cut("if a; then\n  b\nfi\nc\n") == [(1, 3), (4, 4)]
     assert cut('x = """\nwords\n  more\n"""\ny\n') == [(1, 4), (5, 5)]
     assert cut("const a = `\nwords\n`;\nb();\n") == [(1, 3), (4, 4)]
+    assert cut("/*\n| The name isn't here: `a\n*/\nb();\n") == [(1, 3), (4, 4)]
+    assert cut("/* one */\nb();\n{/*\n one\n*/}\nc();\n") == [(1, 1), (2, 2), (3, 5), (6, 6)]
+    assert cut("find('src/*.ts')\nb\n/*) c ;;\nd\n") == [(1, 1), (2, 2), (3, 3), (4, 4)], "no comment opens here"
+    assert cut("function f()\n{\n  a();\n}\nb();\n") == [(1, 4), (5, 5)]
+    assert cut("// why\n{\n  a();\n}\n") == [(1, 1), (2, 4)], "a block by itself"
+    assert cut("  // why\n  {\n    a();\n  }\n") == [(1, 1), (2, 4)] and cut("  a, // why\n  {\n    b\n  }\n") == [(1, 1), (2, 4)]
+    assert cut("// the `name\na();\nb('`');\nc();\n") == [(1, 1), (2, 2), (3, 3), (4, 4)], "a mark in a comment opens no text"
+    assert cut("# the `name\na\nb=`c`\n") == [(1, 1), (2, 2), (3, 3)] and cut("echo \\`a\nb\necho \\`c\n") == [(1, 1), (2, 2), (3, 3)]
+    assert cut("a(`\\`)\nb\nc(`d`)\n", "cart.go") == [(1, 1), (2, 2), (3, 3)], "in Go, a backslash escapes nothing there"
+    assert cut("[\n  {\n    a\n  },\n  {\n    b\n  }\n") == [(1, 7)] and cut("  },\n  {\n    b\n  }\n") == [(2, 4)]
     assert cut("}\n  a\n") == [(2, 2)]
     assert cut("start: 1,\nend: 2,\ndone: true\n") == [(1, 1), (2, 2), (3, 3)], "a field that has the name of a word of the shell"
     assert without.lines_of("a\r\nb\x0cc\u2028d".encode()) == ["a\r\n", "b\x0cc\u2028d"], "as Git counts lines"
@@ -880,6 +890,8 @@ async function pay(options: {
     closes = [line for line in code if without.CLOSES.match(line)]
     wrong = [line for line, marked in zip(code, text) if line not in closes and without.quiet("cart.ts", code, code.index(line)) != marked.endswith("<\n")]
     assert not wrong, wrong
+    assert without.quiet("cart.php", ["declare(strict_types=1);\n"], 0) and not without.quiet("cart.php", ["declare(ticks=1);\n"], 0)
+    assert without.quiet("cart.php", ["namespace Shop\\Cart;\n"], 0) and not without.quiet("cart.cpp", ["namespace shop {\n"], 0)
     assert not without.quiet("cart.c", ["fail: return 1;\n"], 0) and not without.quiet("cli.py", ['help="The cart to pay", type=int)\n'], 0)
     old, new = '<p class="a">{total}</p>', "<p\n  class = 'b c'\n>{total}</p>"
     assert without.alike("cart.vue", [new], [old]) and without.alike("cart.tsx", [new.replace("class", "className")], ["<p className={big(a)}>{total}</p>"])

@@ -889,6 +889,33 @@ another reason.
 Few projects configure without their libraries, so these are the small ones, and only on a Mac. Two of the 12 hold the same change. The lines that are named were
 not read one by one. One model wrote the tool and read the answers.
 
+### And in PHP?
+
+[The rule](https://github.com/Sekoya88/reflexe/issues/202) was written before the count.
+
+**The draw.** Five days of December 2026, commits signed by Claude whose message holds "phpunit" or "pest": 682 projects. For each, one commit signed by
+Claude with 1 to 8 files of code, 5 to 400 lines added there, and tests: 124. In a random order, 78 were tried, and 37 gave an answer, where the rule asked 30.
+The other 41: the tests of 35 do not pass here, where several miss a database, a port or WordPress, 2 have several packages, 1 does not install, 1 has neither
+tool, 1 is gone, and in 1 the tests fail in the copy, as `without` says. Unlike in Go, Rust, Swift, C and C++, no answer was wrong at the start.
+
+| Asked again in the checkout itself, without a copy | Asked | Seen |
+| --- | --- | --- |
+| Answers that are right | 95 % | **37 of 37** |
+| Parts and files, five at most of each kind in an answer | 95 % | **313 of 313** |
+| Smallest parts that PHP holds, and no test: it cannot read the file without them | under 20 % | 53 of 724, or 7.3 % |
+
+The count found three faults that no wrong answer showed. The table is from after their repair.
+
+- **A function was not tried as a whole** where its brace stands on a line of its own, as in PHP, in C# and in much of C. The first line was cut
+  from its body, and PHP reads neither. It held 214 of 872 parts then, and 148 of them were such a line. 13 functions and classes are named now, and 4 were.
+- **22 of the 152 lines that were named are no code:** the middle of a comment, and `declare(strict_types=1)`. They are left in peace, as an import is.
+- **One odd backtick hid the code below it,** in a comment or between two quotes: `without` took it for the start of a text. In 12,000 files of Go and 12,000
+  of PHP, from the drawn projects, that is 50,255 lines of code in 256 files. None was tried by itself, and nothing said so. 1 line is hidden now. PHP read
+  its files itself for this count, and those of Go were read with the rules of Go.
+
+The middle command took 13 seconds. What needs a server was left out, so these are the simpler projects, and only on a Mac. Nobody read whether each line that is
+named deserves a test. One model wrote the tool and read the answers.
+
 ### Does the command test the copy?
 
 [The rule](https://github.com/Sekoya88/reflexe/issues/199) was written before the count. Cargo, CMake and a full path in the command each made `without` test the
