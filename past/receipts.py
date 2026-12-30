@@ -22,7 +22,7 @@ from verdict import kind_of
 DAYS, ROWS_MAX, NAMES_MAX = 7, 20, 3
 # In a chain of `&&`, a code other than 0 hardly ever comes from one of these.
 HARMLESS = re.compile(r"(?:cd|echo|printf|export|true|:)(?:\s|$)")
-TEST_FILE = re.compile(r"(?:^|/)(?:(?:tests?|__tests__|__snapshots__|specs?|e2e)/|(?:test_|conftest\.)[^/]*$)|[._-](?:tests?|specs?|e2e)\.\w+$|(?:Tests?|Spec)\.\w+$")
+TEST_FILE = re.compile(r"(?:^|/)(?:(?:tests?|__tests__|__snapshots__|specs?|e2e)/|(?:test_|conftest\.)[^/]*$)|[._-](?:tests?|specs?|e2e)\.\w+$|(?:^|/)tests?\.(?:py|rs|[cm]?[jt]sx?)$|(?:Tests?|Spec)\.\w+$")
 
 # What a test hardly ever reads: a change there does not make it old.
 PROSE = re.compile(r"\.(?:mdx?|txt|rst|adoc|png|jpe?g|gif|svg|webp|pdf)$", re.I)
