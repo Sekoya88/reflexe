@@ -89,7 +89,7 @@ def table():
     rows = [row.split("\t") for row in (audit.SHELL / "checks.tsv").read_text().splitlines()]
     known = {kind: "|".join(ere for one, ere in rows if one == kind) for kind, _ in rows}
     # An option can take the next starter for its value: two readings each time, and 20 of them held `re` for 10 s. `awk` has no such trouble.
-    return [(kind, re.compile(f"(?:[A-Za-z_]\\w*=[^ ]* +)*(?:{known['runner']}){{0,6}}(?:[^ ]*/)?(?:{known[kind]})(?: |$)")) for kind in ("test", "types", "lint", "build", "write")]
+    return [(kind, re.compile(f"(?:[A-Za-z_][A-Za-z0-9_]*=[^ ]* +)*(?:{known['runner']}){{0,6}}(?:[^ ]*/)?(?:{known[kind]})(?: |$)")) for kind in ("test", "types", "lint", "build", "write")]
 
 
 def kind_of(text):

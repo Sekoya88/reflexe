@@ -371,9 +371,9 @@ def test_kinds():
     """The shell reads the list of checks with `awk`, and the receipts with `re`: they must agree."""
     assert not [command for command in STARTED if not verdict.kind_of(command)]
     assert not [command for command in NOT_STARTED if verdict.kind_of(command)]
-    start = time.monotonic()
+    start = time.process_time()
     assert not verdict.kind_of("npx " + "-a npx " * 20 + "x")
-    assert time.monotonic() - start < 3, "each option has two readings"
+    assert time.process_time() - start < 3, "each option has two readings"
 
 
 if __name__ == "__main__":

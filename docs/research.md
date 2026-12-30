@@ -127,7 +127,7 @@ signed by Claude, from 1 to 14 December 2026.
   `python manage.py test` stay out: a person can add them.
 - **An option hid the check.** `npx vitest | tail` was known, `npx -y vitest | tail` was not. That is repaired for each starter of the list.
 - **`pnpm vitest` too,** though pnpm documents it as `pnpm exec vitest`. Commits do not say how a command was typed, so the ways to start a check are
-  counted in public sessions: 10 calls from 3 people. `pnpm` passes. `yarn`, `bun`, `php`, `docker exec` and `mise exec` do not.
+  counted in public sessions, and the rule asks 10 calls from 3 people. `pnpm` passes, with 121 calls from 10 people. `yarn`, `bun`, `php`, `docker exec` and `mise exec` do not.
 
 Then both lists read 135,973 different commands of 212 people, from the three largest sets, as they are on 2026-12-30:
 
