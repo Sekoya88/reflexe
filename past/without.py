@@ -51,7 +51,7 @@ C_CODE = re.compile(r"\.[ch](?:c|h|pp|xx)?$")
 CODE = re.compile(C_CODE.pattern + r"|\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
 # No test speaks of these: a comment, a type, an import, a line for a log, the version, a field of words. A part that starts with one is left in peace.
 QUIET = re.compile(r"""\s*(?:$|\#|//|\{?/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
-    |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s
+    |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s|namespace\s+[\w.\\]+;|declare\(strict_types
     |(?:console|log|logger|logging|_logger|\w+\.log|\w+\.logger)\.\w+\(|debugger\b|print(?:ln|f)?\(|echo\s
     |["']?(?:\w*[dD]escription|desc|title|label|placeholder|tooltip|help|hint|caption)["']?\s*[:=]\s*(?P<mark>["'`])(?!.*\$\{)(?:(?!(?P=mark))[^\\\s]|\\.)+\s(?:(?!(?P=mark))[^\\]|\\.)*(?P=mark)\s*[,;]?\s*$
     |__\w+__\s*[=:]|if\s+(?:__name__|(?:\w+\.)?TYPE_CHECKING)\b|(?:const\s+)?_?(?:log(?:ger)?|LOG(?:GER)?)\s*=\s)""", re.X)
@@ -63,9 +63,12 @@ IMPORT = re.compile(r'\s*(?!return\b)(?:[\w.]+\s+)?"[^"]+"\s*$')  # In Go, a lin
 TYPED = re.compile(r"\.(?:[cm]?tsx?|vue|svelte)$")
 STYLE = re.compile(r"""(?<=\s)class(?:Name)?\s*=\s*(?:"[^"]*"|'[^']*'|\{[^{}]*\})""")
 STYLED = re.compile(r"\.(?:[jt]sx|vue|svelte)$")
-MARKS = re.compile(r"""\"{3}|'{3}|(?<!\\)`""")
+# A comment opens only at the start of a line: `rm /tmp/*` opens nothing, and `/*)` is a case of the shell.
+WORDS = re.compile(r"""\"{3}[\s\S]*?\"{3}|'{3}[\s\S]*?'{3}|^[ \t]*\{?/\*(?![)|])[\s\S]*?\*/|//.*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`""", re.M)
 # These lines end or go on with the statement above them.
 CLOSES = re.compile(r"\s*(?:[)\]}]|(?:else|elif|elsif|except|rescue|catch|finally|ensure)\b|(?:end|fi|done|esac)\b(?!\s*[:=]))")
+# A brace on its own line belongs to the line above: a function, a class. Not after a comment, or between two values.
+HEAD = re.compile(r"(?!\#).*[\w)\]>\"'?]$")
 
 
 class Part(NamedTuple):
@@ -162,25 +165,28 @@ def quiet(name, lines, index):
 
 
 def in_text(lines):
-    """The lines that start inside a string of several lines: they are words, not code."""
-    found, mark = set(), None
-    for index, line in enumerate(lines):
-        if mark:
-            found.add(index)
-        for quote in MARKS.findall(line):
-            mark = None if quote == mark else mark or quote
+    """The lines that start inside a string or a comment of several lines: they are words, not code."""
+    text, found, line, at = "".join(lines), set(), 0, 0
+    for words in WORDS.finditer(text):
+        line, at = line + text.count("\n", at, words.start()), words.start()
+        found.update(range(line + 1, line + 1 + words[0].count("\n")))
     return found
 
 
 def statements(lines, start, end):
     """A line, the deeper ones that follow it, and what closes them: enough to cut most languages without parsing one."""
     words = in_text(lines)
+
+    def goes_on(index):
+        above = next((lines[one] for one in range(index - 1, -1, -1) if lines[one].strip()), "")
+        return CLOSES.match(lines[index]) or lines[index].strip() == "{" and HEAD.match(re.sub(r"(?:^|\s)//.*|/\*.*?\*/", "", above).strip())
+
     while start < end:
         first, start = start, start + 1
-        if not lines[first].strip() or first in words or CLOSES.match(lines[first]):
+        if not lines[first].strip() or first in words or goes_on(first):
             continue
         while start < end and (not lines[start].strip() or start in words or depth(lines[start]) > depth(lines[first])
-                               or depth(lines[start]) == depth(lines[first]) and CLOSES.match(lines[start])):
+                               or depth(lines[start]) == depth(lines[first]) and goes_on(start)):
             start += 1
         last = start
         while not lines[last - 1].strip():

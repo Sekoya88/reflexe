@@ -462,7 +462,7 @@ What `receipts` does not see:
    When only the tests are read from the copy, and not the code, this run fails and nothing is seen.
 4. **The parts.** Each block of lines that Git shows goes back to what it was. If the tests stay green, it is named, and nothing inside it is
    tried. If they fail, it is cut: each changed line goes back to the old line it looks like, then each statement goes away with the deeper
-   lines that follow it, then the statements inside. The largest first, until the time is over. The copies are in that time. To throw them away
+   lines that follow it, or with the block whose brace stands alone below it, then the statements inside. The largest first, until the time is over. The copies are in that time. To throw them away
    comes last and is only estimated, from the time that the first one took: on a machine that slows down, the command can end late.
 5. **The files that no test opens.** Once a part of a file can go, a line that no language takes stands in for the file, for one run. If the
    tests still pass, they do not need what is in it, or they read a build of it: the file gets one line, and no other run is started for it (those
