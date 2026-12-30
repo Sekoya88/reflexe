@@ -778,7 +778,7 @@ as in TypeScript, two commits at a time. In 10 of the 31, some tests open a port
 
 The repair was written on six commits, and corrected on four of them, before the count: these are in it. After the count, two
 details changed, one of them found by a review, and the three commits that they could touch were played again. Five commits are few for the first
-rule. Java, C# and Swift accept a name that nobody uses, and nobody counted there. One model wrote the tool and read the lines.
+rule. Java and C# accept a name that nobody uses, and nobody counted there. One model wrote the tool and read the lines.
 
 ### And in Rust?
 
@@ -809,10 +809,33 @@ Three commits are few for the first rule, and one commit holds 39 of the 134 par
 repairs, which touches three commits. One project has a test that must answer in 200 ms: two lines were named in one run and not in the next.
 One model wrote the tool and read the answers.
 
+### And in Swift?
+
+[One rule](https://github.com/Sekoya88/reflexe/issues/192), written before the count. To ask again is not in it, since it gave too little in Rust.
+
+**The draw.** The same ten days, commits signed by Claude whose message holds "swift test", one for each project: 704. With 1 to 8 files of code,
+5 to 400 lines added there, and tests: 110. 52 were played, in a random order: 11 need another package, 8 have no package of Swift, 5 do not pass
+their tests here, 3 do not build, 1 has no test, so 24 are left. In 6 of them some tests were left out, as the ones that write outside of the sandbox.
+
+| | Asked | Seen |
+| --- | --- | --- |
+| "A test holds each one", and for a part it was the compiler | 30 %, if five commits say it | one says it |
+| If fewer than five say it: parts that only the compiler held, of those that are code | half | **455 of 680, or 67 %** |
+
+- **One answer was wrong.** "It proves nothing", because `Package.swift` went back to what it was with the code: it did not name the new tests any
+  more, so none of them ran. It stays now. On that commit, 23 parts are held by a test, 8 places are named, and 34 parts are not asked. It was
+  also named itself, in 15 of the 24 answers, for lines such as `platforms: [.macOS(.v14)]`.
+- **With both repairs,** 889 parts were tried down to one statement. The compiler alone holds 558, a test 129, 145 can go, 41 are no code by
+  themselves, and 16 had no time. 21 of the 24 answers say how many parts no test was asked for.
+- The middle command took 47 seconds. 15 of 24 end under a minute, and the limit of two minutes cut 5.
+
+A package without any other is a small one, often the core of an app whose screens are elsewhere, and no project of Xcode is in the count. The
+lines that are named were not read one by one. One model wrote the tool and read the answers.
+
 ### How long does it take?
 
 The time that each answer above gives on its last line, with a limit of two minutes, on a laptop with ten processors, often two commits at a
-time. In Python the command was often the whole suite, elsewhere the test files of the commit. The times of Rust are above, and not in this table:
+time. In Python the command was often the whole suite, elsewhere the test files of the commit. The times of Rust and of Swift are above, and not in this table:
 
 | Commits with an answer | Middle one | Under a minute | Cut by the limit |
 | --- | --- | --- | --- |

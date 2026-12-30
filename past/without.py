@@ -37,6 +37,9 @@ OWN_TESTS = re.compile(RUST_WORDS + r"|^#\[cfg\((?:all\((?:.*,)?\s*)?test\s*[,)]
 # An error with a number, or a warning that the project forbids. Without either, the piece that is left is no code by itself.
 RUST_REFUSED = re.compile(r"\berror\[E\d+\]|`-[DF] [\w-]+`|the lint level is defined here")
 RUST_FAILED = re.compile(r"^test result: FAILED|^error: test run failed", re.M)  # `cargo test`, then `cargo nextest`.
+# The last line of a build that fails. A test failed, or the parser refuses the piece that is left: it is no code by itself.
+SWIFT_REFUSED = re.compile(r"^error: fatalError$", re.M)
+SWIFT_FAILED = re.compile(r"^✘ |, with [1-9]\d* failures? |\berror: (?:/.+?:\d+:\d+:? )?(?:expected|extraneous|consecutive|unterminated) ", re.M)
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
@@ -288,8 +291,10 @@ class Copy:
             for turn in range(REPAIRS_MAX):
                 self.write(part.name, text)
                 green = self.run(ends - time.monotonic())
-                said = "" if green is not False or not part.name.endswith((".go", ".rs")) else (self.home / "output").read_text(errors="replace")
+                said = "" if green is not False or not part.name.endswith((".go", ".rs", ".swift")) else (self.home / "output").read_text(errors="replace")
                 if "error: could not compile" in said and RUST_REFUSED.search(said) and not RUST_FAILED.search(said):
+                    return UNBUILT
+                if SWIFT_REFUSED.search(said) and not SWIFT_FAILED.search(said):
                     return UNBUILT
                 if not re.search(r"\[(?:build|setup) failed\]", said) or "--- FAIL" in said or not turn and ": syntax error: " in said:
                     return green
@@ -366,8 +371,9 @@ def changed(root, base):
             continue
         done = None if name in new else subprocess.run(["git", "-C", root, "show", f"{base}:{name}"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         text, old = path.read_bytes() if path.is_file() else None, done and done.stdout
-        # Git shows no text for a submodule that went away.
-        if done and done.returncode or not (CODE.search(name) or (old if text is None else text)[:2] == b"#!"):
+        here = (old if text is None else text) or b""
+        # Git shows no text for a submodule that went away. What describes a package of Swift stays: a test that it does not name does not run.
+        if done and done.returncode or re.search(rb"^import PackageDescription\b", here, re.M) or not (CODE.search(name) or here[:2] == b"#!"):
             continue
         now[name], before[name] = None if text is None else lines_of(text), None if old is None else lines_of(old)
         if None not in (text, old):  # The tests of today stay.
