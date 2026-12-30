@@ -456,6 +456,10 @@ What `receipts` does not see:
    play the whole change again, side by side. If one of them fails, or takes more than twice the time and two seconds, the tests disturb each
    other, and a single copy does the rest. There are no others when the first run took more than a quarter of the time. And one more is
    made only if all of them, made and thrown away, should take less than a quarter of it.
+   Before "it proves nothing" there is a third one, with all the code of the copy broken, the tests and the scripts too. If that is green, the
+   command does not test the copy: a build made before, a full path in a setting, or no test at all. Nothing can be told, and the answer is 2,
+   as when no time is left for this run.
+   When only the tests are read from the copy, and not the code, this run fails and nothing is seen.
 4. **The parts.** Each block of lines that Git shows goes back to what it was. If the tests stay green, it is named, and nothing inside it is
    tried. If they fail, it is cut: each changed line goes back to the old line it looks like, then each statement goes away with the deeper
    lines that follow it, then the statements inside. The largest first, until the time is over. The copies are in that time. To throw them away
@@ -510,6 +514,6 @@ the shell.
 | A process that a test starts in a session of its own | It ends with the copies if its command holds their path. A bare `sleep 1000` goes on |
 | Two parts that do the same work | Each one can go alone, so both are named |
 | A folder of builds that the settings of Cargo put outside the checkout | The copies and the checkout build in the same place: the answer can be wrong. `CARGO_TARGET_DIR=target` before the command |
-| A folder of builds outside the checkout, as `cmake -B /somewhere/build`, or made by Meson | It builds your files instead of the copy: "proves nothing", and "broken too" for each file |
+| A folder of builds outside the checkout, as `cmake -B /somewhere/build`, or made by Meson | It builds your files instead of the copy: "does not test a copy of this checkout" |
 | A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing", and "broken too" for each file |
 | Tests that forgive a file which does not load, as an optional import | The file counts as one that they do not read |

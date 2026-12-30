@@ -312,6 +312,23 @@ class Copy:
             if running:
                 os.killpg(running.pid, signal.SIGKILL)
 
+    def elsewhere(self, seconds):
+        """Do the tests pass with all the code broken, their own too? Then they do not test this copy."""
+        code = {}
+        for name in git(self.root, "ls-files", "-co", "--exclude-standard", "-z").split("\0")[:-1]:
+            path = self.tree / name
+            if path.is_symlink() or not path.is_file():
+                continue
+            with open(path, "rb") as file:
+                first = file.read(2)
+            if CODE.search(name) or first == b"#!":
+                code[name] = lines_of(path.read_bytes())
+                self.write(name, BROKEN)
+        green = self.run(seconds)
+        for name, lines in code.items():
+            self.write(name, lines)
+        return green
+
     def green_without(self, part, lines, seconds):
         """Do the tests pass? UNBUILT when none could run."""
         ends, text = time.monotonic() + seconds, taken(part, lines)
@@ -563,6 +580,12 @@ def without(folder, command, asked, minutes, most, notes=None):
         alone = nothing and any(before[name] is None and (code_of(name, lines) < len(lines) or named(name, lines)) for name, lines in now.items() if lines is not None)
         nothing = nothing and not alone
         if nothing:
+            blind = copy.elsewhere(min(3 * slow + 10, ends - time.monotonic()))
+            if blind:
+                return no_answer(notes, f"`{typed}` passes with all the code broken too, tests included. It does not test a copy of this checkout: a build made before, a full path, or no test at all")
+            # Time left, and it hangs: it was green before, so it does read this copy.
+            if blind is None and time.monotonic() >= ends:
+                return no_answer(notes, f"`{typed}` passes without any of this change too, and no time was left to see if it tests the copy: --minutes")
             parts = [broken(name, now[name]) for name in sorted({part.name for part in parts})]
         free, unread, left, runs, unbuilt = search(pool, copies, now, parts, ends, 3 * slow + 10, say)
     finally:
@@ -576,7 +599,7 @@ def without(folder, command, asked, minutes, most, notes=None):
         if os.path.exists(home):  # A folder that nobody may write in, as Go makes.
             subprocess.run(["chmod", "-R", "u+rwX", home], stderr=subprocess.DEVNULL)
             shutil.rmtree(home, ignore_errors=True)
-    spent = f"{runs + 2} runs, {time.monotonic() - start:.0f} s."  # Those that only try a copy say nothing of the change.
+    spent = f"{runs + 2 + bool(nothing)} runs, {time.monotonic() - start:.0f} s."  # Those that only try a copy say nothing of the change.
     if nothing:
         print(f"`{typed}` passes without any of this change too. It proves nothing about it.")
     rows, shown_max = [], sys.maxsize if notes else SHOWN_MAX  # An agent pays for each line, a page does not.
