@@ -352,6 +352,8 @@ def test_the_files_of_cargo(shop):
         (shop.root / "target").rename(shop.tmp / "builds"), (shop.root / "target").symlink_to(shop.tmp / "builds")
         assert builds("CARGO_TARGET_DIR")[1] == "HOME/CARGO_TARGET_DIR", "a link out of the checkout"
     finally:
+        for name in names:
+            os.environ.pop(name, None)
         os.environ.update(kept)
 
 
