@@ -449,8 +449,8 @@ What `receipts` does not see:
 2. **The change.** From the commit where the branch left `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`, the first that
    exists, or from `--base`, to the files on disk. Tests, by [their path](#13-receipts), and files that are not code are left as they are.
    In Rust, so is what follows `#[cfg(test)] mod …` in a file of code, and the line that names a file of tests, as `#[cfg(test)] mod tests;`:
-   without it, a file that stands beside the code is not even built. In a new file, these tests can only go with the code: a run that is green without the change then proves
-   nothing against them, and each part is asked.
+   without it, a file that stands beside the code is not even built. In a new file, these tests can only go with the code: a run that is
+   green without the change then proves nothing against them, and each part is asked.
 3. **Two runs first.** With the whole change, the tests must pass: if not, nothing can be told, and the answer is 2. Without any of it, they
    must fail: if not, they prove nothing about the change, and the answer is 1. While the second one runs in the first copy, the others
    play the whole change again, side by side. If one of them fails, or takes more than twice the time and two seconds, the tests disturb each
@@ -479,6 +479,10 @@ that lost its `return`. When it is the only one to fail, the part is asked again
 
 A part that still does not build, as most constants, is counted apart: "No test was asked for 2 parts". If no other part can go, the answer is 2.
 
+**In Rust, it is not one either**, and such a part is counted apart in the same way. Nothing is repaired there: [asking again gave too few
+answers](research.md#and-in-rust). A line that a test holds against what it was before has its answer, even if it cannot go. A piece that the
+compiler refuses without a number of error is no code by itself, as the head of a function without its body: it is left out.
+
 **On a pull request.** `--notes COMMIT` adds a line for each place, that GitHub Actions shows as a note under the diff of this commit, with
 the numbers that the lines have there: ten at most, since it drops the others without a word. A file that no test opens gets one, on the
 first line of code that changed. When the whole change can go, the first file with a part to try gets one that says so. The list in the output is whole then,
@@ -492,7 +496,7 @@ the shell.
 | Two things in one line: `return round(max(sum, 0), 2)` | The line goes as a whole. A test that needs its sum holds the `max` and the `round` too |
 | In Rust, code below the tests of its file, and tests in the comments | The first is not tried. The second go away with the code, so a part that only they hold is named |
 | Lines that the change only took away | They count in the first two runs, and are not tried one by one |
-| A compiler other than the one of Go: Rust, Java, C#, Swift | The build fails instead of a test: the part counts as held |
+| A compiler other than the ones of Go and Rust: Java, C#, Swift | The build fails instead of a test: the part counts as held |
 | Tests that answer at random | A green run by luck names a part that is held. The other way round, a part is missed |
 | Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout, and the copies share it with each other. If that breaks a run only now and then, a part is missed: `--copies 1` |
 | A process that a test starts in a session of its own | It ends with the copies if its command holds their path. A bare `sleep 1000` goes on |
