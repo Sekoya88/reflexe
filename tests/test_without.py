@@ -220,6 +220,22 @@ def test_what_the_compiler_of_rust_refuses(shop):
 
 
 @shop
+def test_what_the_compiler_of_swift_refuses(shop):
+    """As in Rust. The words are the ones of Swift 6.4."""
+    shop.write("src/Cart.swift", "let a = 1\nlet b = 2\n")
+    shop.write("Package.swift", "let package = 1\n")  # What describes the project is not a part of its code.
+    end, place = "error: Build failed\nerror: fatalError\n", "/shop/src/Cart.swift:5:20"
+    name, parser = f"{place}: error: cannot find 'least' in scope\n", f"error: {place} expected parameter name followed by ':'\n"
+    ended = "\t Executed 2 tests, with %d failures (0 unexpected) in 0.001 (0.002) seconds\n"
+    for words, asked in ((name + end, False), (f"{place}: error: missing return in global function expected to return 'Int'\n" + end, False), (ended % 0 + name + end, False),
+                         (parser + end, True), (f"{place}: error: extraneous '}}' at top level\n" + end, True), (name + end + ended % 1, True), (name + end + "✘ Test ten() failed after 0.001 seconds with 1 issue.\n", True), (name, True)):
+        (shop.root.parent / "words").write_text(words)
+        tests = ("sh", "-c", f"grep -q 'let a' src/Cart.swift || {{ cat '{shop.root.parent}/words'; exit 1; }}; grep -q 'let b' src/Cart.swift")
+        said = shop.expect(0, "a test holds each one", tests=tests) if asked else shop.expect(2, "that was tried.\nNo test was asked for 1 part: the code does not build without.", tests=tests)
+        assert ("holds each one" in said) == asked, said
+
+
+@shop
 def test_go(shop):
     """What only the compiler holds is asked to the tests."""
     if not shutil.which("go"):

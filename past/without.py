@@ -37,10 +37,13 @@ OWN_TESTS = re.compile(RUST_WORDS + r"|^#\[cfg\((?:all\((?:.*,)?\s*)?test\s*[,)]
 # An error with a number, or a warning that the project forbids. Without either, the piece that is left is no code by itself.
 RUST_REFUSED = re.compile(r"\berror\[E\d+\]|`-[DF] [\w-]+`|the lint level is defined here")
 RUST_FAILED = re.compile(r"^test result: FAILED|^error: test run failed", re.M)  # `cargo test`, then `cargo nextest`.
+# The last line of a build that fails. A test failed, or the parser refuses the piece that is left: it is no code by itself.
+SWIFT_REFUSED = re.compile(r"^error: fatalError$", re.M)
+SWIFT_FAILED = re.compile(r"^✘ |, with [1-9]\d* failures? |\berror: (?:/.+?:\d+:\d+:? )?(?:expected|extraneous|consecutive|unterminated) ", re.M)
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
-CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
+CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|(?<!\bPackage\.)swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
 # No test speaks of these: a comment, a type, an import, a line for a log, the version, a field of words. A part that starts with one is left in peace.
 QUIET = re.compile(r"""\s*(?:$|\#|//|\{?/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
     |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s
@@ -288,8 +291,10 @@ class Copy:
             for turn in range(REPAIRS_MAX):
                 self.write(part.name, text)
                 green = self.run(ends - time.monotonic())
-                said = "" if green is not False or not part.name.endswith((".go", ".rs")) else (self.home / "output").read_text(errors="replace")
+                said = "" if green is not False or not part.name.endswith((".go", ".rs", ".swift")) else (self.home / "output").read_text(errors="replace")
                 if "error: could not compile" in said and RUST_REFUSED.search(said) and not RUST_FAILED.search(said):
+                    return UNBUILT
+                if SWIFT_REFUSED.search(said) and not SWIFT_FAILED.search(said):
                     return UNBUILT
                 if not re.search(r"\[(?:build|setup) failed\]", said) or "--- FAIL" in said or not turn and ": syntax error: " in said:
                     return green
