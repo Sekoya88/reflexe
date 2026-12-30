@@ -64,7 +64,8 @@ TYPED = re.compile(r"\.(?:[cm]?tsx?|vue|svelte)$")
 STYLE = re.compile(r"""(?<=\s)class(?:Name)?\s*=\s*(?:"[^"]*"|'[^']*'|\{[^{}]*\})""")
 STYLED = re.compile(r"\.(?:[jt]sx|vue|svelte)$")
 # A comment opens only at the start of a line: `rm /tmp/*` opens nothing, and `/*)` is a case of the shell.
-WORDS = re.compile(r"""\"{3}[\s\S]*?\"{3}|'{3}[\s\S]*?'{3}|^[ \t]*\{?/\*(?![)|])[\s\S]*?\*/|//.*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`""", re.M)
+WORDS = r"""\"{3}[\s\S]*?\"{3}|'{3}[\s\S]*?'{3}|^[ \t]*\{?/\*(?![)|])[\s\S]*?\*/|//.*|^[ \t]*\#[ \#!].*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|"""
+RAW, WORDS = re.compile(WORDS + "`[^`]*`", re.M), re.compile(WORDS + r"(?<!\\)`(?:\\[\s\S]|[^`\\])*`", re.M)  # In Go, `\` is a whole text.
 # These lines end or go on with the statement above them.
 CLOSES = re.compile(r"\s*(?:[)\]}]|(?:else|elif|elsif|except|rescue|catch|finally|ensure)\b|(?:end|fi|done|esac)\b(?!\s*[:=]))")
 # A brace on its own line belongs to the line above: a function, a class. Not after a comment, or between two values.
@@ -164,18 +165,18 @@ def quiet(name, lines, index):
     return False
 
 
-def in_text(lines):
+def in_text(name, lines):
     """The lines that start inside a string or a comment of several lines: they are words, not code."""
     text, found, line, at = "".join(lines), set(), 0, 0
-    for words in WORDS.finditer(text):
+    for words in (RAW if name.endswith(".go") else WORDS).finditer(text):
         line, at = line + text.count("\n", at, words.start()), words.start()
         found.update(range(line + 1, line + 1 + words[0].count("\n")))
     return found
 
 
-def statements(lines, start, end):
+def statements(name, lines, start, end):
     """A line, the deeper ones that follow it, and what closes them: enough to cut most languages without parsing one."""
-    words = in_text(lines)
+    words = in_text(name, lines)
 
     def goes_on(index):
         above = next((lines[one] for one in range(index - 1, -1, -1) if lines[one].strip()), "")
@@ -448,16 +449,16 @@ def parts_of(root, base, now, before):
             cuts = [part.start, *(max(part.start, min(part.end, cut)) for place in tests for cut in place), part.end]
             for index, (start, end) in enumerate([cut for cut in zip(cuts[::2], cuts[1::2]) if cut[0] < cut[1]]):
                 one = part._replace(start=start, end=end, old=() if index else part.old)
-                if any(not quiet(name, lines, first) for first, _ in statements(lines, start, end)) and not alike(name, lines, taken(one, lines)):
+                if any(not quiet(name, lines, first) for first, _ in statements(name, lines, start, end)) and not alike(name, lines, taken(one, lines)):
                     found.append(one)
     return found
 
 
 def smaller(part, lines):
     """The parts of a part: each line back to what it was, then each statement away."""
-    inside, found = list(statements(lines, part.start, part.end)), []
+    inside, found = list(statements(part.name, lines, part.start, part.end)), []
     if len(inside) == 1 and "".join(part.old).strip() in ("", "pass"):
-        inside = list(statements(lines, inside[0][0] + 1, inside[0][1]))
+        inside = list(statements(part.name, lines, inside[0][0] + 1, inside[0][1]))
     at = part.start
     for old in part.old if part.end - part.start > 1 or len(part.old) > 1 else ():
         close = [(difflib.SequenceMatcher(None, old, lines[index]).ratio(), -index) for index in range(at, part.end)]
@@ -616,7 +617,7 @@ def without(folder, command, asked, minutes, most, notes=None):
             if rows and rows[-1][0] == part.name and not any(line.strip() for line in lines[rows[-1][2]:part.start]):
                 rows[-1][2] = max(rows[-1][2], part.end)
             else:
-                first = next((first for first, _ in statements(lines, part.start, part.end) if not quiet(part.name, lines, first)), part.start)
+                first = next((first for first, _ in statements(part.name, lines, part.start, part.end) if not quiet(part.name, lines, first)), part.start)
                 rows.append([part.name, part.start, part.end, lines[first].strip()])
         print(listed([f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}" for name, first, last, text in rows], shown_max))
         # An agent that reads "test these lines" forgets the others: measured.

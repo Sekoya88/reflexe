@@ -824,9 +824,9 @@ def test_cut_in_the_middle(shop):
 
 
 def test_statements():
-    def cut(text):
+    def cut(text, name="cart.ts"):
         lines = without.lines_of(text.encode())
-        return [(start + 1, end) for start, end in without.statements(lines, 0, len(lines))]
+        return [(start + 1, end) for start, end in without.statements(name, lines, 0, len(lines))]
     assert cut("if a:\n    b\nelse:\n    c\n\nd\n") == [(1, 4), (6, 6)]
     assert cut("function f() {\n  a();\n}\n\nf();\n") == [(1, 3), (5, 5)]
     assert cut("if a; then\n  b\nfi\nc\n") == [(1, 3), (4, 4)]
@@ -839,6 +839,8 @@ def test_statements():
     assert cut("// why\n{\n  a();\n}\n") == [(1, 1), (2, 4)], "a block by itself"
     assert cut("  // why\n  {\n    a();\n  }\n") == [(1, 1), (2, 4)] and cut("  a, // why\n  {\n    b\n  }\n") == [(1, 1), (2, 4)]
     assert cut("// the `name\na();\nb('`');\nc();\n") == [(1, 1), (2, 2), (3, 3), (4, 4)], "a mark in a comment opens no text"
+    assert cut("# the `name\na\nb=`c`\n") == [(1, 1), (2, 2), (3, 3)] and cut("echo \\`a\nb\necho \\`c\n") == [(1, 1), (2, 2), (3, 3)]
+    assert cut("a(`\\`)\nb\nc(`d`)\n", "cart.go") == [(1, 1), (2, 2), (3, 3)], "in Go, a backslash escapes nothing there"
     assert cut("[\n  {\n    a\n  },\n  {\n    b\n  }\n") == [(1, 7)] and cut("  },\n  {\n    b\n  }\n") == [(2, 4)]
     assert cut("}\n  a\n") == [(2, 2)]
     assert cut("start: 1,\nend: 2,\ndone: true\n") == [(1, 1), (2, 2), (3, 3)], "a field that has the name of a word of the shell"
