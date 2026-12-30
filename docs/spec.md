@@ -449,7 +449,7 @@ What `receipts` does not see:
 2. **The change.** From the commit where the branch left `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`, the first that
    exists, or from `--base`, to the files on disk. Tests, by [their path](#13-receipts), and files that are not code are left as they are.
    In Rust, so is what follows `#[cfg(test)] mod …` in a file of code, and the line that names a file of tests, as `#[cfg(test)] mod tests;`:
-   nothing runs them without it. In a new file, these tests can only go with the code: a run that is green without the change then proves
+   without it, a file that stands beside the code is not even built. In a new file, these tests can only go with the code: a run that is green without the change then proves
    nothing against them, and each part is asked.
 3. **Two runs first.** With the whole change, the tests must pass: if not, nothing can be told, and the answer is 2. Without any of it, they
    must fail: if not, they prove nothing about the change, and the answer is 1. While the second one runs in the first copy, the others

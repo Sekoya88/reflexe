@@ -116,7 +116,7 @@ def named(name, lines):
     for one in OWN_TESTS.finditer(text):
         if one["tests"]:
             break  # What follows is no code: it stays anyway.
-        path = re.search(r'path\s*=\s*"(.+?)"', one[0])
+        path = re.search(r'#\[path\s*=\s*"(.+?)"\s*\]', re.sub("//.*", "", one[0]))
         if one["module"] and TEST_FILE.search(path[1] if path else one["module"] + ".rs"):
             found.append((text.count("\n", 0, one.start()), text.count("\n", 0, one.end()) + 1))
     return found
