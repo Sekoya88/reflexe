@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
@@ -13,7 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
 import receipts  # noqa: E402
 import sessions  # noqa: E402
+import verdict  # noqa: E402
 from test_cli import REFLEXE, machine, reflexe  # noqa: E402
+from test_layer import NOT_STARTED, STARTED  # noqa: E402
 from test_sessions import NOW, claude_session, stamp, write  # noqa: E402
 
 HOUR = 3600
@@ -362,6 +365,15 @@ def test_stop(shop):
     shutil.rmtree(home), home.write_text("")
     code, reason, error = live.stop()
     assert code == 1 and not reason and error, "what cannot be remembered is not said"
+
+
+def test_kinds():
+    """The shell reads the list of checks with `awk`, and the receipts with `re`: they must agree."""
+    assert not [command for command in STARTED if not verdict.kind_of(command)]
+    assert not [command for command in NOT_STARTED if verdict.kind_of(command)]
+    start = time.process_time()
+    assert not verdict.kind_of("npx " + "-a npx " * 20 + "x")
+    assert time.process_time() - start < 3, "each option has two readings"
 
 
 if __name__ == "__main__":

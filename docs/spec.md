@@ -109,7 +109,7 @@ The text between quotes is the first member, without its redirections, cut at 10
 hid something. The codes of the other members are in the journal: in the note, [small models took them for a detail of the
 shell](research.md#the-words-of-the-note).
 
-Two rows of `shell/checks.tsv` decide on readers. `reader` lists the programs known to read everything (`tail`, `grep`,
+The row `runner` of `shell/checks.tsv` lists what can stand before a check, with its options: `npx -y`, `uv run --frozen`, `pnpm`. Two other rows decide on readers. `reader` lists the programs known to read everything (`tail`, `grep`,
 `sort`, `wc`, `tee`...): any other name keeps the layer silent. `early` lists the options that make these leave (`grep -q`,
 `sed 5q`).
 

@@ -32,7 +32,7 @@ New here? Take a [good first issue](https://github.com/Sekoya88/reflexe/contribu
 
 | Add | In | Proof |
 | --- | --- | --- |
-| A check that is not recognized | one word in `shell/checks.tsv`. For yourself only: `~/.reflexe/checks.tsv` | its case in `SPEAKS`, in `tests/test_layer.py` |
+| A check that is not recognized | one word in `shell/checks.tsv`. For yourself only: `~/.reflexe/checks.tsv` | its case in `STARTED`, in `tests/test_layer.py`, and one in `NOT_STARTED` where the word is no check |
 | An agent | one entry in `lab/run.py`, one line in `launch_lines`, in `tests/test_layer.py`, one row in `harnesses.tsv` | `python3 lab/run.py <agent>`, then [see it live](#see-an-agent-live) |
 | A trap | one file in `traps/`, with `# why:` and `# probe:` | `reflexe doctor` says PRESENT, `reflexe fix` accepts it |
 | A shell | an RFD first | every promise of [spec.md](docs/spec.md#2-promises) |
