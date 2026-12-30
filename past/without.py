@@ -211,8 +211,9 @@ class Copy:
         for name in git(root, "ls-files", "-co", "--exclude-standard", "-z", "--", "*.rs").split("\0")[:-1]:
             with contextlib.suppress(FileNotFoundError):
                 os.utime(self.tree / name, follow_symlinks=False)
-        if os.path.relpath(os.path.join(self.folder, self.env.get("CARGO_TARGET_DIR", "")), self.tree).startswith(".."):
-            self.env["CARGO_TARGET_DIR"] = str(self.home / "target")
+        for name, usual in (("CARGO_TARGET_DIR", "target"), ("CARGO_BUILD_TARGET_DIR", ""), ("CARGO_BUILD_BUILD_DIR", "")):
+            if os.path.relpath(os.path.realpath(self.folder / self.env.get(name, usual)), os.path.realpath(self.tree)).startswith(".."):
+                self.env[name] = str(self.home / name)
         # The programs and the links of a virtual environment hold the path of the checkout: they would test the code of the person.
         for home in [config.parent for depth in ("", "*/", "*/*/", "*/*/*/") for config in self.tree.glob(f"{depth}pyvenv.cfg")]:
             for path in [path for name in ("bin/*", "lib/python*/site-packages/*.pth", "lib/python*/site-packages/__editable__*") for path in home.glob(name)]:

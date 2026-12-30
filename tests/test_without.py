@@ -282,16 +282,28 @@ def test_the_files_of_cargo(shop):
     (shop.root / "link.rs").symlink_to(outside), (shop.root / "gone.rs").unlink()
     for path in (outside, shop.root / "src/lib.rs", shop.root / "target/a.rs"):
         os.utime(path, (1, 1))
-    start, kept = time.time() - 2, os.environ.pop("CARGO_TARGET_DIR", None)
+    start, names = time.time() - 2, ("CARGO_TARGET_DIR", "CARGO_BUILD_TARGET_DIR", "CARGO_BUILD_BUILD_DIR")
+    kept = {name: os.environ.pop(name) for name in names if name in os.environ}
+
+    def builds(name):
+        shutil.rmtree(shop.tmp / "copy", ignore_errors=True)
+        copy = without.Copy(str(shop.root), ["true"], str(shop.root), str(shop.tmp / "copy"))
+        return copy, (copy.env.get(name) or "").replace(str(copy.home), "HOME")
+
     try:
-        for index, (asked, inside) in enumerate({None: None, "target": "target", str(shop.root / "target"): "tree/my shop/target", "../shared": "target", "/nowhere/shared": "target"}.items()):
-            os.environ.update({"CARGO_TARGET_DIR": asked} if asked else {})
-            copy = without.Copy(str(shop.root), ["true"], str(shop.root), str(shop.tmp / str(index)))
-            assert copy.env.get("CARGO_TARGET_DIR") == (inside if asked in (None, "target") else str(copy.home / inside)), asked
+        for name in names:
+            for asked, inside in {"target": "target", str(shop.root / "target"): "HOME/tree/my shop/target", "../shared": f"HOME/{name}", "/nowhere/shared": f"HOME/{name}"}.items():
+                os.environ[name] = asked
+                assert builds(name)[1] == inside, (name, asked)
+            del os.environ[name]
+            assert not builds(name)[1], name
+        copy = builds(name)[0]
+        assert (copy.tree / "src/lib.rs").stat().st_mtime > start
+        assert (copy.tree / "target/a.rs").stat().st_mtime == outside.stat().st_mtime == (shop.root / "src/lib.rs").stat().st_mtime == 1
+        (shop.root / "target").rename(shop.tmp / "builds"), (shop.root / "target").symlink_to(shop.tmp / "builds")
+        assert builds("CARGO_TARGET_DIR")[1] == "HOME/CARGO_TARGET_DIR", "a link out of the checkout"
     finally:
-        os.environ.pop("CARGO_TARGET_DIR", None), os.environ.update({"CARGO_TARGET_DIR": kept} if kept else {})
-    assert (copy.tree / "src/lib.rs").stat().st_mtime > start
-    assert (copy.tree / "target/a.rs").stat().st_mtime == outside.stat().st_mtime == (shop.root / "src/lib.rs").stat().st_mtime == 1
+        os.environ.update(kept)
 
 
 @shop

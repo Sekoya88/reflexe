@@ -443,7 +443,8 @@ What `receipts` does not see:
    the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine. Each has a temporary folder
    of its own, the first one has yours.
    A test of Rust holds the path of the program that it runs, so each file of Rust that Git knows is new in a copy: Cargo builds the project
-   again, and keeps the packages. A `CARGO_TARGET_DIR` outside the checkout gives way to a folder for each copy.
+   again, and keeps the packages. A folder of builds outside the checkout, by a variable of Cargo or a link, gives way to one
+   for each copy.
    Nothing is written in the checkout. The tests are yours, and run with your rights, as when you type them.
 2. **The change.** From the commit where the branch left `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`, the first that
    exists, or from `--base`, to the files on disk. Tests, by [their path](#13-receipts), and files that are not code are left as they are.
