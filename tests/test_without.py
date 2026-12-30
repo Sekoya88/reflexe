@@ -249,12 +249,61 @@ def test_tests_inside_the_code(shop):
 
 
 @shop
+def test_the_line_that_names_the_tests(shop):
+    """It stays when the code goes, or nothing runs these tests any more."""
+    if shutil.which("cargo"):
+        shop.write("Cargo.toml", '[package]\nname = "shop"\nversion = "0.1.0"\nedition = "2021"\n'), shop.write(".gitignore", "target\n")
+        tests = ("cargo", "test", "-q", "--offline", "--lib")
+    else:
+        print("  no cargo here: its words are played")
+        tests = ("sh", "-c", "grep -q 'pub fn' src/lib.rs || exit 1; grep -q 'mod tests;' src/lib.rs || exit 0; " + HELD.replace("FILE", "src/lib.rs src/tests.rs"))
+    old, line = "pub fn total(prices: &[u32]) -> u32 {\n    prices.iter().sum()\n}\n", "\n#[cfg(test)]\nmod tests;\n"
+    shop.write("src/lib.rs", old), shop.commit()
+    shop.write("src/tests.rs", "".join(row[4:] + "\n" for row in RUST_TESTS.split("\n")[3:-2]))
+    for text in (RUST + line, line + RUST):
+        shop.write("src/lib.rs", text)
+        first = text[:text.index("    if sum")].count("\n") + 1
+        shop.expect(1, f"stays green without:\n  src/lib.rs:{first}-{first + 2}  if sum > 10_000 {{\nThe tests are", words=("--base", "HEAD"), tests=tests)
+    shop.write("src/lib.rs", old + line)
+    shop.expect(2, "no code changed since", words=("--base", "HEAD"), tests=tests)
+
+
+@shop
+def test_the_tests_are_named_once(shop):
+    """Whatever goes: with no such line nothing runs the tests, and Rust refuses two."""
+    line, inside, code = "#[cfg(test)]\nmod tests;\n", RUST_TESTS.replace("mod tests", "mod inside"), "fn a() -> u32 {\n    %d\n}\n"
+    for old, new in ((code % 1, code % 2 + line), (code % 1, line + code % 2), (code % 1 + line, line + code % 2), (line + code % 1, code % 2 + line), (line + code % 1, line + code % 2),
+                     (code % 1, code % 2 + inside + line), (code % 1 + line + inside, code % 2 + inside + line), (code % 1 + line.replace("tests", "old_tests"), code % 2 + line),
+                     (line + code % 1, "fn b() {}\n" + code % 2 + line)):
+        shop.write("src/lib.rs", old), shop.write("notes", old + new), shop.commit(), shop.write("src/lib.rs", new)
+        now, before = without.changed(str(shop.root), "HEAD")
+        lines, parts = now["src/lib.rs"], without.parts_of(str(shop.root), "HEAD", now, before)
+        ways = [before["src/lib.rs"], *(without.taken(part, lines) for one in parts for part in (one, *without.smaller(one, lines)))]
+        for way in map("".join, ways):
+            assert way.count("mod tests;") == 1 and "old_tests" not in way and way.count("mod inside") == (inside in new), (old, new, way)
+        moved = old[0] != new[0]  # Git then shows a function that goes, and a new one.
+        assert "    1\n" in ways[0] and (moved or any("    1\n" in way for way in ways[1:])), (old, new, ways)
+
+
+def test_the_lines_around_the_tests():
+    """What is code in a file of Rust, and what each part was before."""
+    def lines(text):
+        return without.lines_of(text.encode())
+    for line, start, end in (("#[cfg(test)]\nmod tests;\n", 1, 3), ('#[cfg(test)]\n#[path = "cart_tests.rs"]\nmod slow;\n', 1, 4), ("#[cfg(test)] pub(crate) mod test_cart;\n", 1, 2), ("#[cfg(test)]\nmod helpers;\n", 0, 0), ("mod tests;\n", 0, 0), ("// #[cfg(test)] mod tests;\n", 0, 0)):
+        text = lines("fn a() {}\n" + line + "fn b() {}\n")
+        assert without.named("src/cart.rs", text) == [(start, end)] * (end > 0) and without.named("cart.py", text) == [], line
+        assert without.bare("src/cart.rs", text) == [row for index, row in enumerate(text) if not start <= index < end], line
+
+
+@shop
 def test_a_new_file_with_its_own_tests(shop):
     """They go with it, so a green run without the change does not say that they prove nothing."""
-    shop.write("src/cart.rs", RUST + RUST_TESTS)
-    held = "! test -f src/cart.rs || { " + HELD.replace("FILE", "src/cart.rs")
-    said = shop.expect(1, "stays green without:\n  src/cart.rs:3-5  if sum > 10_000 {\n", tests=("sh", "-c", held + "; }"))
-    assert "proves nothing" not in said, said
+    held = "! test -f src/cart.rs || { " + HELD.replace("FILE", "src/cart.rs src/cart/tests.rs")
+    shop.write("src/cart/tests.rs", RUST_TESTS)
+    for own in ("#[cfg(test)]\nmod tests;\n", RUST_TESTS):
+        shop.write("src/cart.rs", RUST + own)
+        said = shop.expect(1, "stays green without:\n  src/cart.rs:3-5  if sum > 10_000 {\n", tests=("sh", "-c", held + "; }"))
+        assert "proves nothing" not in said, said
     shop.expect(0, "}` fails without any part of it that was tried: a test holds each one.", tests=("sh", "-c", held + " && grep -q 500 src/cart.rs; }"))
     shop.write("src/cart.rs", RUST_TESTS)
     shop.expect(0, "Its own tests go with this change.\n2 runs", tests=("true",))
