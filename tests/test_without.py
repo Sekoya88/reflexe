@@ -311,7 +311,8 @@ def test_the_lines_around_the_tests():
     def lines(text):
         return without.lines_of(text.encode())
     for line, start, end in (("#[cfg(test)]\nmod tests;\n", 1, 3), ('#[cfg(test)]\n#[path = "cart_tests.rs"]\nmod slow;\n', 1, 4), ("#[cfg(test)] pub(crate) mod test_cart;\n", 1, 2), ("#[cfg(test)]\nmod helpers;\n", 0, 0), ('#[cfg(test)]\n// #[path = "tests.rs"]\nmod helpers;\n', 0, 0),
-                             ('#[cfg(test)]\n#[cfg_attr(windows, path = "tests.rs")]\nmod helpers;\n', 0, 0), ('#[cfg(test)] #[path = "helpers.rs"] mod tests;\n', 0, 0), ("mod tests;\n", 0, 0), ("// #[cfg(test)] mod tests;\n", 0, 0)):
+                             ('#[cfg(test)]\n#[cfg_attr(windows, path = "tests.rs")]\nmod helpers;\n', 0, 0), ('#[cfg(test)] #[path = "helpers.rs"] mod tests;\n', 0, 0),
+                             ('#[cfg(test)]\n#[allow(unused)] #[path = r"a//tests.rs"]\nmod slow;\n', 1, 4), ("mod tests;\n", 0, 0), ("// #[cfg(test)] mod tests;\n", 0, 0)):
         text = lines("fn a() {}\n" + line + "fn b() {}\n")
         assert without.named("src/cart.rs", text) == [(start, end)] * (end > 0) and without.named("cart.py", text) == [], line
         assert without.bare("src/cart.rs", text) == [row for index, row in enumerate(text) if not start <= index < end], line
