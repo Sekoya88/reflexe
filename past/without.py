@@ -40,10 +40,15 @@ RUST_FAILED = re.compile(r"^test result: FAILED|^error: test run failed", re.M) 
 # The last line of a build that fails. A test failed, or the parser refuses the piece that is left: it is no code by itself.
 SWIFT_REFUSED = re.compile(r"^error: fatalError$", re.M)
 SWIFT_FAILED = re.compile(r"^✘ |, with [1-9]\d* failures? |\berror: (?:/.+?:\d+:\d+:? )?(?:expected|extraneous|consecutive|unterminated) ", re.M)
+# In C and C++, the compiler or the linker. Then the words of a test, or of the parser, as in Swift.
+C_REFUSED = re.compile(r"^.+?:\d+(?::\d+)?: (?:fatal )?error: |^Undefined symbols|undefined reference to", re.M)
+C_FAILED = re.compile(r"tests failed out of|^\[  FAILED  \]|\berror: (?:expected|extraneous|unexpected|unterminated) ", re.M)
+GENERATE_SECONDS = 60
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
-CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
+C_CODE = re.compile(r"\.[ch](?:c|h|pp|xx)?$")
+CODE = re.compile(C_CODE.pattern + r"|\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
 # No test speaks of these: a comment, a type, an import, a line for a log, the version, a field of words. A part that starts with one is left in peace.
 QUIET = re.compile(r"""\s*(?:$|\#|//|\{?/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
     |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s
@@ -221,7 +226,7 @@ class Copy:
     """The checkout as it is now, with what Git ignores: the tests need the packages that are installed."""
 
     def __init__(self, root, command, folder, home):
-        self.root, self.home, self.running = root, Path(home), None
+        self.root, self.home, self.running, self.compiled = root, Path(home), None, False
         self.tree, self.date = self.home / "tree" / Path(root).name, 0  # A project can be called "output" or "t", as our own files next to it.
         self.tree.parent.mkdir(parents=True)
         for line in [line for line in copied(root, str(self.tree)) if "socket" not in line][:1]:
@@ -240,6 +245,20 @@ class Copy:
         for name, usual in (("CARGO_TARGET_DIR", "target"), ("CARGO_BUILD_TARGET_DIR", ""), ("CARGO_BUILD_BUILD_DIR", "")):
             if os.path.relpath(os.path.realpath(self.folder / self.env.get(name, usual)), os.path.realpath(self.tree)).startswith(".."):
                 self.env[name] = str(self.home / name)
+        # CMake writes whole paths where it builds: it would build the code of the person, there. A cache inside another one is generated with it.
+        described = git(root, "ls-files", "-co", "--exclude-standard", "--", "*CMakeLists.txt")
+        caches = [path for path in self.tree.rglob("CMakeCache.txt") if not path.is_symlink()] if described else []
+        ends = time.monotonic() + GENERATE_SECONDS
+        for path in caches:
+            path.write_bytes(self.moved(path.read_bytes().decode(errors="surrogateescape")).encode(errors="surrogateescape"))
+        for home in [path.parent for path in caches if not any(other.parent in path.parent.parents for other in caches)]:
+            made = None
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                made = subprocess.run(["cmake", str(home)], env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=max(1, ends - time.monotonic()))
+            if made and not made.returncode:
+                continue
+            for path in [home / "Makefile", home / "build.ninja"] if (home / "CMakeLists.txt").exists() else [home]:  # No build at all is better than the one of the person.
+                path.unlink(missing_ok=True) if path.is_file() else shutil.rmtree(path, ignore_errors=True)
         # The programs and the links of a virtual environment hold the path of the checkout: they would test the code of the person.
         for home in [config.parent for depth in ("", "*/", "*/*/", "*/*/*/") for config in self.tree.glob(f"{depth}pyvenv.cfg")]:
             for path in [path for name in ("bin/*", "lib/python*/site-packages/*.pth", "lib/python*/site-packages/__editable__*") for path in home.glob(name)]:
@@ -254,7 +273,7 @@ class Copy:
         return text
 
     def write(self, name, lines):
-        path = self.tree / name
+        path, self.compiled = self.tree / name, self.compiled or bool(C_CODE.search(name))
         path.unlink(missing_ok=True)
         if lines is None:
             return
@@ -268,6 +287,9 @@ class Copy:
 
     def run(self, seconds):
         """Does the command pass? None if it did not end in time."""
+        if self.compiled and sys.platform == "darwin":  # The `make` of a Mac reads whole seconds: what two runs build in the same one is not linked again.
+            time.sleep(rest := 1 - time.time() % 1)
+            seconds -= rest
         with open(self.home / "output", "wb") as output:
             if seconds <= 0:
                 return None
@@ -297,10 +319,12 @@ class Copy:
             for turn in range(REPAIRS_MAX):
                 self.write(part.name, text)
                 green = self.run(ends - time.monotonic())
-                said = "" if green is not False or not part.name.endswith((".go", ".rs", ".swift")) else (self.home / "output").read_text(errors="replace")
+                said = "" if green is not False or not re.search(C_CODE.pattern + r"|\.(?:go|rs|swift)$", part.name) else (self.home / "output").read_text(errors="replace")
                 if "error: could not compile" in said and RUST_REFUSED.search(said) and not RUST_FAILED.search(said):
                     return UNBUILT
                 if SWIFT_REFUSED.search(said) and not SWIFT_FAILED.search(said):
+                    return UNBUILT
+                if C_CODE.search(part.name) and C_REFUSED.search(said) and not C_FAILED.search(said):
                     return UNBUILT
                 if not re.search(r"\[(?:build|setup) failed\]", said) or "--- FAIL" in said or not turn and ": syntax error: " in said:
                     return green
@@ -369,6 +393,8 @@ def base_of(root, asked):
 def changed(root, base):
     """The files of code that changed, without the tests: as they are now, and as they were, None for a new one."""
     new = set(git(root, "ls-files", "-o", "--exclude-standard", "-z").split("\0")[:-1])
+    made = tuple(name[:-len("CMakeCache.txt")] or "CMakeFiles/" for name in new if os.path.basename(name) == "CMakeCache.txt")  # A build that Git does not ignore.
+    new = {name for name in new if not name.startswith(made)}
     new |= set(git(root, "diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", base).split("\0")[:-1])
     now, before = {}, {}
     for name in sorted({*git(root, "diff", "--name-only", "--no-renames", "-z", base).split("\0")[:-1], *new}):
@@ -576,7 +602,7 @@ def without(folder, command, asked, minutes, most, notes=None):
         for index, (*place, text) in enumerate(told[:NOTES_MAX], 1):
             note(root, notes, *place, text + f" {len(told) - index} more in the summary of the run." * (index == NOTES_MAX < len(told)))
     if not (nothing or free or unread):
-        what = ["without this change"] * (not alone) + ["without any part of it that was tried" + ": a test holds each one" * (not unbuilt)] * (runs > 0)
+        what = ["without this change"] * (not alone) + ["without any part of it that was tried" + ": a test holds each one" * (not (unbuilt or left))] * (runs > 0)
         print(f"`{typed}` fails {', and '.join(what)}." if what else "Its own tests go with this change.")
     if unbuilt:
         print(f"No test was asked for {unbuilt} part{'s' * (unbuilt > 1)}: the code does not build without.")

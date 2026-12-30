@@ -238,6 +238,22 @@ def test_what_the_compiler_of_swift_refuses(shop):
 
 
 @shop
+def test_what_the_compiler_of_c_refuses(shop):
+    """As in Rust. The words are the ones of Clang, of GCC, and of their linkers."""
+    shop.write("src/cart.h", "int a = 1;\nint b = 2;\n")
+    place, lost = "/my shop/src/cart.cpp:5:20: ", "error: use of undeclared identifier 'a'\n"
+    for words, asked in ((place + lost, False), ("cart.c:5: fatal error: too many errors\n", False), ("Undefined symbols for architecture arm64:\n", False),
+                         ("cart.cpp:(.text+0x5): undefined reference to `total(int)'\n", False), (place + "error: expected '}'\n" + place + lost, True), (lost, True),
+                         (place + lost + "0% tests passed, 1 tests failed out of 1\n", True), (place + lost + "[  FAILED  ] Cart.Total\n", True)):
+        assert bool(without.C_REFUSED.search(words) and not without.C_FAILED.search(words)) != asked, words
+    for words, asked in ((place + lost, False), (lost, True)):
+        (shop.root.parent / "words").write_text(words)
+        tests = ("sh", "-c", f"grep -q 'int a' src/cart.h || {{ cat '{shop.root.parent}/words'; exit 1; }}; grep -q 'int b' src/cart.h")
+        said = shop.expect(0, "a test holds each one", tests=tests) if asked else shop.expect(2, "that was tried.\nNo test was asked for 1 part: the code does not build without.", tests=tests)
+        assert ("holds each one" in said) == asked, said
+
+
+@shop
 def test_go(shop):
     """What only the compiler holds is asked to the tests."""
     if not shutil.which("go"):
@@ -581,9 +597,52 @@ def test_a_virtual_environment(shop):
     tool = shop.root / ".venv/bin/check"
     shop.write(".gitignore", ".venv\n"), shop.write(".venv/pyvenv.cfg", "home = /usr/bin\n")
     shop.write(".venv/bin/check", f"#!/bin/sh\ngrep -q coupon '{shop.root}/src/cart.py'\n"), tool.chmod(0o755)
+    shop.write("tools/own", f"cd '{shop.root}'\n"), (shop.root / ".venv/bin/own").symlink_to(shop.root / "tools/own")  # Through this link, a copy would write here.
     shop.write("src/cart.py", AFTER)
     shop.expect(1, "src/cart.py", tests=(str(tool),))
     assert "proves nothing" not in shop.expect(1, "stays green without", tests=(".venv/bin/check",))
+
+
+@shop
+def test_the_folder_of_cmake(shop):
+    """It holds the path of the checkout: generated again, it builds the copy. If that fails, nothing is built."""
+    shop.write(".gitignore", "build\nbin\n"), shop.write("CMakeLists.txt", ""), shop.write("src/cart.cpp", ""), shop.commit()
+    for name, home in (("build", shop.root), ("build/_deps/zlib", f"{shop.root}/build/_deps"), ("build/old", "/nowhere")):
+        shop.write(f"{name}/CMakeCache.txt", f"HOME={home}\n")
+    shop.write("bin/cmake", f"#!/bin/sh\necho \"$1\" >> '{shop.root.parent}/asked'\nhome=$(sed s/^HOME=// \"$1/CMakeCache.txt\")\necho \"grep -q A '$home/src/cart.cpp' && grep -q B '$home/src/cart.cpp'\" > \"$1/Makefile\"\n")
+    (shop.root / "bin/cmake").chmod(0o755), shop.write("build/Makefile", f"touch '{shop.root.parent}/person'\n"), shop.write("src/cart.cpp", "int A;\nint B;\n")
+    with patch.dict(os.environ, PATH=f"{shop.root}/bin:{os.environ['PATH']}"):
+        shop.expect(0, "a test holds each one", words=("--copies", "1"), tests=("sh", "build/Makefile"))
+        assert (shop.root.parent / "asked").read_text().count("\n") == 1, "a cache inside another one is generated with it"
+        outside = shop.root.parent / "outside"
+        outside.write_text(f"HOME={shop.root}\n"), (shop.root / "build/linked").mkdir(), (shop.root / "build/linked/CMakeCache.txt").symlink_to(outside)
+        for broken in ("#!/no/such/program\n", "#!/bin/sh\nexit 1\n"):
+            shop.write("bin/cmake", broken), (shop.root / "bin/cmake").chmod(0o755)
+            for tests in (("sh", "build/Makefile"), ("test", "-d", "build")):
+                shop.expect(2, "does not pass in a copy", tests=tests)
+        assert outside.read_text() == f"HOME={shop.root}\n", "a cache behind a link is not ours to touch"
+        shop.write("CMakeCache.txt", f"HOME={shop.root}\n"), shop.write("Makefile", "")
+        shop.expect(1, "proves nothing", words=("--base", "HEAD"), tests=("sh", "-c", "test -e src/cart.cpp && test ! -e Makefile"))  # The code is there too: it stays.
+    assert not (shop.root.parent / "person").exists()
+    shop.write("CMakeFiles/4/id.c", "int a;\n"), shop.write("other/CMakeCache.txt", ""), shop.write("other/id.c", "int a;\n"), shop.write("src/new.c", "int a;\n")
+    assert sorted(without.changed(str(shop.root), "HEAD")[0]) == ["src/cart.cpp", "src/new.c"], "what CMake writes is not a part of the change"
+
+
+@shop
+def test_a_build_of_cmake(shop):
+    """Two builds in a row, often in the same second: the program is linked again each time."""
+    if not shutil.which("cmake"):
+        print("  no cmake here: no program is built")
+        return
+    shop.write("src/cart.cpp", "int total(int price, bool half) {\n    return price;\n}\n")
+    shop.write("CMakeLists.txt", "cmake_minimum_required(VERSION 3.20)\nproject(shop CXX)\nadd_library(shop src/cart.cpp)\nadd_executable(check check.cpp)\ntarget_link_libraries(check shop)\nenable_testing()\nadd_test(NAME check COMMAND check)\n")
+    shop.write("check.cpp", "int total(int, bool);\nint main() { return total(4, true) != 2; }\n"), shop.commit()
+    shop.write("src/cart.cpp", "int total(int price, bool half) {\n    int most = 90;\n    if (half) {\n        price /= 2;\n    }\n    if (price > most) {\n        price = most;\n    }\n    return price;\n}\n")
+    tests = ("sh", "-c", "cmake --build build && cd build && ctest")
+    subprocess.run(["cmake", "-S", ".", "-B", "build"], cwd=shop.root, check=True, capture_output=True)
+    said = shop.expect(1, "stays green without:\n  src/cart.cpp:6-8  if (price > most) {\n", "No test was asked for 1 part", words=("--base", "HEAD"), tests=tests)
+    assert not list(shop.root.glob("build/check")), "nothing is built in the checkout"
+    assert "CMakeFiles" not in said, "what CMake writes is not a part of the change"
 
 
 def test_the_date_of_a_file():
@@ -729,7 +788,7 @@ def test_cut_in_the_middle(shop):
     cuts = slow.replace("grep -q round src/cart.py", f"test $(wc -l <src/cart.py) -eq {AFTER.count(chr(10))}")
     late = "Not tried, for lack of time: "
     shop.expect(1, "src/cart.py:10-", late, words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", slow % "sleep 30"))
-    shop.expect(2, "that was tried", late + "5.", words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", cuts % "sleep 30"))
+    shop.expect(2, "that was tried.\n" + late + "5.", words=("--minutes", "0.05", "--copies", "1"), tests=("sh", "-c", cuts % "sleep 30"))
     shop.write("src/cart.py", BEFORE + "A = 1\nB = 2\nC = 3\n")  # Two runs that do not end, one after the other or both at once.
     last = "grep -q A src/cart.py && { grep -q B src/cart.py && grep -q C src/cart.py || sleep 30; }"
     for copies in ("1", "4"):

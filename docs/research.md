@@ -832,10 +832,41 @@ their tests here, 3 do not build, 1 has no test, so 24 are left. In 6 of them so
 A package without any other is a small one, often the core of an app whose screens are elsewhere, and no project of Xcode is in the count. The
 lines that are named were not read one by one. One model wrote the tool and read the answers.
 
+### And in C and C++?
+
+[The rule is the one of Swift](https://github.com/Sekoya88/reflexe/issues/195), written before the count.
+
+**The draw.** 22 days of November and December 2026, commits signed by Claude whose message holds "ctest": 1,095 projects. For each, one commit
+signed by Claude with 1 to 8 files of code, 5 to 400 lines added there, and tests, the one found or else a recent one: 424, all played. CMake does
+not configure 303 here, for a library that is not there or another system, 42 do not build, the tests of 20 do not pass, 17 have no package of CMake or
+several, and 5 no test, so 37 are left. In 10 of them some tests were left out.
+
+**The answers were wrong first.** "It proves nothing", for 35 of the 37: CMake writes full paths in its folder of builds, so the copy built and tested
+the checkout. The two others did not pass in time. CMake now writes that folder again in the copy, and 12 of the 37 still hear it. Each was read
+against its commit: they are right for the tests that ran. Most change code that this Mac does not build, or give the same results faster. In one the tests
+that look at the code were left out here. And in one **the test written for the change passes without it**: the file that it makes up was refused before, for
+another reason.
+
+| | Asked | Seen |
+| --- | --- | --- |
+| "A test holds each one", and for a part it was the compiler | 30 %, if five commits say it | **5 of 5** |
+| If fewer than five say it: parts that only the compiler held, of those that are code | half | 160 of 271, or 59 % |
+
+- **The sentence was wrong when the time was short.** The five had large parts that the compiler refused, and no time for the smaller ones inside. With
+  parts left, `without` does not say any more that a test holds each one, in any language.
+- **With the repairs,** 312 parts were tried down to one statement. The compiler alone holds 160, a test 70, 33 can go, 41 are no code by
+  themselves, and 8 had no time. 10 of the 37 answers say how many parts no test was asked for.
+- **`make` can miss a change.** The one of a Mac reads the time of a file in whole seconds: 4 answers of 12 were wrong on a small project, and none
+  of 12 now that each run starts in a new second.
+- The middle command took 108 seconds. 16 of 37 end under a minute, and the limit of two minutes cut 14.
+
+Few projects configure without their libraries, so these are the small ones, and only on a Mac. Two of the 12 hold the same change. The lines that are named were
+not read one by one. One model wrote the tool and read the answers.
+
 ### How long does it take?
 
 The time that each answer above gives on its last line, with a limit of two minutes, on a laptop with ten processors, often two commits at a
-time. In Python the command was often the whole suite, elsewhere the test files of the commit. The times of Rust and of Swift are above, and not in this table:
+time. In Python the command was often the whole suite, elsewhere the test files of the commit. The times of Rust, of Swift, of C and C++ are above, and not in this table:
 
 | Commits with an answer | Middle one | Under a minute | Cut by the limit |
 | --- | --- | --- | --- |

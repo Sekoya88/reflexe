@@ -486,6 +486,11 @@ compiler refuses without a number of error is no code by itself, as the head of 
 **In Swift, the same.** Its errors have no number: a piece that is no code by itself is one that the parser refuses, as "expected '}'", and it is
 not in this number either. The file that describes the package, `Package.swift`, is not tried and stays: a test that it does not name does not run.
 
+**In C and C++, the same**, and for the linker too. CMake writes full paths where it builds, so a copy of that folder would build your code and not its
+own: the path of the copy goes in each `CMakeCache.txt`, and `cmake` generates again, for a minute at most. Each copy then builds everything once.
+If that fails, the copy has nothing to build with, and the answer is "does not pass in a copy". On a Mac, each run after a change in a file of C
+or C++ starts with a new second: its `make` reads whole seconds, and does not link again what two runs build in the same one.
+
 **On a pull request.** `--notes COMMIT` adds a line for each place, that GitHub Actions shows as a note under the diff of this commit, with
 the numbers that the lines have there: ten at most, since it drops the others without a word. A file that no test opens gets one, on the
 first line of code that changed. When the whole change can go, the first file with a part to try gets one that says so. The list in the output is whole then,
@@ -499,11 +504,12 @@ the shell.
 | Two things in one line: `return round(max(sum, 0), 2)` | The line goes as a whole. A test that needs its sum holds the `max` and the `round` too |
 | In Rust, code below the tests of its file, and tests in the comments | The first is not tried. The second go away with the code, so a part that only they hold is named |
 | Lines that the change only took away | They count in the first two runs, and are not tried one by one |
-| A compiler other than the ones of Go, Rust and Swift: Java, C# | The build fails instead of a test: the part counts as held |
+| A compiler other than the ones of Go, Rust, Swift, C and C++: Java, C# | The build fails instead of a test: the part counts as held |
 | Tests that answer at random | A green run by luck names a part that is held. The other way round, a part is missed |
 | Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout, and the copies share it with each other. If that breaks a run only now and then, a part is missed: `--copies 1` |
 | A process that a test starts in a session of its own | It ends with the copies if its command holds their path. A bare `sleep 1000` goes on |
 | Two parts that do the same work | Each one can go alone, so both are named |
 | A folder of builds that the settings of Cargo put outside the checkout | The copies and the checkout build in the same place: the answer can be wrong. `CARGO_TARGET_DIR=target` before the command |
+| A folder of builds outside the checkout, as `cmake -B /somewhere/build`, or made by Meson | It builds your files instead of the copy: "proves nothing", and "broken too" for each file |
 | A project installed with a path outside the checkout | The tests may read your files instead of the copy: the answer is then "proves nothing", and "broken too" for each file |
 | Tests that forgive a file which does not load, as an optional import | The file counts as one that they do not read |
