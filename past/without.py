@@ -583,6 +583,7 @@ def without(folder, command, asked, minutes, most, notes=None):
             blind = copy.elsewhere(min(3 * slow + 10, ends - time.monotonic()))
             if blind:
                 return no_answer(notes, f"`{typed}` passes with all the code broken too, tests included. It does not test a copy of this checkout: a build made before, a full path, or no test at all")
+            # Time left, and it hangs: it was green before, so it does read this copy.
             if blind is None and time.monotonic() >= ends:
                 return no_answer(notes, f"`{typed}` passes without any of this change too, and no time was left to see if it tests the copy: --minutes")
             parts = [broken(name, now[name]) for name in sorted({part.name for part in parts})]

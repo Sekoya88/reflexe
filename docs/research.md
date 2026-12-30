@@ -1,6 +1,6 @@
 # Research notes
 
-What was measured from 2026-12-25 to 29, how, and what turned out to be wrong. No session, command or name is in this
+What was measured from 2026-12-25 to 30, how, and what turned out to be wrong. No session, command or name is in this
 repository: only counts.
 
 ## Data
@@ -866,8 +866,8 @@ not read one by one. One model wrote the tool and read the answers.
 ### Does the command test the copy?
 
 [The rule](https://github.com/Sekoya88/reflexe/issues/199) was written before the count. Cargo, CMake and a full path in the command each made `without` test the
-checkout, and each was repaired alone. The next tool would do it again. So before "it proves nothing", all the code of the copy is broken, the
-tests too, and the command runs once more. Still green, it tests something else, and there is no answer.
+checkout, and each was repaired alone. The next tool would do it again. So before "it proves nothing", each file of code that Git does not ignore is broken in
+the copy, tests and scripts too, and the command runs once more. Still green, it tests something else, and there is no answer.
 
 | Played again on 2026-12-30 | Asked | Seen |
 | --- | --- | --- |
