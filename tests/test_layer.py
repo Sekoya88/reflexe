@@ -135,6 +135,18 @@ SPEAKS = {
     "python3 tests/test_a.py 2>&1 | tail -1": "python3 tests/test_a.py",
     "python3 -I a_test.py | tail -1": "python3 -I a_test.py",
     "node --test src/a.test.mjs | tail -1": "node --test src/a.test.mjs",
+    "node --test test/ | tail -1": "node --test test/",
+    "node --import tsx --test --test-reporter=dot src/ | tail -1": "node --import tsx --test --test-reporter=dot src/",
+    "node -r tsx --test src/ | tail -1": "node -r tsx --test src/",
+    "node --require tsx --test src/ | tail -1": "node --require tsx --test src/",
+    "node --loader tsx --test src/ | tail -1": "node --loader tsx --test src/",
+    "node --experimental-loader tsx --test src/ | tail -1": "node --experimental-loader tsx --test src/",
+    "node -C dev --test src/ | tail -1": "node -C dev --test src/",
+    "node --conditions dev --test src/ | tail -1": "node --conditions dev --test src/",
+    "node -- --test | tail -1": None,  # A file with this name.
+    "node --test-reporter=dot serve.mjs | tail -1": None,
+    "node --trace-warnings serve.mjs --test | tail -1": None,  # The option of a program.
+    "bats checks/ | tail -1": "bats checks/",
     "npx tsx test.ts | tail -1": "npx tsx test.ts",
     "bash run-tests.sh | tail -1": "bash run-tests.sh",
     "./build_and_test | tail -1": "./build_and_test",
