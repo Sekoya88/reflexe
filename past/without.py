@@ -43,7 +43,7 @@ SWIFT_FAILED = re.compile(r"^✘ |, with [1-9]\d* failures? |\berror: (?:/.+?:\d
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
-CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|(?<!\bPackage\.)swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
+CODE = re.compile(r"\.(?:py|[cm]?[jt]sx?|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|cs|php|scala|exs?|lua|dart|vue|svelte|sh|bash|zsh)$")
 # No test speaks of these: a comment, a type, an import, a line for a log, the version, a field of words. A part that starts with one is left in peace.
 QUIET = re.compile(r"""\s*(?:$|\#|//|\{?/\*|\*[\s/]|\*$|--\s|<!--|["']{3}|@\w
     |(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+\w|import\b|from\s+\S+\s+import\b|use\s+[\w:]+|package\s
@@ -371,8 +371,9 @@ def changed(root, base):
             continue
         done = None if name in new else subprocess.run(["git", "-C", root, "show", f"{base}:{name}"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         text, old = path.read_bytes() if path.is_file() else None, done and done.stdout
-        # Git shows no text for a submodule that went away.
-        if done and done.returncode or not (CODE.search(name) or (old if text is None else text)[:2] == b"#!"):
+        here = (old if text is None else text) or b""
+        # Git shows no text for a submodule that went away. What describes a package of Swift stays: a test that it does not name does not run.
+        if done and done.returncode or re.search(rb"^import PackageDescription\b", here, re.M) or not (CODE.search(name) or here[:2] == b"#!"):
             continue
         now[name], before[name] = None if text is None else lines_of(text), None if old is None else lines_of(old)
         if None not in (text, old):  # The tests of today stay.

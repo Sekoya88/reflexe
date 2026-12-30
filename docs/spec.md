@@ -483,8 +483,8 @@ A part that still does not build, as most constants, is counted apart: "No test 
 answers](research.md#and-in-rust). A line that a test holds against what it was before has its answer, even if it cannot go. A piece that the
 compiler refuses without a number of error is no code by itself, as the head of a function without its body: it is not in this number.
 
-**In Swift, the same.** Its errors have no number: a piece that is no code by itself is one that the parser refuses, as "expected '}'".
-`Package.swift` is not a part of the change: it stays, because a test that it does not name any more does not run.
+**In Swift, the same.** Its errors have no number: a piece that is no code by itself is one that the parser refuses, as "expected '}'", and it is
+not in this number either. The file that describes the package, `Package.swift`, is not tried and stays: a test that it does not name does not run.
 
 **On a pull request.** `--notes COMMIT` adds a line for each place, that GitHub Actions shows as a note under the diff of this commit, with
 the numbers that the lines have there: ten at most, since it drops the others without a word. A file that no test opens gets one, on the
