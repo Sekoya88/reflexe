@@ -34,6 +34,9 @@ EMPTY = re.compile(rf"\s*(?:var\s+{NAMES}\s+[^=]+|(?:(?:var\s+)?{NAMES}(?:\s+[\w
 # What a comment, a string or a character holds is read first, and left aside.
 RUST_WORDS = r"""//.*|/\*[\s\S]*?\*/|\bb?r(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.[^'\n]*|[^'\\\n])'"""
 OWN_TESTS = re.compile(RUST_WORDS + r"|^#\[cfg\((?:all\((?:.*,)?\s*)?test\s*[,)].*\]\s*(?:(?:#|//).*\n\s*)*(?:pub\S*\s+)?mod\s+(?P<module>\w+)\s*(?:;|(?P<tests>\{))", re.M)
+# An error with a number, or a warning that the project forbids. Without either, the piece that is left is no code by itself.
+RUST_REFUSED = re.compile(r"\berror\[E\d+\]|`-[DF] [\w-]+`|the lint level is defined here")
+RUST_RAN = re.compile(r"^(?:running|\s*Starting) \d+ tests?\b", re.M)
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
@@ -224,7 +227,7 @@ class Copy:
         self.command = [self.moved(word) for word in command]
         self.env = {name: self.moved(value) for name, value in os.environ.items()}
         # Python trusts the date and the size of a file for its cache. In a worktree, the copy shares the index of the person.
-        self.env.update(PYTHONDONTWRITEBYTECODE="1", GIT_OPTIONAL_LOCKS="0", PWD=str(self.folder))
+        self.env.update(PYTHONDONTWRITEBYTECODE="1", GIT_OPTIONAL_LOCKS="0", CARGO_TERM_COLOR="never", PWD=str(self.folder))
         # Cargo takes the build in the copy for its own, and a test holds the path of the program that it runs: new files are built again.
         for name in git(root, "ls-files", "-co", "--exclude-standard", "-z", "--", "*.rs").split("\0")[:-1]:
             with contextlib.suppress(FileNotFoundError):
@@ -285,7 +288,9 @@ class Copy:
             for turn in range(REPAIRS_MAX):
                 self.write(part.name, text)
                 green = self.run(ends - time.monotonic())
-                said = "" if green is not False or not part.name.endswith(".go") else (self.home / "output").read_text(errors="replace")
+                said = "" if green is not False or not part.name.endswith((".go", ".rs")) else (self.home / "output").read_text(errors="replace")
+                if "error: could not compile" in said and RUST_REFUSED.search(said) and not RUST_RAN.search(said):
+                    return UNBUILT
                 if not re.search(r"\[(?:build|setup) failed\]", said) or "--- FAIL" in said or not turn and ": syntax error: " in said:
                     return green
                 if EMPTY.match("".join(lines[part.start:part.end])):
@@ -413,11 +418,14 @@ def broken(name, lines):
 
 def search(pool, copies, now, queue, ends, seconds, say):
     """The parts that can go while the tests stay green, the files that the tests do not need, what nobody had the time to try, and the number of runs."""
-    free, unread, asked, late, runs, idle, busy, unbuilt = [], set(), set(), [], 0, list(copies), {}, []
+    free, unread, asked, late, runs, idle, busy, unbuilt, told, known = [], set(), set(), [], 0, list(copies), {}, set(), set(), set()
     while queue or busy:
         while queue and idle and time.monotonic() < ends:
             queue.sort(key=lambda part: part.start - part.end)
             part = queue.pop(0)
+            if part in known:  # A line back to what it was, then away: it was in the list already.
+                continue
+            known.add(part)
             lines = now[part.name]
             if part.old is not BROKEN and alike(part.name, lines, taken(part, lines)) is None:
                 queue += smaller(part, lines)
@@ -431,12 +439,13 @@ def search(pool, copies, now, queue, ends, seconds, say):
             copy, part = busy.pop(done)
             idle.append(copy)
             green, runs = done.result(), runs + 1
+            told |= {part[:3]} if green in (True, False) else set()
             if green is None and time.monotonic() >= ends:
                 late.append(part)
             elif part.old is BROKEN:
                 unread |= {part.name} if green is True else set()
             elif green == UNBUILT and not smaller(part, now[part.name]):
-                unbuilt.append(part)
+                unbuilt.add(part[:3])
             elif green is True:
                 free.append(part)
                 if part.name not in asked:
@@ -445,7 +454,7 @@ def search(pool, copies, now, queue, ends, seconds, say):
             else:
                 queue += smaller(part, now[part.name])
             queue = [part for part in queue if part.name not in unread]
-    return [part for part in free if part.name not in unread], sorted(unread), late + queue, runs, len(unbuilt)
+    return [part for part in free if part.name not in unread], sorted(unread), late + queue, runs, len(unbuilt - told)
 
 
 def note(root, commit, name, first, last, text):

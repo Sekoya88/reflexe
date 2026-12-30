@@ -11,6 +11,7 @@ import textwrap
 import time
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "past"), str(ROOT / "tests")]
@@ -195,6 +196,26 @@ def test_what_does_not_build(shop):
     assert built.read_text().count("\n") == 3, "what nothing can repair is built once"
     (shop.root / "src/cart.go").rename(shop.root / "src/cart.py")
     shop.expect(0, "a test holds each one", tests=("sh", "-c", build % ("py", "py")))
+
+
+@shop
+def test_what_the_compiler_of_rust_refuses(shop):
+    """No test ran then, and the answer says so. The words are the ones of cargo 1.101."""
+    shop.write("src/cart.rs", "A = 1\nB = 2\n")
+    end = "error: could not compile `shop` (lib) due to 1 previous error\n"
+    number, lint = "error[E0425]: cannot find value `floor` in this scope\n", "error: unused variable: `floor`\n  = note: `-D unused-variables` implied by `-D warnings`\n"
+    for words, asked in ((number + end, False), (lint + end, False), ("error: expected expression, found `}`\n" + end, True), ("running 1 test\n" + number + end, True), (number, True)):
+        (shop.root.parent / "words").write_text(words)
+        tests = ("sh", "-c", f"grep -q A src/cart.rs || {{ [ $CARGO_TERM_COLOR = never ] && cat '{shop.root.parent}/words'; exit 1; }}; grep -q B src/cart.rs")
+        with patch.dict(os.environ, CARGO_TERM_COLOR="always"):  # As the usual workflow of GitHub: the words would hold colors.
+            said = shop.expect(0, "a test holds each one", tests=tests) if asked else shop.expect(2, "that was tried.\nNo test was asked for 1 part: the code does not build without.", tests=tests)
+        assert ("holds each one" in said) == asked, said
+    if shutil.which("cargo"):
+        shop.write("Cargo.toml", '[package]\nname = "shop"\nversion = "0.1.0"\nedition = "2021"\n'), shop.write(".gitignore", "target\n"), (shop.root / "src/cart.rs").unlink()
+        shop.write("src/lib.rs", "pub fn total(prices: &[u32]) -> u32 {\n    prices.iter().sum()\n}\n"), shop.commit()
+        shop.write("src/lib.rs", "pub fn total(prices: &[u32]) -> u32 {\n    let least = 5;\n    prices.iter().sum::<u32>().max(least)\n}\n" + RUST_TESTS.replace("super::total(&[1000], Some(\"TEN\")), 900", "super::total(&[1]), 5"))
+        # `let least` cannot go. The last line cannot either, but a test holds it against what it was.
+        shop.expect(2, "No test was asked for 1 part: the code does not build without.", words=("--base", "HEAD"), tests=("cargo", "test", "-q", "--offline", "--lib"))
 
 
 @shop
@@ -409,7 +430,7 @@ def test_notes_under_the_diff(shop):
 @shop
 def test_a_test_holds_each_part(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + STRONG)
-    shop.expect(0, "a test holds each one", "\n12 runs, ")  # None for what is not code any more.
+    shop.expect(0, "a test holds each one", "\n11 runs, ")  # None for what is not code any more.
 
 
 @shop
@@ -419,7 +440,7 @@ def test_a_file_that_the_tests_never_open(shop):
     shop.write("src/page.py", page + "def foot():\n    return 1\n"), shop.commit(), shop.git("branch", "-f", "main")
     shop.write("src/page.py", page.replace("upper", "lower") + "HEAD = 1\n\n\ndef foot():\n    return 2\n")
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + STRONG)
-    said = shop.expect(1, "`python3 -S test_cart.py` passes with these files broken too. It does not need them, or a build comes first:\n  src/page.py\n14 runs, ", words=("--copies", "1"),
+    said = shop.expect(1, "`python3 -S test_cart.py` passes with these files broken too. It does not need them, or a build comes first:\n  src/page.py\n13 runs, ", words=("--copies", "1"),
                        tests=("python3", "-S", "test_cart.py"))
     assert "stays green without" not in said and "a test holds" not in said, said
     shop.write("test_cart.py", HEAD + WEAK)
