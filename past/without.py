@@ -228,7 +228,7 @@ class Copy:
             print(f"reflexe without: the copy is not whole: {shown(line)}", file=sys.stderr)
         self.folder = self.tree / os.path.relpath(folder, root)
         link = os.path.normpath(os.path.join(os.environ.get("PWD", folder), os.path.relpath(root, folder)))  # As the person came here.
-        self.names = [root, link] if link != root and os.path.realpath(link) == root else [root]
+        self.names = [root, link] if os.path.isabs(link) and link != root and os.path.realpath(link) == root else [root]
         self.command = [self.moved(word) for word in command]
         self.env = {name: self.moved(value) for name, value in os.environ.items()}
         # Python trusts the date and the size of a file for its cache. In a worktree, the copy shares the index of the person.

@@ -560,9 +560,19 @@ def test_a_full_path_in_the_command(shop):
         shop.expect(0, "a test holds each one", words=("--base", "HEAD"), tests=("sh", "-c", command))
     link = shop.root.parent / "link"
     link.symlink_to(shop.root)
-    for folder in (link, link / "src"):
-        with patch.dict(os.environ, PWD=str(folder)):
-            shop.expect(0, "a test holds each one", words=("--base", "HEAD"), tests=("grep", "-q", "B", f"{link}/src/cart.py"), folder=folder)
+    shop.write(".gitignore", ".venv\n"), shop.write(".venv/pyvenv.cfg", "home = /usr/bin\n"), shop.write(".venv/bin/check", f"#!/bin/sh\ngrep -q B '{link}/src/cart.py'\n")
+    (shop.root / ".venv/bin/check").chmod(0o755)
+    for folder, tests in ((link, ("grep", "-q", "B", f"{link}/src/cart.py")), (link / "src", ("grep", "-q", "B", f"{link}/src/cart.py")),
+                          (link, ("sh", "-c", 'grep -q B "$CART"')), (link, (".venv/bin/check",))):
+        with patch.dict(os.environ, PWD=str(folder), CART=f"{link}/src/cart.py"):
+            shop.expect(0, "a test holds each one", words=("--base", "HEAD"), tests=tests, folder=folder)
+    here = os.getcwd()
+    os.chdir(shop.root)
+    try:
+        with patch.dict(os.environ, PWD="."):
+            assert without.Copy(str(shop.root), ["a.b"], str(shop.root), str(shop.tmp / "copy")).command == ["a.b"], "a name that is not a full path moves nothing"
+    finally:
+        os.chdir(here)
 
 
 @shop
