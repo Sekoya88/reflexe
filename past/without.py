@@ -44,7 +44,7 @@ SWIFT_FAILED = re.compile(r"^✘ |, with [1-9]\d* failures? |\berror: (?:/.+?:\d
 C_REFUSED = re.compile(r"^.+?:\d+(?::\d+)?: (?:fatal )?error: |^Undefined symbols|undefined reference to", re.M)
 C_FAILED = re.compile(r"tests failed out of|^\[  FAILED  \]|\berror: (?:expected|extraneous|unexpected|unterminated) ", re.M)
 # Maven, Gradle and .NET, for Java, Kotlin and C#. The words of the parser come last.
-JAVA_REFUSED = re.compile(r"^\[ERROR\] .+\.(?:java|kt):\[\d+,\d+\] |^.+\.java:\d+: error: |^e: .+\.kts?:\d+:\d+|\.cs\(\d+,\d+\): error CS\d", re.M)
+JAVA_REFUSED = re.compile(r"^\[ERROR\] .+\.(?:java|kt):\[\d+,\d+\] |^.+\.java:\d+: error: |^e: .+\.kts?:\d+:\d+|(?:\(\d+,\d+\)|^CSC ): error [A-Z]+\d", re.M)
 JAVA_FAILED = re.compile(r"<<< (?:FAILURE|ERROR)!|^\d+ tests? completed, [1-9]\d* failed|\bFailed!"
                          r"|(?:\d\]|error:) (?:.* expected$|illegal start|reached end of file|not a statement|unclosed)|^e:.*(?:Syntax error|Expecting)|error CS(?:10[0-5]|15[12])\d:", re.M)
 # `ts-jest`, `ts-node` and Deno check the types before a test runs: this comment turns them off. ESLint can forbid it.
@@ -362,7 +362,7 @@ class Copy:
                     return UNBUILT
                 if SWIFT_REFUSED.search(said) and not SWIFT_FAILED.search(said):
                     return UNBUILT
-                if JAVA_REFUSED.search(said) and not JAVA_FAILED.search(said):
+                if part.name.endswith((".java", ".kt", ".cs")) and JAVA_REFUSED.search(said) and not JAVA_FAILED.search(said):
                     return UNBUILT
                 if C_CODE.search(part.name) and C_REFUSED.search(said) and not C_FAILED.search(said):
                     return UNBUILT
