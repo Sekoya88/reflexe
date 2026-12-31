@@ -962,7 +962,8 @@ the packages do not install, and in 34 more, 27 of them in Java, the tests do no
 - **Each run was read by another rule:** the number of failed tests that the runner prints. In C#, 11 parts of 752 were still on the wrong side, where the
   rule stops at 1 in 50. A page of Razor that loses a method, or a program that loses its `Main`, is refused under another name than the one of the changed file. It
   was repaired, all of C# was played again, and none is left. In Java there was none.
-- **The lines that are named are the same as before** in 28 commits of 29 in C#. In the last one the time was over.
+- **The lines that are named are the same as before** in 28 commits of 29 in C#, and in 14 of 16 in Java. In the other three the time was over, and what both versions had the time to try can go in both.
+- **One of the 16 answers in Java was wrong before:** "a test holds each one", where the compiler had refused 13 of the 22 parts.
 - **A limit that was there in every compiled language:** a part can be refused as a whole while each piece of it is no code. It is then in no number. This is so for 24 of the 645,
   and 3 of the 272.
 - The middle command took 57 seconds in C# and 104 in Java, with three minutes at most: Maven starts again for each part.
