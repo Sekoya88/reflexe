@@ -849,9 +849,21 @@ def test_cut_in_the_middle(shop):
     shop.write("src/cart.py", AFTER)
     pids = shop.root.parent / "pids"
     wait = f"{{ echo $$ >>'{pids}'; exec sleep 30; }}"
-    for script, count in ((wait, 1), (cuts % wait, 2)):  # During the first run, then with several copies at work.
+    # A busy machine gives the process back late: the stop comes when the tests are there, and `without` does not know them yet.
+    busy = """import runpy, subprocess, sys, time
+def start(*words, real=subprocess.Popen, **named):
+    process = real(*words, **named)
+    time.sleep(0.5 if named.get("start_new_session") else 0)
+    return process
+subprocess.Popen, sys.argv, sys.path[0] = start, sys.argv[1:], sys.argv[1].rpartition("/")[0]
+runpy.run_path(sys.argv[0], run_name="__main__")"""
+    blind = f"grep -q def src/cart.py || {wait}"
+    once = [f"mkdir '{shop.root.parent / name}'" for name in ("whole", "part")]
+    alone = f"if grep -q coupon=None src/cart.py; then {once[0]}; else {once[1]} && exit 1; {wait}; fi"  # Red side by side, then the first copy by itself.
+    # During the first run, then with several copies at work.
+    for script, count, start in ((wait, 1, ()), (cuts % wait, 2, ()), *((script, count, ("-c", busy)) for script, count in ((wait, 1), (cuts % wait, 2), (blind, 1), (alone, 1)))):
         pids.write_text("")
-        running = subprocess.Popen([sys.executable, str(ROOT / "past/without.py"), "--copies", "4", "--", "sh", "-c", script], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
+        running = subprocess.Popen([sys.executable, *start, str(ROOT / "past/without.py"), "--copies", "4", "--", "sh", "-c", script], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
         for _ in range(100):
             if len(pids.read_text().splitlines()) >= count:
                 break
