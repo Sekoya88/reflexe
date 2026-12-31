@@ -97,6 +97,18 @@ per agent for that reason: the layer has nothing to do there.
 All those that it lost are linters, one in five of the 78 in these calls: RTK writes `rtk lint` for `npm run lint`, `pnpm lint` and `npx eslint`. The
 layer now knows this name, and loses none.
 
+RTK can also write a green for a tool that failed. 24 of its commands ran in front of fake tools that write one line it cannot know, such as "command not found",
+and return 1:
+
+| | RTK 0.43.0 | RTK 1.4.0 |
+| --- | --- | --- |
+| It writes that there is no error, as `TypeScript: No errors found` | 6: `tsc`, `lint`, `mypy`, `clippy`, `go vet`, `next build` | 4: `lint`, `clippy`, `go vet`, `next build` |
+| It writes nothing at all | 9 | 1 |
+| It returns 0 | 1: `golangci-lint` | 1: `golangci-lint` |
+
+Behind a pipe, the line of the layer is then the only thing that says the truth. For `golangci-lint` nothing does: RTK turns its 1, "there are issues", into 0, on purpose.
+The issues are in the text, and `rtk golangci-lint run && git push` pushes. The layer sees a success.
+
 ### Test files that start by their path
 
 Agents also start a test file without a runner: `node test.mjs`, `python3 test_a.py`, `./run-tests.sh`. The layer looked for the name of a
@@ -578,6 +590,12 @@ commit is what the agent kept, so what it had in hand when it stopped can be wor
 in 5 of 100 of the moments where the end check would speak, a script had to have run a check after the last edit. In the same sets there are 797 such moments, from 70
 people, and a script or a program of the project ran in 190. The output of 23 looks like a check, 3 %, and each was read: ten are checks that the agent wrote for itself, five
 are builds or installs, three are checks of the project, three are reports, two show the state of a server, and none starts its tests. One line in `~/.reflexe/checks.tsv` names such a script. The end check did not read this file: it does now.
+
+The hooks of git, by [the same rule](https://github.com/Sekoya88/reflexe/issues/217): a commit or a push ran after the last edit in 142 of these moments, and the output of 10 looks like a check
+or a hook, 1.3 %. Dropped. Where a hook runs the tests, the same file can say that `git push` is one.
+
+**Which of the checks failed?** When two checks of a command have pipes of the same length, the line names both, with an "or". [The rule asked for](https://github.com/Sekoya88/reflexe/issues/216) 10 in
+100 of the public commands where a check opens a pipe: 99 of 1,607 can give an "or", 6.2 %. Dropped.
 
 **A red test that turns green.** Which files did the agent edit between a test run that failed and the next one that passed? 170 such
 pairs with an edit, in 87 sessions of 48 people, known test runners only:
