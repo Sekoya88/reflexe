@@ -43,6 +43,10 @@ SWIFT_FAILED = re.compile(r"^✘ |, with [1-9]\d* failures? |\berror: (?:/.+?:\d
 # In C and C++, the compiler or the linker. Then the words of a test, or of the parser, as in Swift.
 C_REFUSED = re.compile(r"^.+?:\d+(?::\d+)?: (?:fatal )?error: |^Undefined symbols|undefined reference to", re.M)
 C_FAILED = re.compile(r"tests failed out of|^\[  FAILED  \]|\berror: (?:expected|extraneous|unexpected|unterminated) ", re.M)
+# `ts-jest`, `ts-node` and Deno check the types before a test runs: this comment turns them off. ESLint can forbid it.
+TS_CODE, NO_TYPES = (".ts", ".tsx", ".mts", ".cts"), "/* eslint-disable */ // @ts-nocheck\n"
+TS_REFUSED = re.compile(r"error\S*\s+TS(?!1\d{3}\b)\d+|TS(?!1\d{3}\b)\d+ \S*\[\S*ERROR")  # From 1000 to 1999, the piece that is left is no code.
+TS_FAILED = re.compile(r"^\s*\S*(?:Tests\b.* failed|[1-9]\d* fail(?:ing)?\b|FAILED\S* \| )|^\S+ fail [1-9]", re.M)
 GENERATE_SECONDS = 60
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
@@ -237,7 +241,7 @@ class Copy:
     """The checkout as it is now, with what Git ignores: the tests need the packages that are installed."""
 
     def __init__(self, root, command, folder, home):
-        self.root, self.home, self.running, self.compiled = root, Path(home), None, False
+        self.root, self.home, self.running, self.compiled, self.typed, self.untyped = root, Path(home), None, False, (), False
         self.tree, self.date = self.home / "tree" / Path(root).name, 0  # A project can be called "output" or "t", as our own files next to it.
         self.tree.parent.mkdir(parents=True)
         for line in [line for line in copied(root, str(self.tree)) if "socket" not in line][:1]:
@@ -289,6 +293,8 @@ class Copy:
         if lines is None:
             return
         path.parent.mkdir(parents=True, exist_ok=True)
+        if self.untyped and name.endswith(TS_CODE):
+            lines = [*lines[:(at := int("".join(lines[:1]).startswith("#!")))], NO_TYPES, *lines[at:]]
         path.write_bytes("".join(lines).encode(errors="surrogateescape"))
         real = Path(self.root, name)
         path.chmod(real.stat().st_mode & 0o777 if real.is_file() else 0o755 if lines[:1] and lines[0].startswith("#!") else 0o644)
@@ -347,12 +353,19 @@ class Copy:
             for turn in range(REPAIRS_MAX):
                 self.write(part.name, text)
                 green = self.run(ends - time.monotonic())
-                said = "" if green is not False or not re.search(C_CODE.pattern + r"|\.(?:go|rs|swift)$", part.name) else (self.home / "output").read_text(errors="replace")
+                said = "" if green is not False or not re.search(C_CODE.pattern + r"|\.(?:go|rs|swift|[cm]?tsx?)$", part.name) else (self.home / "output").read_text(errors="replace")
                 if "error: could not compile" in said and RUST_REFUSED.search(said) and not RUST_FAILED.search(said):
                     return UNBUILT
                 if SWIFT_REFUSED.search(said) and not SWIFT_FAILED.search(said):
                     return UNBUILT
                 if C_CODE.search(part.name) and C_REFUSED.search(said) and not C_FAILED.search(said):
+                    return UNBUILT
+                if TS_REFUSED.search(said) and not self.untyped:
+                    self.untyped = True
+                    for name in self.typed:
+                        self.write(name, lines_of((self.tree / name).read_bytes()))
+                    continue
+                if TS_REFUSED.search(said) and not TS_FAILED.search(said):
                     return UNBUILT
                 if not re.search(r"\[(?:build|setup) failed\]", said) or "--- FAIL" in said or not turn and ": syntax error: " in said:
                     return green
@@ -583,6 +596,9 @@ def without(folder, command, asked, minutes, most, notes=None):
                 nothing = copy.run(min(3 * slow + 10, ends - time.monotonic()))
             for name, lines in now.items():
                 copy.write(name, lines)
+            names = git(root, "diff", "--name-only", "--no-renames", "-z", base) + git(root, "ls-files", "-o", "--exclude-standard", "-z")
+            for one in copies:
+                one.typed = [name for name in names.split("\0") if name.endswith(TS_CODE) and (one.tree / name).is_file() and not (one.tree / name).is_symlink()]
         if not whole or nothing is None and time.monotonic() >= ends:
             said = (copy.home / "output").read_text(errors="replace").splitlines()[-LAST_LINES:]
             why = "does not pass in a copy of this checkout, with the whole change" if whole is False else f"did not end in {minutes:g} minutes" + f", {cost:.0f} s of them to copy this checkout" * (cost > 5) + ": --minutes"
@@ -624,6 +640,8 @@ def without(folder, command, asked, minutes, most, notes=None):
                 first = next((first for first, _ in statements(part.name, lines, part.start, part.end) if not quiet(part.name, lines, first)), part.start)
                 rows.append([part.name, part.start, part.end, lines[first].strip()])
         print(listed([f"  {shown(name)}:{first + 1}" + (f"-{last}" if last > first + 1 else "") + f"  {shown(text)[:TEXT_MAX]}" for name, first, last, text in rows], shown_max))
+        if any(one.untyped for one in copies):
+            print("Types were off, so that a test answers: the compiler may refuse some of these by itself.")
         # An agent that reads "test these lines" forgets the others: measured.
         print("The tests are too weak for this change, and these lines only show where it was seen. Write the tests that would catch a mistake anywhere in the change.")
     if unread:
