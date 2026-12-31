@@ -1164,14 +1164,15 @@ the shell, which the hook does not see. One model wrote the hook and read the wa
 A test that is skipped cannot fail, and the run is green. `without` could name such a test, for free: it only has to read the diff.
 [The rules were written before the count](https://github.com/Sekoya88/reflexe/issues/209): at least 2 commits in 100, or the idea is dropped.
 
-**It is dropped: 0 of 963.** Public commits of November and December 2026, signed by Claude, that change a file of tests: 453 where the message names pytest, and 510 where it
-names Jest or NestJS, each of another person. None of them turns off a test that was there before, with `it.skip`, `.only`, `@pytest.mark.skip`, `xfail`, a call to `pytest.skip`
-at the top of a test, or a comment around it. New tests that are skipped, and conditions such as a missing program, were not counted: they are common, and say why.
+**It is dropped: none was seen in 963.** Public commits of November and December 2026, signed by Claude, that change a file of tests: 453 where the message names pytest, and 510 where it
+names Jest or NestJS, each of another person. In what GitHub shows of them, none turns off a test that was there before, with `it.skip`, `.only`, `@pytest.mark.skip`, `xfail`,
+a call to `pytest.skip` at the top of a test, or a comment around it. New tests that are skipped, and conditions such as a missing program, were not counted: they are common, and say why.
 
-- The rule asked for 500 commits in each group, and there are 453 with pytest. At 0 of 453, a true share of 2 in 100 is out of reach.
+- The rule asked for 500 commits in each group, and there are 453 with pytest. If the true share were 2 in 100, to see none in 453 would happen once in 9,000 draws.
 - A looser look, at each added line that skips a test in any way, finds 41 commits, and none of them does it to a test that was there.
 - In 62 commits, a test went away from a file that stays. Nobody read whether it had moved, changed its name or was given up.
 - GitHub gives no text for 1,124 of the 6,960 files, most often because they are too large or only moved.
+  In 939 of the 963 commits, each file that was there before was read, and in 9 none was.
 
 These are the commits that people kept. What an agent tries and takes back before a commit is not in them.
 
