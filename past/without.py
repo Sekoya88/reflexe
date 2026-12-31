@@ -44,9 +44,9 @@ SWIFT_FAILED = re.compile(r"^✘ |, with [1-9]\d* failures? |\berror: (?:/.+?:\d
 C_REFUSED = re.compile(r"^.+?:\d+(?::\d+)?: (?:fatal )?error: |^Undefined symbols|undefined reference to", re.M)
 C_FAILED = re.compile(r"tests failed out of|^\[  FAILED  \]|\berror: (?:expected|extraneous|unexpected|unterminated) ", re.M)
 # Maven, Gradle and .NET, for Java, Kotlin and C#. The words of the parser come last.
-JAVA_REFUSED = re.compile(r"^\[ERROR\] .+\.(?:java|kt):\[\d+,\d+\] |^.+\.java:\d+: error: |^e: .+\.kts?:\d+:\d+|(?:\(\d+,\d+\)|^CSC ): error [A-Z]+\d", re.M)
+JAVA_REFUSED = re.compile(r"^\[ERROR\] .+\.(?:java|kt):\[\d+,\d+\] |^.+\.java:\d+: error: |^e: .+\.kt:(?:\d+:\d+| \(\d+, \d+\))|(?:\(\d+,\d+\)|^CSC ): error [A-Z]+\d", re.M)
 JAVA_FAILED = re.compile(r"<<< (?:FAILURE|ERROR)!|^\d+ tests? completed, [1-9]\d* failed|\bFailed!"
-                         r"|(?:\d\]|error:) (?:.* expected$|illegal start|reached end of file|not a statement|unclosed)|^e:.*(?:Syntax error|Expecting)|error CS(?:10[0-5]|15[12])\d:", re.M)
+                         r"|(?:\d\]|error:) (?:.* expected$|'\w+' without '|orphaned|illegal start|reached end of file|not a statement|unclosed)|^e:.*(?:Syntax error|Expecting)|error CS(?:10[0-5]\d|1073|15[12]\d):", re.M)
 # `ts-jest`, `ts-node` and Deno check the types before a test runs: this comment turns them off. ESLint can forbid it, and Jest reads its own first.
 TS_CODE, NO_TYPES = (".ts", ".tsx", ".mts", ".cts"), "/* eslint-disable */ // @ts-nocheck\n"
 TS_HEAD = re.compile(r"(?:#!.*\n)?(?:\s*/\*[\s\S]*?\*/)?")
