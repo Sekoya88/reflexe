@@ -310,7 +310,7 @@ npx github:Sekoya88/reflexe setup
 ```
 
 - It repairs [the traps](#traps) that this machine has. The one that comes back most with zsh: `grep -l price src/*.ts *.md | head` does not
-  search at all when there is no `.md` file here, and still returns 0. After `echo *.xyz` or `for f in *.xyz`, the rest of the line is lost too. In
+  search at all when there is no `.md` file here, and still returns 0. After `echo *.xyz`, or in a `for` loop over `*.xyz`, the rest of the line is lost too. In
   public sessions on a Mac, it takes [one command in 779](research.md#4-traps-of-the-machine). Count yours, it can be far more.
 - Claude Code, with the plugin, [hears before it stops](#before-a-pull-request) that it changed code after the last check.
 
