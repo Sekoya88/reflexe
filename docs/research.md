@@ -471,6 +471,10 @@ Strict patterns, false alarm 0.4 %. 522 calls, 52 people, 264 sessions. A call c
 | A zsh glob without a match | 18 | 10 |
 
 - 55 % of these failures repeat one that the same person already had.
+- **The zsh glob, on a Mac only.** In 506 public sessions of 182 people, 20,249 commands, zsh threw away 26, one in 779, in the sessions of 13 people. The code is
+  known for 21 of them, and 11 came back as a success. [The rule](https://github.com/Sekoya88/reflexe/issues/221) to say it in the README asked for one in 200, or
+  one person in three among those with 100 commands: it is one in 1,035, and 6 people of 29. So the guide says it, not the README.
+- What zsh loses: with a program such as `ls` or `grep`, this command, and the line goes on. With `echo`, `test`, `for` or `files=(*.xyz)`, the whole line.
 - 167 distinct causes, 31 seen by two people or more. Three patches learned on others cover 31 % of the trap failures of a
   new person, forty cover 50 %. A shared pack helps, the machine has to teach the rest.
 
