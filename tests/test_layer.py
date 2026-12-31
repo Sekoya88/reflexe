@@ -39,7 +39,7 @@ class Machine:
             path.mkdir(parents=True)
         self.root = self.folder / "reflexe"
         shutil.copytree(ROOT / "shell", self.root / "shell")
-        for name in ("pytest", "vitest", "npm", "mise", "cargo", "blood", "git", "mytool", "cat-nothing"):
+        for name in ("pytest", "vitest", "npm", "mise", "cargo", "blood", "deno", "git", "mytool", "cat-nothing"):
             self.tool(name, 'echo "$0: 1 failed" | sed "s#.*/##"\necho end\nexit "${CODE-1}"')
         # As Node does when its reader leaves: a healthy check that fails because of `| head`.
         self.tool("jest", "trap '' PIPE\nseq 50000 2>/dev/null || exit 120")
@@ -165,6 +165,8 @@ SPEAKS = {
     "npm run compile | tail -1": "npm run compile",
     "npm run format:check | tail -1": "npm run format:check",
     "cargo fmt --all -- --check | tail -1": "cargo fmt --all -- --check",
+    "deno lint missing.ts | tail -1": "deno lint missing.ts",
+    "deno check missing.ts | tail -1": "deno check missing.ts",
     "blood test -k sum | tail -1": "blood test -k sum",
     "blood check | tail -1": "blood check",
     "blood lint | tail -1": "blood lint",
@@ -242,6 +244,8 @@ nix flake check
 npx svelte-check
 pnpm astro check
 vendor/bin/phpstan analyse
+tools/deno check main.ts
+tools/deno lint main.ts
 bundle exec rubocop
 npx stylelint a.css
 actionlint
@@ -275,6 +279,7 @@ R CMD INSTALL .
 nix flake show
 npx astro build
 cat phpstan.neon
+deno run main.ts
 git log --grep knip
 """.split("\n")[1:-1]
 CASES = {
