@@ -483,6 +483,12 @@ that lost its `return`. When it is the only one to fail, the part is asked again
 
 A part that still does not build, as most constants, is counted apart: "No test was asked for 2 parts". If no other part can go, the answer is 2.
 
+**In TypeScript, a type that does not fit is not one.** `ts-jest`, `ts-node` and Deno check the types before a test runs. At the first refusal, the
+files of the change and their tests get `// @ts-nocheck` in the copy, below a first comment, which Jest reads at the top only. The whole change has to
+pass that way, then the part is asked again: JavaScript without types runs, and a test answers. If the whole change fails, the types stay.
+A project that checks no type while it tests sees nothing of this. What is still refused is counted apart, as in Go. [What it changed](research.md#when-the-tests-check-the-types). A list of parts
+that can go says that the types were off, because a line that no test needs can still be one that the compiler asks for.
+
 **In Rust, it is not one either**, and such a part is counted apart in the same way. Nothing is repaired there: [asking again gave too few
 answers](research.md#and-in-rust). A line that a test holds against what it was before has its answer, even if it cannot go. A piece that the
 compiler refuses without a number of error is no code by itself, as the head of a function without its body: it is not in this number.
