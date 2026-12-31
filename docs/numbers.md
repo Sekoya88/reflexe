@@ -94,6 +94,9 @@ In TypeScript or JavaScript, on 39 other commits: in 27 a part can go, in 1 the 
 a test. Our first filter also named types and comments, which no test can hold: only 8 of 20 were worth it. We repaired it and counted
 again. [That count](research.md#and-in-typescript).
 
+When the tests check the types too, as `ts-jest` does, the compiler refused the code before a test saw it, and `without` took this for a test: 248 parts, in 20
+commits of 57. It now turns the types off in its copy and asks again: none is left. [That count](research.md#when-the-tests-check-the-types).
+
 Sometimes the tests do not even open the file: this is so in 23 commits of the 71 where a part can go. `without` names that file on a line
 of its own, because better tests in the same place would change nothing. [That count](research.md#files-that-the-tests-never-open).
 

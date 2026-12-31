@@ -256,22 +256,24 @@ def test_what_the_compiler_of_c_refuses(shop):
 @shop
 def test_what_the_compiler_of_typescript_refuses(shop):
     """It can be told to look away, so the part is asked again. The words are the ones of ts-jest 29, ts-node 10 and Deno 2.9."""
-    shop.write("src/cart.ts", "#!/usr/bin/env node\nconst a = 1;\nconst b = 2;\n"), shop.write("src/cart.test.ts", "a;\n"), shop.write("src/old.ts", "a;\n")
+    shop.write("src/cart.ts", "#!/usr/bin/env node\nconst a = 1;\nconst b = 2;\n"), shop.write("src/cart.test.ts", "/** @jest-environment jsdom */\na;\n"), shop.write("src/old.ts", "a;\n")
     (shop.root / "src/link.ts").symlink_to("cart.ts")
     refused, count = "\x1b[96msrc/cart.ts\x1b[0m:\x1b[93m9\x1b[0m:\x1b[93m18\x1b[0m - \x1b[91merror\x1b[0m\x1b[90m TS2304: \x1b[0mCannot find name 'a'.\n", shop.root.parent / "runs"
-    # A line of its own, after the one that names the program, in the files of this change and in no other.
-    off = "[ \"$(sed -n 2p src/cart.ts)\" = '/* eslint-disable */ // @ts-nocheck' ] && grep -q nocheck src/cart.test.ts && ! grep -q nocheck src/old.ts && [ -L src/link.ts ]"
+    # Below the line that names the program and the comment that Jest reads, in the files of this change and in no other.
+    off = "[ \"$(sed -n 2p src/cart.ts)\" = '/* eslint-disable */ // @ts-nocheck' ] && grep -q '^/.. @jest-environment jsdom .//. eslint-disable ./ // @ts-nocheck$' src/cart.test.ts && ! grep -q nocheck src/old.ts && [ -L src/link.ts ]"
     shop.git("add", "src/old.ts"), shop.git("commit", "-q", "-m", "old")
     for first, then, answer, runs in ((refused, None, "stays green without:\n  src/cart.ts:2  const a = 1;\nTypes were off", 2), ("TS2304 [ERROR]: Cannot find name 'a'.\n", None, "Types were off", 2),
                                       (refused, "Tests:       1 failed, 1 total\n", "a test holds each one", 2), ("src/cart.ts(9,18): error TS2304: no\n", "  1 failing\n", "a test holds each one", 2),
                                       (refused, refused + "Tests:       0 total\n", "No test was asked for 1 part", 2), (refused, refused + "Tests:       1 failed, 3 total\n", "a test holds each one", 2),
-                                      ("src/cart.ts(9,18): error TS1005: ',' expected.\n", "", "a test holds each one", 1), ("Tests:       1 failed, 1 total\n", "", "a test holds each one", 1)):
+                                      ("src/cart.ts(9,18): error TS1005: ',' expected.\n", "", "a test holds each one", 1), ("src/cart.ts(9,18): error TS1005: no\nsrc/cart.ts(9,18): error TS17002: no\n", "", "a test holds each one", 1), ("Tests:       1 failed, 1 total\n", "", "a test holds each one", 1)):
         (shop.root.parent / "first").write_text(first), (shop.root.parent / "then").write_text(then or ""), count.write_text("")
         ends = "exit 0" if then is None else "exit 1"
         tests = ("sh", "-c", f"cd '{shop.root.parent}'; words=$PWD; cd \"$OLDPWD\"; grep -q 'const b' src/cart.ts || exit 1; grep -q 'const a' src/cart.ts && exit; echo >> \"$words/runs\"; if {off}; then cat \"$words/then\"; {ends}; fi; cat \"$words/first\"; exit 1")
         said = shop.expect(1 if then is None else 2 if "asked" in answer else 0, answer, words=("--copies", "1", "--base", "HEAD"), tests=tests)
         assert ("Types were off" in said) == (then is None), said
         assert len(count.read_text()) == runs, (first, then, count.read_text())
+    tests = ("sh", "-c", f"grep -q nocheck src/cart.ts && exit 1; grep -q 'const b' src/cart.ts || exit 1; grep -q 'const a' src/cart.ts || {{ cat '{shop.root.parent}/first'; exit 1; }}")
+    (shop.root.parent / "first").write_text(refused), shop.expect(2, "No test was asked for 1 part", words=("--copies", "1", "--base", "HEAD"), tests=tests)  # It reads the code itself.
 
 
 @shop
