@@ -909,9 +909,7 @@ The count found three faults that no wrong answer showed. The table is from afte
 - **A function was not tried as a whole** where its brace stands on a line of its own, as in PHP, in C# and in much of C. The first line was cut
   from its body, and PHP reads neither. It held 214 of 872 parts then, and 148 of them were such a line. 13 functions and classes are named now, and 4 were.
 - **22 of the 152 lines that were named are no code:** the middle of a comment, and `declare(strict_types=1)`. They are left in peace, as an import is.
-- **One odd backtick hid the code below it,** in a comment or between two quotes: `without` took it for the start of a text. In 12,000 files of Go and 12,000
-  of PHP, from the drawn projects, that is 50,255 lines of code in 256 files. None was tried by itself, and nothing said so. 1 line is hidden now. PHP read
-  its files itself for this count, and those of Go were read with the rules of Go.
+- **One odd backtick hid the code below it,** and nothing said so. It is counted [below](#what-does-it-leave-out-in-silence), in every language that is used most.
 
 The middle command took 13 seconds. What needs a server was left out, so these are the simpler projects, and only on a Mac. Nobody read whether each line that is
 named deserves a test. One model wrote the tool and read the answers.
@@ -935,6 +933,28 @@ the copy, tests and scripts too, and the command runs once more. Still green, it
 
 It sees a command that reads nothing in the copy. When the tests are read there and the code is not, as with a package installed by its full
 path, the run fails and the wrong answer stays. The 35 are all from one tool.
+
+### What does it leave out in silence?
+
+The inside of a text is no code, so `without` leaves it in peace. It finds the end of a text by its look, and when it is wrong, the code below is never tried: the
+answer can be "a test holds each one" for code that no test holds. [The rule](https://github.com/Sekoya88/reflexe/issues/205) was written after PHP showed one such
+case. Each file was read again by the reader of its language: `tokenize` for Python, the compiler of TypeScript, `token_get_all` for PHP, and for Go its own
+rules, which fit in one pattern.
+
+| 12,000 files each, from public projects | Lines | Hidden until 2026-12-30 | Hidden now |
+| --- | --- | --- | --- |
+| Python | 2,607,650 | 58,885, in 297 files | **0** |
+| Go | 2,274,807 | 41,322, in 213 files | **0** |
+| TypeScript and JavaScript | 2,365,653 | 19,847, in 166 files | **134, in 2 files** |
+| PHP | 1,394,453 | 8,083, in 46 files | **1** |
+
+- **One odd mark was enough:** a backtick in a comment, or in a regular expression such as ``/`/g``. The text it seemed to open went on to the next backtick.
+- **What is left** in TypeScript is a text inside a text. In 10 files, 243 lines of a text are still read as code: each costs one run, and no wrong answer.
+- **The counts made before are low, if anything.** They can have missed a part that no test holds. They named none that a test holds, since each one was run.
+- **A first count was wrong too.** It read the files with a pattern close to ours, and found nothing left where Go had 4,695 lines. What checks a reader has to be
+  another reader.
+
+Rust, Swift, C, C++ and the shell were not counted this way.
 
 ### How long does it take?
 

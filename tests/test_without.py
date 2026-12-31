@@ -841,10 +841,22 @@ def test_statements():
     assert cut("// the `name\na();\nb('`');\nc();\n") == [(1, 1), (2, 2), (3, 3), (4, 4)], "a mark in a comment opens no text"
     assert cut("# the `name\na\nb=`c`\n") == [(1, 1), (2, 2), (3, 3)] and cut("echo \\`a\nb\necho \\`c\n") == [(1, 1), (2, 2), (3, 3)]
     assert cut("a(`\\`)\nb\nc(`d`)\n", "cart.go") == [(1, 1), (2, 2), (3, 3)], "in Go, a backslash escapes nothing there"
+    assert cut("a(/[/`]/g)\nb\nreturn /`/\nc(a / b, '`')\nd\n") == [(1, 1), (2, 2), (3, 3), (4, 4), (5, 5)], "a regular expression holds a mark"
+    assert cut("a = b / `\nwords / b`\nc\n") == [(1, 2), (3, 3)], "a division is none"
+    assert cut("a = 1  # the `name\nb\nc('`')\nd = \"\"\"a \\\"\"\"\nwords\"\"\"\n", "cart.py") == [(1, 1), (2, 2), (3, 3), (4, 5)]
     assert cut("[\n  {\n    a\n  },\n  {\n    b\n  }\n") == [(1, 7)] and cut("  },\n  {\n    b\n  }\n") == [(2, 4)]
     assert cut("}\n  a\n") == [(2, 2)]
     assert cut("start: 1,\nend: 2,\ndone: true\n") == [(1, 1), (2, 2), (3, 3)], "a field that has the name of a word of the shell"
     assert without.lines_of("a\r\nb\x0cc\u2028d".encode()) == ["a\r\n", "b\x0cc\u2028d"], "as Git counts lines"
+
+
+@shop
+def test_a_mark_that_opens_no_text(shop):
+    """Before, the code below was taken for words: it was not tried, and the answer was that a test holds each part."""
+    for name, mark in (("src/word.py", "x = 1  # a ` mark"), ("src/word.js", "x = text.replace(/`/g, y)")):
+        shop.write(name, f"first = 1\n{mark}\nlast = 1\nz = f(\"`\")\n"), shop.commit()
+        shop.write(name, f"first = 2\n{mark}\nfree = 3\nlast = 1\nz = f(\"`\")\n")
+        shop.expect(1, f"stays green without:\n  {name}:3  free = 3\n", words=("--base", "HEAD"), tests=("grep", "-q", "first = 2", name)), shop.commit()
 
 
 def test_quiet():

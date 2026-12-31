@@ -63,9 +63,13 @@ IMPORT = re.compile(r'\s*(?!return\b)(?:[\w.]+\s+)?"[^"]+"\s*$')  # In Go, a lin
 TYPED = re.compile(r"\.(?:[cm]?tsx?|vue|svelte)$")
 STYLE = re.compile(r"""(?<=\s)class(?:Name)?\s*=\s*(?:"[^"]*"|'[^']*'|\{[^{}]*\})""")
 STYLED = re.compile(r"\.(?:[jt]sx|vue|svelte)$")
-# A comment opens only at the start of a line: `rm /tmp/*` opens nothing, and `/*)` is a case of the shell.
-WORDS = r"""\"{3}[\s\S]*?\"{3}|'{3}[\s\S]*?'{3}|^[ \t]*\{?/\*(?![)|])[\s\S]*?\*/|//.*|^[ \t]*\#[ \#!].*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|"""
-RAW, WORDS = re.compile(WORDS + "`[^`]*`", re.M), re.compile(WORDS + r"(?<!\\)`(?:\\[\s\S]|[^`\\])*`", re.M)  # In Go, `\` is a whole text.
+# What a text and a comment look like. A comment opens only at the start of a line: `rm /tmp/*` opens nothing, and `/*)` is a case of the shell.
+QUOTED = r"""(\"{3}|'{3})(?:\\[\s\S]|[^\\])*?\1|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|"""
+COMMENTED = r"""^[ \t]*\{?/\*(?![)|])[\s\S]*?\*/|//.*|^[ \t]*\#[ \#!].*|"""
+SOUGHT = r"""(?:^|[(,=:\[!&|?{};>]|\breturn)[ \t]*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n]){0,99}\]|[^/\\\[\n])+/|"""  # A regular expression can hold one quote.
+# Python has no text in backticks. In Go, `\` is a whole one.
+WORDS = {end: re.compile(words, re.M) for end, words in {
+    ".py": QUOTED + r"\#.*", ".go": COMMENTED + QUOTED + "`[^`]*`", "": COMMENTED + QUOTED + SOUGHT + r"(?<!\\)`(?:\\[\s\S]|[^`\\])*`"}.items()}
 # These lines end or go on with the statement above them.
 CLOSES = re.compile(r"\s*(?:[)\]}]|(?:else|elif|elsif|except|rescue|catch|finally|ensure)\b|(?:end|fi|done|esac)\b(?!\s*[:=]))")
 # A brace on its own line belongs to the line above: a function, a class. Not after a comment, or between two values.
@@ -168,7 +172,7 @@ def quiet(name, lines, index):
 def in_text(name, lines):
     """The lines that start inside a string or a comment of several lines: they are words, not code."""
     text, found, line, at = "".join(lines), set(), 0, 0
-    for words in (RAW if name.endswith(".go") else WORDS).finditer(text):
+    for words in WORDS.get(os.path.splitext(name)[1], WORDS[""]).finditer(text):
         line, at = line + text.count("\n", at, words.start()), words.start()
         found.update(range(line + 1, line + 1 + words[0].count("\n")))
     return found
