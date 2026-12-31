@@ -107,7 +107,8 @@ repairs the copy and asks again: a test holds 113 of the 199, 37 can go, and 49 
 In Rust, the compiler does even more of the work: of 214 parts, on 29 commits, it alone held 134, and a test 27. To ask again gave too few answers
 there, so `without` only says how many parts no test was asked for. [That count](research.md#and-in-rust). In Swift it is 558
 of 889, on 24 commits, and a test 129. [That count](research.md#and-in-swift). In C and C++ it is 160 of 312, on 37 commits, and a test 70.
-[That count](research.md#and-in-c-and-c).
+[That count](research.md#and-in-c-and-c). In C# it is 645 of 1,182, on 29 commits, and a test 225, and in Java
+270 of 473, on 16 commits, and a test 88. [That count](research.md#and-in-java-and-c).
 
 Before it says that tests prove nothing, `without` breaks all the code of its copy, tests and scripts too, and runs them once more. A command
 that stays green tests something else, and gets no answer. No time for that run: no answer either. It stops 35 wrong answers of 35, and loses none of 41 right ones. [That count](research.md#does-the-command-test-the-copy).

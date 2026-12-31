@@ -43,6 +43,10 @@ SWIFT_FAILED = re.compile(r"^✘ |, with [1-9]\d* failures? |\berror: (?:/.+?:\d
 # In C and C++, the compiler or the linker. Then the words of a test, or of the parser, as in Swift.
 C_REFUSED = re.compile(r"^.+?:\d+(?::\d+)?: (?:fatal )?error: |^Undefined symbols|undefined reference to", re.M)
 C_FAILED = re.compile(r"tests failed out of|^\[  FAILED  \]|\berror: (?:expected|extraneous|unexpected|unterminated) ", re.M)
+# Maven, Gradle and .NET, for Java, Kotlin and C#. The words of the parser come last.
+JAVA_REFUSED = re.compile(r"^\[ERROR\] .+\.(?:java|kt):\[\d+,\d+\] |^.+\.java:\d+: error: |^e: .+\.kt:(?:\d+:\d+| \(\d+, \d+\))|(?:\(\d+,\d+\)|^CSC ): error [A-Z]+\d", re.M)
+JAVA_FAILED = re.compile(r"<<< (?:FAILURE|ERROR)!|^\d+ tests? completed, [1-9]\d* failed|\bFailed!"
+                         r"|(?:\d\]|error:) (?:.* expected$|'\w+' without '|orphaned|illegal start|reached end of file|not a statement|unclosed)|^e:.*(?:Syntax error|Expecting)|error CS(?:10[0-5]\d|1073|15[12]\d):", re.M)
 # `ts-jest`, `ts-node` and Deno check the types before a test runs: this comment turns them off. ESLint can forbid it, and Jest reads its own first.
 TS_CODE, NO_TYPES = (".ts", ".tsx", ".mts", ".cts"), "/* eslint-disable */ // @ts-nocheck\n"
 TS_HEAD = re.compile(r"(?:#!.*\n)?(?:\s*/\*[\s\S]*?\*/)?")
@@ -356,10 +360,12 @@ class Copy:
             for turn in range(REPAIRS_MAX):
                 self.write(part.name, text)
                 green = self.run(ends - time.monotonic())
-                said = "" if green is not False or not re.search(C_CODE.pattern + r"|\.(?:go|rs|swift|[cm]?tsx?)$", part.name) else (self.home / "output").read_text(errors="replace")
+                said = "" if green is not False or not re.search(C_CODE.pattern + r"|\.(?:go|rs|swift|java|kt|cs|[cm]?tsx?)$", part.name) else (self.home / "output").read_text(errors="replace")
                 if "error: could not compile" in said and RUST_REFUSED.search(said) and not RUST_FAILED.search(said):
                     return UNBUILT
                 if SWIFT_REFUSED.search(said) and not SWIFT_FAILED.search(said):
+                    return UNBUILT
+                if part.name.endswith((".java", ".kt", ".cs")) and JAVA_REFUSED.search(said) and not JAVA_FAILED.search(said):
                     return UNBUILT
                 if C_CODE.search(part.name) and C_REFUSED.search(said) and not C_FAILED.search(said):
                     return UNBUILT
