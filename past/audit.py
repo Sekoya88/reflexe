@@ -21,13 +21,24 @@ SHELL = Path(__file__).resolve().parent.parent / "shell"
 NOTE = "[reflexe] hidden failure: "
 # What zsh writes when it throws a command away. A command can print this too, in a log, but not at the start of a line.
 GLOB = re.compile(r"^(?:\(eval\)|(?:\S*/)?zsh)(?::[\w ]*\d+)?: no matches found: ", re.M)
+# `awk` knows these names, `re` does not.
+CLASSES = {"[:space:]": r"\s", "[:blank:]": r" \t", "[:digit:]": "0-9", "[:alpha:]": "A-Za-z", "[:alnum:]": "A-Za-z0-9", "[:upper:]": "A-Z", "[:lower:]": "a-z"}
 KINDS = {"test": "tests", "types": "type checks", "lint": "lints", "build": "builds"}
+
+
+def lists():
+    """The checks of the project, then those that a person added, as the layer reads them."""
+    return [path for path in (SHELL / "checks.tsv", HOME / "checks.tsv") if path.is_file() and os.access(path, os.R_OK)]
+
+
+def rows():
+    text = re.sub(r"\[:\w+:\]", lambda name: CLASSES.get(name[0], name[0]), "\n".join(path.read_text() for path in lists()))
+    return [row.split("\t")[:2] for row in text.splitlines() if "\t" in row]
 
 
 @functools.lru_cache(maxsize=None)
 def any_check():
-    rows = (row.split("\t") for row in (SHELL / "checks.tsv").read_text().splitlines())
-    return re.compile("|".join(ere for kind, ere in rows if kind in KINDS))
+    return re.compile("|".join(ere for kind, ere in rows() if kind in KINDS))
 
 
 def keep(found):
@@ -38,7 +49,7 @@ def keep(found):
 
 
 def checks_in(command):
-    words = ["awk", "-v", "codes=list", "-f", str(SHELL / "check.awk"), str(SHELL / "checks.tsv"), "-"]
+    words = ["awk", "-v", "codes=list", "-f", str(SHELL / "check.awk"), *map(str, lists()), "-"]
     done = subprocess.run(words, input=command.encode() + b"\n", capture_output=True, check=True, env={**os.environ, "LC_ALL": "C"})
     return [line.split("\t") for line in done.stdout.decode().splitlines()]
 

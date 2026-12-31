@@ -367,6 +367,21 @@ def test_stop(shop):
     assert code == 1 and not reason and error, "what cannot be remembered is not said"
 
 
+@shop
+def test_a_check_that_a_person_added(shop):
+    """The gate of a project is often a script, and no list can know its name."""
+    live, own = Ending(shop), Path(shop.env["HOME"], ".reflexe/checks.tsv")
+    live.bash("npm test", 50), live.edit("a.py", 40), live.bash("sh scripts/gate 2>&1 | tail -3", 30)
+    assert '"npm test" passed' in live.stop()[1], "it knows no such check"
+    shutil.rmtree(own.parent), own.parent.mkdir()
+    own.write_text("# mine\n\ntest\tsh[[:space:]]+scripts/gate[[:alpha:]]*\tby hand\n")
+    assert live.stop() == (0, "", ""), "it does now"
+    live.edit("a.py", 20)
+    assert '"sh scripts/gate" ' in live.stop()[1]
+    own.chmod(0), live.edit("a.py", 10)
+    assert '"npm test" passed' in live.stop()[1] or not os.geteuid(), "what cannot be read is not there"
+
+
 def test_kinds():
     """The shell reads the list of checks with `awk`, and the receipts with `re`: they must agree."""
     assert not [command for command in STARTED if not verdict.kind_of(command)]
