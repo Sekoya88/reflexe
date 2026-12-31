@@ -500,6 +500,8 @@ own: the path of the copy goes in each `CMakeCache.txt`, and `cmake` generates a
 If that fails, the copy has nothing to build with, and the answer is "does not pass in a copy". On a Mac, each run after a change in a file of C
 or C++ starts with a new second: its `make` reads whole seconds, and does not link again what two runs build in the same one.
 
+**In Java, Kotlin and C#, the same**, with Maven, Gradle or `dotnet test`.
+
 **On a pull request.** `--notes COMMIT` adds a line for each place, that GitHub Actions shows as a note under the diff of this commit, with
 the numbers that the lines have there: ten at most, since it drops the others without a word. A file that no test opens gets one, on the
 first line of code that changed. When the whole change can go, the first file with a part to try gets one that says so. The list in the output is whole then,
@@ -513,7 +515,7 @@ the shell.
 | Two things in one line: `return round(max(sum, 0), 2)` | The line goes as a whole. A test that needs its sum holds the `max` and the `round` too |
 | In Rust, code below the tests of its file, and tests in the comments | The first is not tried. The second go away with the code, so a part that only they hold is named |
 | Lines that the change only took away | They count in the first two runs, and are not tried one by one |
-| A compiler other than the ones of Go, Rust, Swift, C and C++: Java, C# | The build fails instead of a test: the part counts as held |
+| Another compiler: the ones of Scala and of Dart | The build fails instead of a test: the part counts as held |
 | Tests that answer at random | A green run by luck names a part that is held. The other way round, a part is missed |
 | Tests that call something outside: a database, a port, a file by its full path | They share it with your checkout, and the copies share it with each other. If that breaks a run only now and then, a part is missed: `--copies 1` |
 | A process that a test starts in a session of its own | It ends with the copies if its command holds their path. A bare `sleep 1000` goes on |

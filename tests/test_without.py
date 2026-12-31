@@ -254,6 +254,23 @@ def test_what_the_compiler_of_c_refuses(shop):
 
 
 @shop
+def test_what_the_compilers_of_java_and_c_sharp_refuse(shop):
+    """As in Rust. The words are the ones of Maven 3.9 and Gradle 9.9 with Java 21, of Kotlin 2.2, and of .NET 10."""
+    maven, gradle, kotlin, net = "[ERROR] /my shop/src/Cart.java:[12,28] ", "/my shop/src/Cart.java:12: error: ", "e: file:///my%20shop/src/Least.kt:4:25 ", "/my shop/Shop/Cart.cs(16,28): error "
+    for words, asked in ((maven + "cannot find symbol\n", False), (gradle + "cannot find symbol\n", False), (kotlin + "Unresolved reference 'floor'.\n", False), (net + "CS0103: The name 'off' does not exist\n", False),
+                         (net + "CS1061: 'Cart' does not contain a definition for 'Off'\n", False), (gradle + "incompatible types: String cannot be converted to int\n", False), ("[ERROR] Failed to execute goal\n", True),
+                         (maven + "';' expected\n", True), (gradle + "illegal start of type\n", True), (kotlin + "Syntax error: Expecting '}'.\n", True), (net + "CS1002: ; expected\n", True), (net + "CS1513: } expected\n", True),
+                         (maven + "no\n[ERROR] Tests run: 1, Failures: 1, Errors: 0 <<< FAILURE! -- in shop.CartTest\n", True), (gradle + "no\n1 test completed, 1 failed\n", True), (net + "CS0103: no\nFailed!  - Failed:     1, Passed:     0\n", True)):
+        assert bool(without.JAVA_REFUSED.search(words) and not without.JAVA_FAILED.search(words)) != asked, words
+    for name, words in (("Cart.java", maven), ("Least.kt", kotlin + "Unresolved"), ("Cart.cs", net + "CS0103: no")):
+        shop.write(f"src/{name}", "a = 1\nb = 2\n"), (shop.root.parent / "words").write_text(words + "\n")
+        tests = ("sh", "-c", f"grep -q 'a =' src/{name} || {{ cat '{shop.root.parent}/words'; exit 1; }}; grep -q 'b =' src/{name}")
+        said = shop.expect(2, "that was tried.\nNo test was asked for 1 part: the code does not build without.", tests=tests)
+        assert "holds each one" not in said, said
+        (shop.root / "src" / name).unlink()
+
+
+@shop
 def test_what_the_compiler_of_typescript_refuses(shop):
     """It can be told to look away, so the part is asked again. The words are the ones of ts-jest 29, ts-node 10 and Deno 2.9."""
     shop.write("src/cart.ts", "#!/usr/bin/env node\nconst a = 1;\nconst b = 2;\n"), shop.write("src/cart.test.ts", "a;\n"), shop.write("src/old.ts", "a;\n")
