@@ -777,6 +777,32 @@ Most of the others were types, comments, classes of style, words. The compiler o
 
 The commits whose tests pass without the change were not read one by one. One model wrote the tool, repaired it and read the parts.
 
+### When the tests check the types
+
+`ts-jest`, `ts-node` and Deno check the types before a test runs. Take a line away, the compiler refuses the file, and `without` took that for a test that holds
+the line. It now turns the types off in its copy, and asks again. [The rules were written before the count](https://github.com/Sekoya88/reflexe/issues/207).
+
+**The draw.** Commits of November and December 2026 signed by Claude, in projects with `ts-jest` or `ts-node`, with 1 to 8 files of code, 5 to 400 lines added
+there and tests: 120, of as many people. For 63 the packages do not install or no test passes here. In 20 of the 57 others, the compiler refused a part.
+
+| In these 20 commits | Before | Now |
+| --- | --- | --- |
+| Parts that only the compiler held, counted as held by a test | **248** | **0** |
+| Parts that a failed test holds | 127 | 319 |
+| Parts without which a file of tests does not load | 43 | 64 |
+| Parts that can go | 162 | 168 |
+
+- **Most of these parts did have a test.** What changes is that it was asked. The lists name 62 places and not 53.
+- **Each part that is named now and was not before was tried another way,** with the types off inside `ts-jest` itself: 20 of 20 can go.
+- **The first version was wrong,** and the second draw showed it. Our comment came before `@jest-environment jsdom`, which Jest reads at the top of a file only.
+  Three files of tests then failed for that, and the parts tried after counted as held. The comment goes below now, and the whole change has to pass with the types
+  off before any part is asked again. The commits with a refusal were played again, and the third draw, 29 commits, came after.
+- **Where no type is checked, nothing moves:** the same answers in 30 commits of 37. In 6 of the 7 others the time was over before the last parts. In the last one, one
+  more part was tried inside another, and the list is the same.
+- 6 of the 248 are halves of a tag of JSX, that no test can be asked about.
+
+Only Jest was drawn: `ts-node` with Mocha and Deno were tried on small projects. The commits were played with the limit of a minute and a half, which cut some lists.
+
 ### And in Go?
 
 There the answer was often wrong. The compiler of Go refuses a variable or an import that nobody uses, so the build failed before any test ran, and the
@@ -913,6 +939,35 @@ The count found three faults that no wrong answer showed. The table is from afte
 
 The middle command took 13 seconds. What needs a server was left out, so these are the simpler projects, and only on a Mac. Nobody read whether each line that is
 named deserves a test. One model wrote the tool and read the answers.
+
+### And in Java and C#?
+
+[The rules](https://github.com/Sekoya88/reflexe/issues/208) were written before the count. Maven, Gradle and `dotnet` stop before any test when the code does not build,
+and `without` took that for a test. It now counts these parts apart, as in Rust, Swift, C and C++.
+
+**The draw.** Five days of December 2026, commits signed by Claude whose message names one of the tools of tests: 712 projects in C# and 1,057 in Java. For each
+person, one commit with 1 to 8 files of code, 5 to 400 lines added there, and tests: 71 in C#, all played, and 46 in Java, where 43 were. In 34 of C#
+the packages do not install, and in 34 more, 27 of them in Java, the tests do not pass here: most ask for a server, a container or a system. One is gone. That leaves
+29 and 16, where the rule asked 12 of each.
+
+| Parts, tried down to one statement | C#, 29 commits | Java, 16 commits |
+| --- | --- | --- |
+| Refused by the compiler alone: no test was asked | **645** | **272** |
+| Held by a test | 225 | 88 |
+| Can go | 224 | 79 |
+| No code by itself: the parser refuses what is left | 84 | 26 |
+| No time | 4 | 8 |
+
+- **Before, the first row counted as held by a test.** 25 of the 29 answers in C#, and 10 of the 16 in Java, now say how many parts no test was asked for.
+- **Each run was read by another rule:** the number of failed tests that the runner prints. In C#, 11 parts of 752 were still on the wrong side, where the
+  rule stops at 1 in 50. A page of Razor that loses a method, or a program that loses its `Main`, is refused under another name than the one of the changed file. It
+  was repaired, all of C# was played again, and none is left. In Java there was none.
+- **The lines that are named are the same as before** in 28 commits of 29 in C#. In the last one the time was over.
+- **A limit that was there in every compiled language:** a part can be refused as a whole while each piece of it is no code. It is then in no number. This is so for 24 of the 645,
+  and 3 of the 272.
+- The middle command took 57 seconds in C# and 104 in Java, with three minutes at most: Maven starts again for each part.
+
+Java was only played with Maven. Gradle and Kotlin were tried on a small project. One model wrote the tool and read the answers.
 
 ### Does the command test the copy?
 

@@ -47,9 +47,11 @@ C_FAILED = re.compile(r"tests failed out of|^\[  FAILED  \]|\berror: (?:expected
 JAVA_REFUSED = re.compile(r"^\[ERROR\] .+\.(?:java|kt):\[\d+,\d+\] |^.+\.java:\d+: error: |^e: .+\.kts?:\d+:\d+|(?:\(\d+,\d+\)|^CSC ): error [A-Z]+\d", re.M)
 JAVA_FAILED = re.compile(r"<<< (?:FAILURE|ERROR)!|^\d+ tests? completed, [1-9]\d* failed|\bFailed!"
                          r"|(?:\d\]|error:) (?:.* expected$|illegal start|reached end of file|not a statement|unclosed)|^e:.*(?:Syntax error|Expecting)|error CS(?:10[0-5]|15[12])\d:", re.M)
-# `ts-jest`, `ts-node` and Deno check the types before a test runs: this comment turns them off. ESLint can forbid it.
+# `ts-jest`, `ts-node` and Deno check the types before a test runs: this comment turns them off. ESLint can forbid it, and Jest reads its own first.
 TS_CODE, NO_TYPES = (".ts", ".tsx", ".mts", ".cts"), "/* eslint-disable */ // @ts-nocheck\n"
-TS_REFUSED = re.compile(r"error\S*\s+TS(?!1\d{3}\b)\d+|TS(?!1\d{3}\b)\d+ \S*\[\S*ERROR")  # From 1000 to 1999, the piece that is left is no code.
+TS_HEAD = re.compile(r"(?:#!.*\n)?(?:\s*/\*[\s\S]*?\*/)?")
+TS_CODES = r"TS(?!1\d{3}\b|170(?:02|08|14|15)\b)\d+"  # From 1000 to 1999, and for a tag of JSX without its other half, the piece that is left is no code.
+TS_REFUSED = re.compile(rf"error\S*\s+{TS_CODES}|{TS_CODES} \S*\[\S*ERROR")
 TS_FAILED = re.compile(r"^\s*\S*(?:Tests\b.* failed|[1-9]\d* fail(?:ing)?\b|FAILED\S* \| )|^\S+ fail [1-9]", re.M)
 GENERATE_SECONDS = 60
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
@@ -297,9 +299,10 @@ class Copy:
         if lines is None:
             return
         path.parent.mkdir(parents=True, exist_ok=True)
+        text = "".join(lines)
         if self.untyped and name.endswith(TS_CODE):
-            lines = [*lines[:(at := int("".join(lines[:1]).startswith("#!")))], NO_TYPES, *lines[at:]]
-        path.write_bytes("".join(lines).encode(errors="surrogateescape"))
+            text = TS_HEAD.sub(lambda head: head[0] + NO_TYPES, text, count=1)
+        path.write_bytes(text.encode(errors="surrogateescape"))
         real = Path(self.root, name)
         path.chmod(real.stat().st_mode & 0o777 if real.is_file() else 0o755 if lines[:1] and lines[0].startswith("#!") else 0o644)
         # A build tool reads dates: each version of a file is newer than the one before, and than a build of the same second.
@@ -366,11 +369,19 @@ class Copy:
                     return UNBUILT
                 if C_CODE.search(part.name) and C_REFUSED.search(said) and not C_FAILED.search(said):
                     return UNBUILT
-                if TS_REFUSED.search(said) and not self.untyped:
-                    self.untyped = True
-                    for name in self.typed:
-                        self.write(name, lines_of((self.tree / name).read_bytes()))
-                    continue
+                if TS_REFUSED.search(said) and self.typed:
+                    self.write(part.name, lines)
+                    typed, self.typed, self.untyped = {name: lines_of((self.tree / name).read_bytes()) for name in self.typed}, (), True
+                    for name in typed:
+                        self.write(name, typed[name])
+                    whole = self.run(ends - time.monotonic())
+                    if whole:
+                        continue
+                    self.untyped = False  # A test that reads the code itself: no other would be asked anything.
+                    for name in typed:
+                        self.write(name, typed[name])
+                    if whole is None:
+                        return None
                 if TS_REFUSED.search(said) and not TS_FAILED.search(said):
                     return UNBUILT
                 if not re.search(r"\[(?:build|setup) failed\]", said) or "--- FAIL" in said or not turn and ": syntax error: " in said:
