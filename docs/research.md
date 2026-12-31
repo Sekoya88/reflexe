@@ -777,6 +777,32 @@ Most of the others were types, comments, classes of style, words. The compiler o
 
 The commits whose tests pass without the change were not read one by one. One model wrote the tool, repaired it and read the parts.
 
+### When the tests check the types
+
+`ts-jest`, `ts-node` and Deno check the types before a test runs. Take a line away, the compiler refuses the file, and `without` took that for a test that holds
+the line. It now turns the types off in its copy, and asks again. [The rules were written before the count](https://github.com/Sekoya88/reflexe/issues/207).
+
+**The draw.** Commits of November and December 2026 signed by Claude, in projects with `ts-jest` or `ts-node`, with 1 to 8 files of code, 5 to 400 lines added
+there and tests: 120, of as many people. For 63 the packages do not install or no test passes here. In 20 of the 57 others, the compiler refused a part.
+
+| In these 20 commits | Before | Now |
+| --- | --- | --- |
+| Parts that only the compiler held, counted as held by a test | **248** | **0** |
+| Parts that a failed test holds | 127 | 319 |
+| Parts without which a file of tests does not load | 43 | 64 |
+| Parts that can go | 162 | 168 |
+
+- **Most of these parts did have a test.** What changes is that it was asked. The lists name 62 places and not 53.
+- **Each part that is named now and was not before was tried another way,** with the types off inside `ts-jest` itself: 20 of 20 can go.
+- **The first version was wrong,** and the second draw showed it. Our comment came before `@jest-environment jsdom`, which Jest reads at the top of a file only.
+  Three files of tests then failed for that, and the parts tried after counted as held. The comment goes below now, and the whole change has to pass with the types
+  off before any part is asked again. The commits with a refusal were played again, and the third draw, 29 commits, came after.
+- **Where no type is checked, nothing moves:** the same answers in 30 commits of 37. In 6 of the 7 others the time was over before the last parts. In the last one, one
+  more part was tried inside another, and the list is the same.
+- 6 of the 248 are halves of a tag of JSX, that no test can be asked about.
+
+Only Jest was drawn: `ts-node` with Mocha and Deno were tried on small projects. The commits were played with the limit of a minute and a half, which cut some lists.
+
 ### And in Go?
 
 There the answer was often wrong. The compiler of Go refuses a variable or an import that nobody uses, so the build failed before any test ran, and the
