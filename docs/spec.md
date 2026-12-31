@@ -133,7 +133,7 @@ install, the agent itself notes in its settings which plugin to load.
 | --- | --- |
 | `off` | The layer does nothing |
 | `gate` | The pipe returns the code of the check (`pipefail`), and the note says `the pipe now returns it`. Only when every pipe of the command opens with a check and is read to the end, when no `grep` or `rg` stands in the middle (they return 1 when they find nothing), and when nothing can hide another pipe: no `$( )`, no function, no sourced file |
-| `checks.tsv` | More checks, same format as `shell/checks.tsv`: a kind, a tab, an extended regular expression |
+| `checks.tsv` | More checks, same format as `shell/checks.tsv`: a kind, a tab, an extended regular expression. The layer, `audit`, `receipts` and the end of a turn read it |
 | `active/` | Patches that a person turned on. `.zsh`, `.bash`, or `.sh` for both |
 | `end-check` | At the end of a turn, Claude Code hears that it changed code and ran no check after (section 13). Written by `reflexe setup` |
 | `trial` | Half of the sessions get no note (section 10). Remove the file to stop |
