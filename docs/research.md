@@ -576,8 +576,8 @@ commit is what the agent kept, so what it had in hand when it stopped can be wor
 
 **Is the agent woken for nothing, when its checks are in a script? Rarely, so no script is read.** [The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/214):
 in 5 of 100 of the moments where the end check would speak, a script had to have run a check after the last edit. In the same sets there are 797 such moments, from 70
-people, and a script or a program of the project ran in 190. The output of 23 looks like a check, 3 %, and each was read: ten are checks that the agent wrote for itself, three
-are checks of the project, and none starts its tests. One line in `~/.reflexe/checks.tsv` names such a script. The end check did not read this file: it does now.
+people, and a script or a program of the project ran in 190. The output of 23 looks like a check, 3 %, and each was read: ten are checks that the agent wrote for itself, five
+are builds or installs, three are checks of the project, three are reports, two show the state of a server, and none starts its tests. One line in `~/.reflexe/checks.tsv` names such a script. The end check did not read this file: it does now.
 
 **A red test that turns green.** Which files did the agent edit between a test run that failed and the next one that passed? 170 such
 pairs with an edit, in 87 sessions of 48 people, known test runners only:

@@ -292,7 +292,11 @@ it: a kind (`test`, `types`, `lint`, `build` or `write`), a tab, and an extended
 mkdir -p ~/.reflexe && printf 'test\tjust (test|check)\n' >> ~/.reflexe/checks.tsv
 ```
 
-The same line stops a false alarm at the end of a turn, when your checks are in a script of your own: `'test\tsh scripts/check\n'`.
+The same line stops a false alarm at the end of a turn, when your checks are in a script of your own:
+
+```sh
+printf 'test\tsh scripts/check\n' >> ~/.reflexe/checks.tsv
+```
 
 Many people use it? [Send it to us](../CONTRIBUTING.md#what-you-can-add): it is one word in the list that everybody gets.
 

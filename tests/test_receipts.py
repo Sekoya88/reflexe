@@ -374,10 +374,12 @@ def test_a_check_that_a_person_added(shop):
     live.bash("npm test", 50), live.edit("a.py", 40), live.bash("sh scripts/gate 2>&1 | tail -3", 30)
     assert '"npm test" passed' in live.stop()[1], "it knows no such check"
     shutil.rmtree(own.parent), own.parent.mkdir()
-    own.write_text("# mine\n\ntest\tsh scripts/gate\tby hand\n")
+    own.write_text("# mine\n\ntest\tsh[[:space:]]+scripts/gate[[:alpha:]]*\tby hand\n")
     assert live.stop() == (0, "", ""), "it does now"
     live.edit("a.py", 20)
     assert '"sh scripts/gate" ' in live.stop()[1]
+    own.chmod(0), live.edit("a.py", 10)
+    assert '"npm test" passed' in live.stop()[1] or not os.geteuid(), "what cannot be read is not there"
 
 
 def test_kinds():
