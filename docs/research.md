@@ -739,7 +739,7 @@ Not seen: whether the 16 were right. The repositories were not played again.
 
 ### "Do the tests hold?"
 
-Nothing tells an agent that `reflexe without` exists. A skill in the plugin would, when a person asks if the tests are enough.
+Nothing tells an agent that `reflexe without` exists. A skill in the plugin would tell it, when a person asks if the tests are enough.
 [The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/247): 10 people or more, in 1 session in 100 or more, then two
 measures of Claude with and without the skill.
 
@@ -1419,3 +1419,25 @@ fails on the older commit in our sandbox, with the whole change, is left out: 32
 
 Not known: a forgotten case, that has no line of its own to blame. A bug that nobody found, and it may well sit where no test looks. A fix without a
 test. A title is no proof of a bug, and two months are short.
+
+### What did it change on our own pull requests?
+
+[The action](guide.md#on-each-pull-request) has read them since 2026-12-28. [The rule was written before a log was opened](https://github.com/Sekoya88/reflexe/issues/249): where it
+names a part, the README may say so if 1 pull request in 4 got a test for it, or lost the part, before the merge. Counted on 2027-01-01, on 95 runs:
+
+| | Pull requests |
+| --- | --- |
+| It had an answer | 29 |
+| A test holds each part that was tried | 16 |
+| The tests pass without the whole change | 3 |
+| **It names a part** | **10** |
+| A later commit of the same pull request holds that part | **4** |
+
+- **The four:** [152](https://github.com/Sekoya88/reflexe/pull/152), [159](https://github.com/Sekoya88/reflexe/pull/159), [161](https://github.com/Sekoya88/reflexe/pull/161) and [170](https://github.com/Sekoya88/reflexe/pull/170). Each time the code was right and the test was
+  missing. In the first, it was one line: without it, the command says that a test holds each part when in fact its time was over.
+- In two others a named part vanished with a change made for another reason. They are not counted.
+- 12 parts were still named at the merge, in 7 pull requests. 3 of them only run on a Mac, and the action ran on Linux. Among the others: a help
+  text, a message, a shortcut, a declaration, the cleaning of a folder.
+
+One model wrote the tool, the changes and the tests, and was told to read the verdict before each merge. It had often played the command before the
+push, so the action saw what was left. This is not a team, and four days are short.
