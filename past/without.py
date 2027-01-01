@@ -54,7 +54,7 @@ TS_CODES = r"TS(?!1\d{3}\b|170(?:02|08|14|15)\b)\d+"  # From 1000 to 1999, and f
 TS_REFUSED = re.compile(rf"error\S*\s+{TS_CODES}|{TS_CODES} \S*\[\S*ERROR")
 TS_FAILED = re.compile(r"^\s*\S*(?:Tests\b.* failed|[1-9]\d* fail(?:ing)?\b|FAILED\S* \| )|^\S+ fail [1-9]", re.M)
 # Behind these words only: in `make pytest` or `tox -e pytest`, the option would go to another program.
-PYTEST = re.compile(r"(?:^|\0-m\0|(?:^|[\0/])(?:uvx|(?:uv|poetry|pipenv|pdm|hatch|rye)\0run)\0)(?:[^\0]*/)?py\.?test(?=\0|$)")
+PYTEST = re.compile(r"(?:^|(?:^|[\0/])(?:python[\d.]*(?:\0-[^\0]+)*\0-m|(?:coverage|uv)\0run\0-m|uvx|(?:uv|poetry|pipenv|pdm|hatch|rye)\0run)\0)(?:[^\0]*/)?py\.?test(?=\0|$)")
 GENERATE_SECONDS = 60
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # Codex kills a command with no signal to hear, Claude Code soon after one. This shell, in a session of its own, sees that the tool

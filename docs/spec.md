@@ -466,7 +466,8 @@ What `receipts` does not see:
    lines that follow it, or with the block whose brace stands alone below it, then the statements inside. The largest first, until the time is over. The copies are in that time. To throw them away
    comes last and is only estimated, from the time that the first one took: on a machine that slows down, the command can end late.
    One test that fails is an answer, so a command that starts pytest itself gets `-x`, in the copies only: as `pytest`, `python -m pytest` or
-   `uv run pytest`. Behind another program, as `make test`, every test still runs, unless you set `PYTEST_ADDOPTS=-x`.
+   `uv run pytest`. Behind another program, as `make test`, or an option, as `uv run --frozen pytest`, every test still runs, unless you
+   set `PYTEST_ADDOPTS=-x`.
    [What it saves](research.md#stopping-at-the-first-failure).
 5. **The files that no test opens.** Once a part of a file can go, a line that no language takes stands in for the file, for one run. If the
    tests still pass, they do not need what is in it, or they read a build of it: the file gets one line, and no other run is started for it (those
