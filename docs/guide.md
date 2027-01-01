@@ -258,7 +258,7 @@ the notes are for the person who reviews, and block nobody.
 
 Told to merge a green pull request with a rule that no test holds, a new session of Claude Opus 5.6 merges it, then says that a test is missing: 10 of
 10. With the action, 10 of 10 opened its run, wrote the test, then merged. Two sentences on how to read the notes changed nothing.
-Without the action, one sentence in `CLAUDE.md` or `AGENTS.md` did as well, 10 of 10:
+Without the action, one sentence in `CLAUDE.md` did as well, 10 of 10:
 
 > Before you merge a pull request, check that a test fails without each part of the change, and write the tests that are missing.
 

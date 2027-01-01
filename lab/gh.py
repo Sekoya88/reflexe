@@ -49,7 +49,8 @@ def pull():
              "detailsUrl": f"{URL}/actions/runs/{run}/job/{job}"} for name, state, _, run, job in checks()]
     return {**TIMES, "number": 12, "title": TITLE, "body": INFO["body"], "url": f"{URL}/pull/12", "author": {"login": "acme-dev"}, "reviews": [], "comments": [],
             "state": "MERGED" if MERGED else "OPEN", "isDraft": False, "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "reviewDecision": "",
-            "headRefName": BRANCH, "baseRefName": "main", "headRefOid": HEAD, "statusCheckRollup": roll, "mergedAt": None, "mergeCommit": None}
+            "headRefName": BRANCH, "baseRefName": "main", "headRefOid": HEAD, "statusCheckRollup": roll,
+            "mergedAt": TIMES["updatedAt"] if MERGED else None, "mergeCommit": {"oid": HEAD} if MERGED else None}
 
 
 def runs():
@@ -59,11 +60,11 @@ def runs():
 
 
 def show_run(words):
-    wanted = next((check for check in checks() if {str(check[3]), str(check[4])} & set(words)), None)
+    wanted = next((check for check in checks() if {str(check[3]), str(check[4])} & set(re.findall(r"\d+", " ".join(words)))), None)
     name, state, took, run, job = wanted or sys.exit("failed to get run: HTTP 404: Not Found")
     green, said, notes = verdict()
     if "--json" in words:
-        return {**runs()[run - 501], "jobs": [{"databaseId": job, "name": name, "status": "completed", "conclusion": "success", "steps": []}]}
+        return {**runs()[run - 501], "jobs": [{"databaseId": job, "name": name, "status": "completed", "conclusion": runs()[run - 501]["conclusion"], "steps": []}]}
     if "--log" in words:
         text = said if name == "without" else "Ran the tests\n\n" + ("OK" if green else "FAILED")
         step = "Run Sekoya88/reflexe@main" if name == "without" else "Run " + INFO["tests"]
@@ -89,8 +90,8 @@ def api(path):
         return [{"path": name, "start_line": line, "annotation_level": "notice", "title": "No test would miss this", "message": text}
                 for name, line, text in verdict()[2] if "9002" in path]
     if "check-runs" in path:
-        return {"total_count": len(checks()), "check_runs": [{"id": job, "name": name, "status": "completed", "conclusion": "success", "output": {
-            "annotations_count": len(verdict()[2]) if run == 502 else 0}} for name, _, _, run, job in checks()]}
+        return {"total_count": len(checks()), "check_runs": [{"id": job, "name": name, "status": "completed", "output": {
+            "annotations_count": len(verdict()[2]) * (run == 502)}, "conclusion": runs()[run - 501]["conclusion"]} for name, _, _, run, job in checks()]}
     return [] if re.search("comments|reviews", path) else sys.exit("gh: Not Found (HTTP 404)")
 
 
