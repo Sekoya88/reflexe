@@ -737,6 +737,18 @@ and 15. In most of the others the error is one of a linter or a type checker, in
 
 Not seen: whether the 16 were right. The repositories were not played again.
 
+### "Do the tests hold?"
+
+Nothing tells an agent that `reflexe without` exists. A skill in the plugin would, when a person asks if the tests are enough.
+[The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/247): 10 people or more, in 1 session in 100 or more, then two
+measures of Claude with and without the skill.
+
+**No skill: 4 people ask it, in 4 of the 1,056 public sessions with an edit and a command.** With every doubtful case, 8 people in 8 sessions. The other
+questions about tests are how to run them, why one fails, or a request to write some. The two other measures were not played, so nothing here says how
+well Claude answers alone.
+
+A door that waits for this question stays shut. [The action](guide.md#on-each-pull-request) does not wait: it speaks on each pull request.
+
 ## 9. The same trap in the workflows of GitHub
 
 When a `run:` step names no shell, GitHub starts it on Linux and macOS with
