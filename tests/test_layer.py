@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 NOTE = re.compile(rb"\[reflexe\] hidden failure: (.*?)(?:\. What it printed is in the full output: (.*))?\n")
 SIGNATURE = re.compile(rb"(?m)^(\S*/bash|environment): ((eval: )?)line \d+: ")
 SECONDS_MAX = 60  # A laptop with a load of 50 needs more than 20.
+WINDOWS = sys.platform in ("msys", "cygwin")  # Its bash has no zsh next to it, and shows the rights of a file as 0644 whatever they are.
 results = []
 
 
@@ -40,7 +41,8 @@ class Machine:
         self.root = self.folder / "reflexe"
         shutil.copytree(ROOT / "shell", self.root / "shell")
         for name in ("pytest", "vitest", "npm", "mise", "cargo", "blood", "git", "mytool", "cat-nothing"):
-            self.tool(name, 'echo "$0: 1 failed" | sed "s#.*/##"\necho end\nexit "${CODE-1}"')
+            # On Windows, a write to a reader that left is silent or ends in a message, depending on who is first.
+            self.tool(name, '{ echo "$0: 1 failed" | sed "s#.*/##"\necho end; } 2>/dev/null\nexit "${CODE-1}"')
         # As Node does when its reader leaves: a healthy check that fails because of `| head`.
         self.tool("jest", "trap '' PIPE\nseq 50000 2>/dev/null || exit 120")
         self.tool("npx", 'exec "$@"')
@@ -82,6 +84,12 @@ class Machine:
 
     def notes(self, words, **extra):
         return [note.decode() for note, _ in NOTE.findall(self.run(words, **extra)[2])]
+
+
+def named(errors):
+    """The files that the notes name, as this Python writes them."""
+    files = [file.decode() for _, file in NOTE.findall(errors) if file]
+    return [Path(subprocess.check_output(["cygpath", "-u", file], text=True).strip() if WINDOWS else file) for file in files]
 
 
 def launch_lines(shell, machine):
@@ -469,17 +477,17 @@ def test_kept(shell, machine):
     for harness, line in launch_lines(shell, machine).items():
         for command, wanted in KEPT.items():
             native, layered = machine.run(line(command), layer=False), machine.run(line(command))
-            files = [Path(file.decode()) for _, file in NOTE.findall(layered[2]) if file]
+            files = named(layered[2])
             name = f"{shell}, {harness}: {command!r}"
             check(f"{name}, same output and code", native[:2] == layered[:2] and native[2] == NOTE.sub(b"", layered[2]), (native, layered))
             check(f"{name}, the copy", [file.is_file() and file.read_text() for file in files] == ([] if wanted is None else [wanted]), layered)
             check(f"{name}, nothing else is left", set(machine.kept.glob("*")) == set(files), list(machine.kept.glob("*")))
-            check(f"{name}, for this person only", all(file.is_file() and file.stat().st_mode & 0o777 == 0o600 for file in files))
+            check(f"{name}, for this person only", WINDOWS or all(file.is_file() and file.stat().st_mode & 0o777 == 0o600 for file in files))
             for file in files:
                 file.unlink(missing_ok=True)
             machine.run(line(command), CODE="0")
             check(f"{name}, a healthy check leaves no file", not list(machine.kept.glob("*")), list(machine.kept.glob("*")))
-    check(f"{shell}: the folder is closed to others", machine.kept.is_dir() and machine.kept.stat().st_mode & 0o777 == 0o700)
+    check(f"{shell}: the folder is closed to others", WINDOWS or machine.kept.is_dir() and machine.kept.stat().st_mode & 0o777 == 0o700)
 
 
 def test_kept_for_opencode(shell, machine):
@@ -493,9 +501,18 @@ def test_kept_for_opencode(shell, machine):
             folder.unlink()
             folder.mkdir()
         errors = machine.run([shell, "-c", "pytest | tail -1"], OPENCODE="1")[2]
-        files = [Path(file.decode()) for _, file in NOTE.findall(errors) if file]
+        files = named(errors)
         check(f"{shell}: the copy for OpenCode, its folder is {state}",
               [(file.parent, file.read_text()) for file in files] == [(wanted, "pytest: 1 failed\nend\n")], errors)
+
+
+def test_kept_on_windows(shell, machine):
+    """/tmp is a place of the bash of Git. The other tools of an agent, its Read tool first, only open C:/..."""
+    for system in ("msys", "cygwin"):
+        for tool, before in ('[ "$1" = -ml ] && echo "C:$2"', "C:"), ("echo broken; exit 1", ""):
+            machine.tool("cygpath", tool)
+            errors = machine.run([shell, "-c", f"OSTYPE={system}; pytest | tail -1"])[2].decode()
+            check(f"{shell}, {system}: the note names a file that Windows knows", f"full output: {before}{machine.kept}/" in errors, errors)
 
 
 def test_kept_too_early(shell, machine):
@@ -701,4 +718,4 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(run_test, [(shell, test) for test in tests for shell in shells]))
     print(f"layer: {sum(results)} of {len(results)} pass in {' and '.join(shells)}")
-    sys.exit(not all(results) or len(shells) < 2)
+    sys.exit(not all(results) or len(shells) < 2 - WINDOWS)

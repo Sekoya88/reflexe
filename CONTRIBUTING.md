@@ -75,7 +75,7 @@ merged.
 
 | Rule | Held by | What it says |
 | --- | --- | --- |
-| Every promise of the layer, on macOS and on Ubuntu | `tests` | the shell, the command and the promise that broke |
+| Every promise of the layer, on macOS and on Ubuntu. On Windows, all but the rights of its files | `tests` | the shell, the command and the promise that broke |
 | One issue, and it is open | `rules` | `description: no issue, write Closes #12` |
 | Problem, Why now, Approach, Proof, Not verified | `rules` | `description: the section Proof is empty` |
 | An RFD, or one reason to do without, for `shell/`, `hooks/`, `past/replay.py` and `past/night.py` | `rules` | `rfd: there is no RFD 7` |

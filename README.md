@@ -51,8 +51,8 @@ Now it knows that the tests failed, and which file to open to see why. The rest 
 
 ## Install it
 
-It needs bash or zsh, on macOS or Linux. No account, no other package. Find your agent, and type what follows it. The lines with `npm`
-and `npx` have a twin for a machine [without npm](docs/guide.md#without-npm).
+It needs bash or zsh, on macOS or Linux. On Windows, [Claude Code only](docs/guide.md#on-windows). No account, no other package. Find your
+agent, and type what follows it. The lines with `npm` and `npx` have a twin for a machine [without npm](docs/guide.md#without-npm).
 
 ### Claude Code
 
@@ -241,7 +241,7 @@ Use it when you write the command yourself. When an agent writes it, `pipefail` 
 
 **Can I trust it?**<br>
 It is young. Most of it was written with Claude, and nobody from outside has reviewed the whole of it. An install takes the last commit of
-`main`, not a [version](https://github.com/Sekoya88/reflexe/releases). GitHub tests each change on macOS and on Ubuntu, and we write down
+`main`, not a [version](https://github.com/Sekoya88/reflexe/releases). GitHub tests each change on macOS and on Ubuntu, its layer on Windows too, and we write down
 [what we got wrong](docs/research.md#5-what-we-got-wrong).
 
 ## Go further

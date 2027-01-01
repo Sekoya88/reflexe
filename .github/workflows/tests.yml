@@ -41,11 +41,37 @@ jobs:
             reflexe run -- "$shell" -c 'reflexe canary | tail -1' >said.txt 2>&1
             grep -F '[reflexe] hidden failure: "reflexe canary" failed with exit code 1' said.txt
           done
+  windows:
+    # Claude Code runs the bash of Git there. Only the layer is tested: the rest was never tried on Windows.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The install line of the guide, from GitHub, and a program of Windows opens the file that the line names
+        shell: bash
+        env:
+          SOURCE: github:${{ github.event.pull_request.head.repo.full_name || github.repository }}#${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          npm install --global "$SOURCE"
+          reflexe run -- bash -c 'reflexe canary | tail -1' >said.txt 2>&1
+          cat said.txt
+          grep -F '[reflexe] hidden failure: "reflexe canary" failed with exit code 1' said.txt
+          # As the Read tool does, node gets the name from the text: in an argument, this bash would translate it.
+          node -e 'console.log(fs.readFileSync(/full output: (.*)/.exec(fs.readFileSync("said.txt", "utf8"))[1], "utf8"))'
+      - name: Every promise of the layer, in the bash that the one of Git is made from
+        shell: cmd
+        env:
+          MSYS: winsymlinks:nativestrict
+        run: |
+          C:\msys64\usr\bin\bash -lc "pacman -Sy --noconfirm --needed python perl git"
+          C:\msys64\usr\bin\bash -lc "cd \"$(cygpath '%GITHUB_WORKSPACE%')\" && python tests/test_layer.py"
   tests:
     # The rule on main waits for one name, whatever the matrix holds. A skipped job would count as passed.
-    needs: suites
+    needs: [suites, windows]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: test '${{ needs.suites.result }}' = success
+      - run: test '${{ needs.suites.result }} ${{ needs.windows.result }}' = 'success success'
