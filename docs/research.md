@@ -648,6 +648,20 @@ told. In 11 of the 13 the check never started, or died before its summary: `tsc:
 right. On the 360 it finds 128 of the 136 failures (94 %) and adds no mistake, but their misses had been read before it was written.
 The model stays outside: Reflexe calls none.
 
+### A green with no test in it
+
+`go test -run Typo`, `cargo test typo` and a workspace without a test script end with 0, and no test runs. `receipts` and the end check take that for a proof.
+[The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/235): at least 1 in 100 of the green test commands, with 10 people or more, and the
+agent misses a third of them. If not, the idea is dropped.
+
+**It is dropped: 12 in 1,424, or 0.8 %, with 5 people.** These are the test commands of the public sessions that nothing says have failed, and that show the
+summary of a runner. In 5 more, the output does not tell, most often because a `tail` cut it: 17 at most, with 9 people.
+
+- In 9 of the 12 the agent says it, or runs tests again before its next edit. Two of them only wanted to build, with `go test -run '^$'`.
+- The 3 others come from one person, whose Go modules hold no test.
+- The words are not enough. They named 29 commands, each of them read: 12 had failed, 7 of these behind a pipe that hid the code.
+- A Python test file started by its path could end with no word at all: none of 513 does.
+
 ## 9. The same trap in the workflows of GitHub
 
 When a `run:` step names no shell, GitHub starts it on Linux and macOS with
