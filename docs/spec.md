@@ -442,7 +442,7 @@ What `receipts` does not see:
    checkout is replaced in the command, in the environment, and in the virtual environments that Python put inside. Several copies work at
    the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine. Each has a temporary folder
    of its own, the first one has yours. An agent can kill the tool with no signal to hear: a small shell beside it sees that, stops the
-   tests that it knows of and throws the copies away.
+   tests and throws the copies away. Each run writes its own number before the tests start: none of them starts unknown.
    A test of Rust holds the path of the program that it runs, so each file of Rust that Git knows is new in a copy: Cargo builds the project
    again, and keeps the packages. A folder of builds outside the checkout, by a variable of Cargo or a link, gives way to one
    for each copy.

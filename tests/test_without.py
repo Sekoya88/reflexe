@@ -610,7 +610,7 @@ def test_what_cannot_be_told(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + "sys.exit('it is broken')\n")
     shop.expect(2, "does not pass in a copy of this checkout", "it is broken")
     shop.expect(2, "did not end in 0.01 minutes", words=("--minutes", "0.01"), tests=("sleep", "30"))
-    shop.expect(2, "does not pass", "No such file", tests=("pytets",))
+    shop.expect(2, "does not pass", "pytets: ", "not found", tests=("pytets",))
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD)
     shop.expect(2, "did not end in 0.05 minutes", words=("--minutes", "0.05"), tests=("sh", "-c", "grep -q coupon=None src/cart.py || sleep 30"))
     shop.expect(2, "in no Git repository", folder=shop.root.parent)
@@ -870,7 +870,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")"""
     once, hard = subprocess.Popen.terminate, subprocess.Popen.kill  # Codex gives no signal to hear.
     # During the first run, then with several copies at work.
     for script, count, start, stop in ((wait, 1, (), once), (cuts % wait, 2, (), once), (cuts % wait, 2, (), often), (wait, 1, (), hard), (cuts % wait, 2, (), hard),
-                                       *((script, count, ("-c", busy), once) for script, count in ((wait, 1), (cuts % wait, 2), (blind, 1), (alone, 1)))):
+                                       *((script, count, ("-c", busy), stop) for script, count, stop in ((wait, 1, once), (wait, 1, hard), (cuts % wait, 2, once), (cuts % wait, 2, hard), (blind, 1, once), (alone, 1, once)))):
         pids.write_text("")
         running = subprocess.Popen([sys.executable, *start, str(ROOT / "past/without.py"), "--copies", "4", "--", "sh", "-c", script], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
         for _ in range(100):

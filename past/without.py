@@ -59,9 +59,11 @@ GENERATE_SECONDS = 60
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # Codex kills a command with no signal to hear, Claude Code soon after one. This shell, in a session of its own, sees that the tool
 # is gone: its input ends. After a clean end, nothing is left for it. Behind `&`, dash gives an empty input: a third name keeps the real one.
-KEEPER = """exec 3<&0; (trap '' HUP INT TERM; IFS= read -r home; cat; [ -d "$home" ] || exit
-for group in "$home"/*/group; do kill -s KILL -- "-$(cat "$group")"; done; pkill -KILL -f "${home##*/}"
-rm -rf "$home" || { chmod -R u+rwX "$home"; rm -rf "$home"; }) <&3 >/dev/null 2>&1 &"""
+KEEPER = """exec 3<&0; (trap '' HUP INT TERM; IFS= read -r home; cat; mv "$home" "$home-" || exit
+pkill -KILL -f "${home##*/}"; for group in "$home-"/*/group; do kill -s KILL -- "-$(cat "$group")"; done
+rm -rf "$home-" || { chmod -R u+rwX "$home-"; rm -rf "$home-"; }) <&3 >/dev/null 2>&1 &"""
+# A run writes its own number, then becomes the tests. Killed before, the tool leaves a run with this path in its command, or one that cannot write: no tests.
+KNOWN = ["sh", "-c", 'echo $$ >"$1" && shift && exec "$@"', "sh"]
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
 C_CODE = re.compile(r"\.[ch](?:c|h|pp|xx)?$")
@@ -330,12 +332,11 @@ class Copy:
             if seconds <= 0:
                 return None
             try:
-                self.running = running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
+                self.running = running = subprocess.Popen([*KNOWN, str(self.home / "group"), *self.command], cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
             except OSError as error:
                 output.write(str(error).encode())
                 return False
             try:
-                (self.home / "group").write_text(str(running.pid))
                 return None if self.over else running.wait(seconds) == 0  # The end came while it started: nobody else stops this run.
             except subprocess.TimeoutExpired:
                 return None
