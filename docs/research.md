@@ -1422,8 +1422,10 @@ test. A title is no proof of a bug, and two months are short.
 
 ### What did it change on our own pull requests?
 
-[The action](guide.md#on-each-pull-request) has read them since 2026-12-28. [The rule was written before a log was opened](https://github.com/Sekoya88/reflexe/issues/249): where it
-names a part, the README may say so if 1 pull request in 4 got a test for it, or lost the part, before the merge. Counted on 2027-01-01, on 95 runs:
+[The action](guide.md#on-each-pull-request) has read them since 2026-12-28.
+[The rule was written before a log was opened](https://github.com/Sekoya88/reflexe/issues/249): where it names a part, the README may say so if 1 pull
+request in 4 got a test for it, or lost the part, before the merge. Counted on 2027-01-01, on 95 runs in 46 pull requests. Our workflow only plays the
+action when a change touches a file of tests: 9 touch none, and 8 change no code.
 
 | | Pull requests |
 | --- | --- |
@@ -1435,7 +1437,8 @@ names a part, the README may say so if 1 pull request in 4 got a test for it, or
 
 - **The four:** [152](https://github.com/Sekoya88/reflexe/pull/152), [159](https://github.com/Sekoya88/reflexe/pull/159), [161](https://github.com/Sekoya88/reflexe/pull/161) and [170](https://github.com/Sekoya88/reflexe/pull/170). Each time the code was right and the test was
   missing. In the first, it was one line: without it, the command says that a test holds each part when in fact its time was over.
-- In two others a named part vanished with a change made for another reason. They are not counted.
+- In two others a later commit touches a test and the part is no longer named, so the letter of the rule takes them, and that makes 6. They are
+  left out: the commit was made for another reason than the note.
 - 12 parts were still named at the merge, in 7 pull requests. 3 of them only run on a Mac, and the action ran on Linux. Among the others: a help
   text, a message, a shortcut, a declaration, the cleaning of a folder.
 
