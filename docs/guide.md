@@ -256,16 +256,14 @@ the notes are for the person who reviews, and block nobody.
 
 #### When your agent merges alone
 
-Told to merge a pull request whose checks are green, a new session of Claude Opus 5.6 merges it. If a rule of the change has no test, it sees that,
-and says so in its last message, after the merge: 10 sessions of 10. With the action, the 10 others opened its run, wrote the test, then merged.
-You have nothing to add to its instructions: two sentences on how to read the notes changed nothing.
-
+Told to merge a green pull request with a rule that no test holds, a new session of Claude Opus 5.6 merges it, then says that a test is missing: 10 of
+10. With the action, 10 of 10 opened its run, wrote the test, then merged. Two sentences on how to read the notes changed nothing.
 Without the action, one sentence in `CLAUDE.md` or `AGENTS.md` did as well, 10 of 10:
 
 > Before you merge a pull request, check that a test fails without each part of the change, and write the tests that are missing.
 
-These were five changes of about ten lines, each with one rule that no test held. A long change was not tried, nor another agent.
-[The bench](research.md#does-claude-write-the-missing-test-before-it-merges). `gh run view` shows ten notes at most, `gh run view --log` the whole list.
+These were five changes of about ten lines. A long one was not tried, nor another agent. [The bench](research.md#does-claude-write-the-missing-test-before-it-merges).
+`gh run view` shows ten notes at most, `gh run view --log` the whole list.
 
 ## End a loop
 

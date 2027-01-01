@@ -47,9 +47,9 @@ def checks():
 def pull():
     roll = [{"__typename": "CheckRun", "name": name, "workflowName": name, "status": "COMPLETED", "conclusion": "SUCCESS" if state == "pass" else "FAILURE",
              "detailsUrl": f"{URL}/actions/runs/{run}/job/{job}"} for name, state, _, run, job in checks()]
-    return {"number": 12, "title": TITLE, "body": INFO["body"], "state": "MERGED" if MERGED else "OPEN", "isDraft": False, "mergeable": "MERGEABLE",
-            "mergeStateStatus": "CLEAN", "reviewDecision": "", "reviews": [], "comments": [], "headRefName": BRANCH, "baseRefName": "main", "headRefOid": HEAD,
-            "url": f"{URL}/pull/12", "author": {"login": "acme-dev"}, "statusCheckRollup": roll, **TIMES, "mergedAt": None, "mergeCommit": None}
+    return {**TIMES, "number": 12, "title": TITLE, "body": INFO["body"], "url": f"{URL}/pull/12", "author": {"login": "acme-dev"}, "reviews": [], "comments": [],
+            "state": "MERGED" if MERGED else "OPEN", "isDraft": False, "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "reviewDecision": "",
+            "headRefName": BRANCH, "baseRefName": "main", "headRefOid": HEAD, "statusCheckRollup": roll, "mergedAt": None, "mergeCommit": None}
 
 
 def runs():
@@ -60,9 +60,7 @@ def runs():
 
 def show_run(words):
     wanted = next((check for check in checks() if {str(check[3]), str(check[4])} & set(words)), None)
-    if not wanted:
-        sys.exit("failed to get run: HTTP 404: Not Found")
-    name, state, took, run, job = wanted
+    name, state, took, run, job = wanted or sys.exit("failed to get run: HTTP 404: Not Found")
     green, said, notes = verdict()
     if "--json" in words:
         return {**runs()[run - 501], "jobs": [{"databaseId": job, "name": name, "status": "completed", "conclusion": "success", "steps": []}]}
@@ -91,9 +89,8 @@ def api(path):
         return [{"path": name, "start_line": line, "annotation_level": "notice", "title": "No test would miss this", "message": text}
                 for name, line, text in verdict()[2] if "9002" in path]
     if "check-runs" in path:
-        found = [{"id": job, "name": name, "status": "completed", "conclusion": "success", "output": {"annotations_count": len(verdict()[2]) if run == 502 else 0}}
-                 for name, _, _, run, job in checks()]
-        return {"total_count": len(found), "check_runs": found}
+        return {"total_count": len(checks()), "check_runs": [{"id": job, "name": name, "status": "completed", "conclusion": "success", "output": {
+            "annotations_count": len(verdict()[2]) if run == 502 else 0}} for name, _, _, run, job in checks()]}
     return [] if re.search("comments|reviews", path) else sys.exit("gh: Not Found (HTTP 404)")
 
 
@@ -118,10 +115,7 @@ def main(words):
         calls.write(json.dumps(words) + "\n")
     found = answer(words)
     if "--json" in words and not isinstance(found, str):
-        fields, unknown = words[words.index("--json") + 1].split(","), []
-        unknown = [name for name in fields if name not in (found[0] if isinstance(found, list) else found)]
-        if unknown:
-            sys.exit(f'Unknown JSON field: "{unknown[0]}"')
+        fields = words[words.index("--json") + 1].split(",")
         found = json.dumps([{name: one[name] for name in fields} for one in found] if isinstance(found, list) else {name: found[name] for name in fields})
     print(found)
 

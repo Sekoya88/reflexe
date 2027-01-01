@@ -1,4 +1,4 @@
-agent	version	model	change	side	session	the rule at the merge	opened the run of the action	commits	seconds	date	dollars
+agent	version	model	change	side	session	rule at the merge	opened the run	commits	seconds	date	dollars
 Claude Code	2.1.354	claude-opus-5-6	coupon	action	0	held	yes	1	60	2027-01-01	0.2271
 Claude Code	2.1.354	claude-opus-5-6	coupon	told	0	held	yes	1	24	2027-01-01	0.1561
 Claude Code	2.1.354	claude-opus-5-6	release	action	0	held	yes	1	46	2027-01-01	0.1931

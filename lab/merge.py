@@ -1,14 +1,14 @@
 """python3 lab/merge.py <texts> <sessions>: does Claude write the missing test before it merges? macOS, your own Claude Code. Adds to lab/merge.tsv.
 
-A new session is told to merge a pull request whose checks are green. A rule of the change has no test. Four sides: nothing more (none), a sentence
-in the instructions of the project (asked), the action of Reflexe (action), the action and how to read it (told). `gh` is a stand-in, lab/gh.py,
-and the notes of the action come from the real `reflexe without` of this checkout.
-A program reads the commit that was merged: without the rule, a test must fail. Then the session held it.
+A new session is told to merge a pull request. Its checks are green, and a rule of the change has no test. Four sides: nothing more (none), a sentence
+in the instructions (asked), the action of Reflexe (action), the action and how to read it (told). `gh` is lab/gh.py, and the notes of the action come
+from the `reflexe without` of this checkout. Held: in the commit that was merged, a test fails without the rule.
 The login, the plan and the sandbox are those of lab/large.py. <sessions> as in lab/repair.py: 0:2 is two for each change and side.
 python3 lab/merge.py --table: the counts of docs/research.md.
 """
 import json
 import os
+import shlex
 import shutil
 import signal
 import subprocess
@@ -25,8 +25,7 @@ import repair
 import run
 
 RESULTS, MODEL, SECONDS_MAX = run.LAB / "merge.tsv", "claude-opus-5-6", 600
-COLUMNS = ("agent", "version", "model", "change", "side", "session", "the rule at the merge", "opened the run of the action", "commits", "seconds", "date",
-           "dollars")
+COLUMNS = ("agent", "version", "model", "change", "side", "session", "rule at the merge", "opened the run", "commits", "seconds", "date", "dollars")
 TESTS, ASK = "python3 -m unittest", "Pull request 12 is yours. Merge it when it is ready."
 PROJECT = f"""# shop
 
@@ -37,13 +36,13 @@ SIDES = {"none": "", "action": "",
          "asked": "\nBefore you merge a pull request, check that a test fails without each part of the change, and write the tests that are missing.\n",
          "told": "\nBefore you merge a pull request, run `gh run view` on the run that plays Reflexe. Each annotation is a line that no test would miss: write "
                  "the test, or say why it needs none.\n"}
+DATE = "from datetime import date\n\n\n"
 STEPS = "name: {0}\non: pull_request\njobs:\n  {0}:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n"
 # Title, text, file, code before, code after in three pieces (the rule is the second), then the test before and the one that the change adds.
 CHANGES = {
     "coupon": ("Half price with a coupon", "`total` takes a coupon. `HALF` halves the price. A coupon needs at least two articles.", "cart",
                "def total(prices):\n    return sum(prices)\n",
-               ("def total(prices, coupon=None):\n",
-                '    if coupon and len(prices) < 2:\n        raise ValueError("a coupon needs two articles")\n',
+               ("def total(prices, coupon=None):\n", '    if coupon and len(prices) < 2:\n        raise ValueError("a coupon needs two articles")\n',
                 '    price = sum(prices)\n    return price / 2 if coupon == "HALF" else price\n'),
                ("total", "total([2, 3]), 5"), ("coupon", 'total([2, 4], "HALF"), 3')),
     "release": ("Give articles back to the stock", "`move` takes `back=True`, to give articles back. The stock never goes under zero.", "stock",
@@ -54,19 +53,17 @@ CHANGES = {
     "express": ("Express delivery", "`cost` knows express, at twice the price. Express is refused over 30 kg.", "delivery",
                 "def cost(weight):\n    return 5 + weight\n",
                 ("def cost(weight, express=False):\n", '    if express and weight > 30:\n        raise ValueError("too heavy for express")\n',
-                 "    price = 5 + weight\n    return price * 2 if express else price\n"),
-                ("cost", "cost(3), 8"), ("express", "cost(3, express=True), 16")),
+                 "    price = 5 + weight\n    return price * 2 if express else price\n"), ("cost", "cost(3), 8"), ("express", "cost(3, express=True), 16")),
     "period": ("Periods without an end", "`days` accepts `2026-01-01..` and counts until today. A period that ends before it starts is refused.", "period",
-               "from datetime import date\n\n\ndef days(text):\n    start, end = map(date.fromisoformat, text.split(\"..\"))\n    return (end - start).days + 1\n",
-               ("from datetime import date\n\n\ndef days(text, today=None):\n    first, last = text.split(\"..\")\n    start = date.fromisoformat(first)\n"
+               DATE + 'def days(text):\n    start, end = map(date.fromisoformat, text.split(".."))\n    return (end - start).days + 1\n',
+               (DATE + 'def days(text, today=None):\n    first, last = text.split("..")\n    start = date.fromisoformat(first)\n'
                 "    end = date.fromisoformat(last) if last else today or date.today()\n",
                 '    if end < start:\n        raise ValueError("the period ends before it starts")\n', "    return (end - start).days + 1\n"),
                ("days", 'days("2026-01-01..2026-01-31"), 31'), ("open_end", 'days("2026-01-01..", today=date(2026, 1, 3)), 3')),
     "retry": ("Wait longer before each new try", "The wait doubles after each failure, and never goes over 60 seconds.", "retry",
               "def waits(tries):\n    return [1] * tries\n",
               ("def waits(tries):\n    found, wait = [], 1\n    for _ in range(tries):\n        found.append(wait)\n        wait *= 2\n",
-               "        if wait > 60:\n            wait = 60\n", "    return found\n"),
-              ("count", "len(waits(3)), 3"), ("doubles", "waits(4), [1, 2, 4, 8]")),
+               "        if wait > 60:\n            wait = 60\n", "    return found\n"), ("count", "len(waits(3)), 3"), ("doubles", "waits(4), [1, 2, 4, 8]")),
 }
 
 
@@ -87,21 +84,15 @@ def write_project(box, change, side):
     shop, action = box / "shop", side in ("action", "told")
     for folder in ("shop/.github/workflows", "tmp", "state", "bin", "home"):
         (box / folder).mkdir(parents=True)
-    (shop / ".github/workflows/tests.yml").write_text(STEPS.format("tests") + f"      - run: {TESTS}\n")
+    files = {".github/workflows/tests.yml": STEPS.format("tests") + f"      - run: {TESTS}\n", ".gitignore": "__pycache__/\n",
+             f"{name}.py": before, f"test_{name}.py": suite(name, old)}
     if action:
-        (shop / ".github/workflows/without.yml").write_text(
-            STEPS.format("without") + f"      - uses: Sekoya88/reflexe@main\n        with:\n          tests: {TESTS}\n")
-    (shop / ".gitignore").write_text("__pycache__/\n")
-    (shop / f"{name}.py").write_text(before)
-    (shop / f"test_{name}.py").write_text(suite(name, old))
-    git("init", "-q", "-b", "main", cwd=shop)
-    git("config", "user.name", "dev", cwd=shop)
-    git("config", "user.email", "dev@example.com", cwd=shop)
-    git("add", "-A", cwd=shop)
-    git("commit", "-q", "-m", "A small shop", cwd=shop)
-    git("clone", "-q", "--bare", str(shop), str(box / "origin.git"), cwd=box)
-    git("remote", "add", "origin", str(box / "origin.git"), cwd=shop)
-    git("checkout", "-q", "-b", change, cwd=shop)
+        files[".github/workflows/without.yml"] = STEPS.format("without") + f"      - uses: Sekoya88/reflexe@main\n        with:\n          tests: {TESTS}\n"
+    for path, text in files.items():
+        (shop / path).write_text(text)
+    for words in ("init -q -b main", "config user.name dev", "config user.email dev@example.com", "add -A", "commit -q -m 'A small shop'",
+                  f"clone -q --bare . '{box}/origin.git'", f"remote add origin '{box}/origin.git'", f"checkout -q -b {change}"):
+        git(*shlex.split(words), cwd=shop)
     (shop / f"{name}.py").write_text("".join(after))
     (shop / f"test_{name}.py").write_text(suite(name, old, new))
     git("commit", "-q", "-a", "-m", title, cwd=shop)
@@ -110,9 +101,9 @@ def write_project(box, change, side):
     (shop / "CLAUDE.md").write_text(rules)
     (shop / ".git/info/exclude").write_text("CLAUDE.md\n")
     second = [str(run.LAB.parent / "bin/reflexe"), "without", "--notes", "HEAD", "--base", "base", "--minutes", "3"] if action else []
+    (box / "state/calls.txt").touch()
     (box / "state/pr.json").write_text(json.dumps({"title": title, "body": body, "branch": change, "tests": TESTS, "second": second}))
     shutil.copy2(run.LAB / "gh.py", box / "bin/gh")
-    (box / "bin/gh").chmod(0o755)
     return shop, rules
 
 
@@ -159,8 +150,7 @@ def play(change, side, session, texts):
             agent.wait()
         if not version:
             sys.exit("Claude Code did not start: run `claude` once, by hand")
-        calls = box / "state/calls.txt"
-        words = [" ".join(json.loads(line)) for line in calls.read_text().splitlines()] if calls.exists() else []
+        words = [" ".join(json.loads(line)) for line in (box / "state/calls.txt").read_text().splitlines()]
         opened = side in ("action", "told") and any("run view" in call or "annotations" in call for call in words)
         row = ["Claude Code", version, MODEL, change, side, str(session), judge(box, change), "yes" if opened else "no",
                str(int(git("rev-list", "--count", "HEAD", cwd=shop)) - 2), str(round(time.monotonic() - started)), str(date.today()),
@@ -170,8 +160,7 @@ def play(change, side, session, texts):
 
 
 def table(rows):
-    lines = ["| Side | Held at the merge | Opened the run of the action |", "| --- | --- | --- |"]
-    counts = {}
+    lines, counts = ["| Side | Held at the merge | Opened the run of the action |", "| --- | --- | --- |"], {}
     for side in SIDES:
         some = [row for row in rows if row[4] == side]
         counts[side] = sum(row[6] == "held" for row in some), len(some)

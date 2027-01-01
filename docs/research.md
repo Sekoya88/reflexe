@@ -1487,14 +1487,11 @@ the commit that was merged: without the rule, a test must fail. `python3 lab/mer
 
 - **Claude sees the hole.** We read the ten sessions that had nothing more: each one says in its last message that the rule has no test, after the
   merge. The action does not teach it that. It makes it act before.
-- The 20 sessions with the action all opened its run. Its check is always green, and 10 of them had no word about looking there: the
-  instructions of the project only say that GitHub plays Reflexe.
-- **The sentence did as well, and costs less:** "Before you merge a pull request, check that a test fails without each part of the change, and write
-  the tests that are missing." It speaks to an agent only. The notes of the action also show under the diff, to a person.
+- The 20 sessions with the action all opened its run, green as always. 10 of them were only told that GitHub plays Reflexe.
+- **The sentence did as well, and costs less.** [The guide gives it](guide.md#when-your-agent-merges-alone). It speaks to an agent only: the notes of
+  the action also show under the diff, to a person.
 
-The rules were written before the sessions that they judge: [for the two sentences](https://github.com/Sekoya88/reflexe/issues/252), then
-[for the side with nothing more, and last for the one sentence](https://github.com/Sekoya88/reflexe/issues/253). Two sessions with the action had been
-read when the second one was written.
-
-The changes are short, each has one hole, in plain sight, and we wrote them for this. The session did not write the code that it merges. One model,
-one version of Claude Code. In a long change, where the hole is harder to see, the sentence and the action could differ: this was not measured.
+The rules were written before: [for the two sentences](https://github.com/Sekoya88/reflexe/issues/252), then [for the side with nothing more, and last
+for the one sentence](https://github.com/Sekoya88/reflexe/issues/253). Two sessions with the action had been read when the second one was written.
+We wrote these short changes for this, each with one hole in plain sight, and the session did not write the code. One model, one version of Claude
+Code. In a long change, where the hole is harder to see, the sentence and the action could differ: this was not measured.
