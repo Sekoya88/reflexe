@@ -720,6 +720,23 @@ repair without running anything. The three other people have one each: a formatt
 Not seen: after 415 other pushes the agent does not look at the CI, and a red there stays unknown. One session makes the share, so it says little
 about agents in general.
 
+### "It was red before my change"
+
+A check is red after the change, and the agent writes that the failure is pre-existing. `reflexe without` gives no answer there: it stops when the
+tests are red with the change. It was to get one more run, without the change, to say who broke them. [The rule was written before the
+count](https://github.com/Sekoya88/reflexe/issues/244): 20 sessions or more, of 15 people, where nothing shows what the agent says, and its change at fault 1 time
+in 10 or more when it looks.
+
+**It is dropped, by a little: 16 sessions of 13 people**, in the 1,056 public sessions with an edit and a command. Every doubtful case would make 20
+and 15. In most of the others the error is one of a linter or a type checker, in a file that the agent did not touch.
+
+- An agent ran a check without its change only 7 times to know who broke it. 3 times the change was at fault, twice it was not, and twice the run said
+  nothing. This half of the rule holds, on very few cases.
+- In 2 of these 3, old errors stood beside new ones. An exit code would have said "red before too" and hidden the new ones.
+- One agent put its work aside with `git stash`, and `git stash pop` then found nothing to bring back.
+
+Not seen: whether the 16 were right. The repositories were not played again.
+
 ## 9. The same trap in the workflows of GitHub
 
 When a `run:` step names no shell, GitHub starts it on Linux and macOS with
