@@ -167,6 +167,15 @@ SPEAKS = {
     "cargo fmt --all -- --check | tail -1": "cargo fmt --all -- --check",
     "deno lint missing.ts | tail -1": "deno lint missing.ts",
     "deno check missing.ts | tail -1": "deno check missing.ts",
+    "deno --quiet lint missing.ts | tail -1": "deno --quiet lint missing.ts",
+    "deno --quiet check missing.ts | tail -1": "deno --quiet check missing.ts",
+    "deno -q lint missing.ts | tail -1": "deno -q lint missing.ts",
+    "deno -q check missing.ts | tail -1": "deno -q check missing.ts",
+    "deno -q --log-level info check main.ts | tail -1": "deno -q --log-level info check main.ts",
+    "deno -qLinfo lint main.ts | tail -1": "deno -qLinfo lint main.ts",
+    "deno --quiet run main.ts | tail -1": None,
+    "deno --log-level check main.ts | tail -1": None,
+    "deno --env-file=\"has lint word\" run main.ts | tail -1": None,
     "blood test -k sum | tail -1": "blood test -k sum",
     "blood check | tail -1": "blood check",
     "blood lint | tail -1": "blood lint",
@@ -246,6 +255,17 @@ pnpm astro check
 vendor/bin/phpstan analyse
 tools/deno check main.ts
 tools/deno lint main.ts
+command deno --quiet check main.ts
+tools/deno -q lint main.ts
+deno --quiet=true --log-level=info check main.ts
+deno --quiet=false lint main.ts
+deno -qq check main.ts
+deno --log-level info lint main.ts
+deno -L info check main.ts
+deno -L=info lint main.ts
+deno -Linfo check main.ts
+deno -qLinfo lint main.ts
+deno -qqL=trace check main.ts
 bundle exec rubocop
 npx stylelint a.css
 actionlint
@@ -280,6 +300,15 @@ nix flake show
 npx astro build
 cat phpstan.neon
 deno run main.ts
+deno --quiet run main.ts
+deno -q --log-level=info run main.ts
+deno --log-level check main.ts
+deno --log-level error lint main.ts
+deno -qL info check main.ts
+deno -q=true check main.ts
+deno --unknown lint main.ts
+deno --env-file=check run main.ts
+deno --env-file="has lint word" run main.ts
 git log --grep knip
 """.split("\n")[1:-1]
 CASES = {
