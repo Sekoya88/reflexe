@@ -442,7 +442,8 @@ What `receipts` does not see:
    checkout is replaced in the command, in the environment, and in the virtual environments that Python put inside. Several copies work at
    the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine. Each has a temporary folder
    of its own, the first one has yours. An agent can kill the tool with no signal to hear: a small shell beside it sees that, stops the
-   tests that it knows of and throws the copies away.
+   tests that it knows of and throws the copies away. On a Mac it does so after a normal end too, and [the answer does not wait](research.md#the-answer-before-the-cleaning).
+   On Linux a sandbox can end with its command, and take this shell with it: there, and in GitHub Actions, the copies go first.
    A test of Rust holds the path of the program that it runs, so each file of Rust that Git knows is new in a copy: Cargo builds the project
    again, and keeps the packages. A folder of builds outside the checkout, by a variable of Cargo or a link, gives way to one
    for each copy.
@@ -463,8 +464,9 @@ What `receipts` does not see:
    When only the tests are read from the copy, and not the code, this run fails and nothing is seen.
 4. **The parts.** Each block of lines that Git shows goes back to what it was. If the tests stay green, it is named, and nothing inside it is
    tried. If they fail, it is cut: each changed line goes back to the old line it looks like, then each statement goes away with the deeper
-   lines that follow it, or with the block whose brace stands alone below it, then the statements inside. The largest first, until the time is over. The copies are in that time. To throw them away
-   comes last and is only estimated, from the time that the first one took: on a machine that slows down, the command can end late.
+   lines that follow it, or with the block whose brace stands alone below it, then the statements inside. The largest first, until the time is over. The copies are in that time. Where
+   the answer waits until they are thrown away, that is in it too, and only estimated, from the time that the first one took: on a machine that
+   slows down, the command can end late.
    One test that fails is an answer, so a command that starts pytest itself gets `-x`, in the copies only: as `pytest`, `python -m pytest` or
    `uv run pytest`. Behind another program, as `make test`, or an option, as `uv run --frozen pytest`, every test still runs, unless you
    set `PYTEST_ADDOPTS=-x`.

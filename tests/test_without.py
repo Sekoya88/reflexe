@@ -124,8 +124,16 @@ class Shop:
         said = done.stdout + done.stderr
         assert done.returncode == code and all(text in said for text in texts), (code, texts, done.returncode, said)
         assert self.state() == old, "the checkout is not ours to touch"
-        assert not list(self.tmp.iterdir()), "the copy goes away"
+        assert emptied(self.tmp), "the copy goes away"
         return said
+
+
+def emptied(folder):
+    """On a Mac, a small shell throws the copies away after the answer."""
+    ends = time.monotonic() + 20
+    while sys.platform == "darwin" and os.listdir(folder) and time.monotonic() < ends:
+        time.sleep(0.05)
+    return not os.listdir(folder)
 
 
 def gone(pid):
@@ -884,9 +892,22 @@ runpy.run_path(sys.argv[0], run_name="__main__")"""
             if not list(shop.tmp.iterdir()):
                 break
             time.sleep(0.1)
-        assert not list(shop.tmp.iterdir()), "nothing stays behind"
+        assert emptied(shop.tmp), "nothing stays behind"
         found = pids.read_text().splitlines()
         assert len(found) >= count and all(map(gone, found)), found
+
+
+@shop
+def test_the_answer_comes_first(shop):
+    """To throw the copies away takes long: nobody waits for it on a Mac, a job of GitHub does."""
+    tools = shop.root.parent / "tools"
+    tools.mkdir(), (tools / "rm").write_text("#!/bin/sh\nsleep 3\nexec /bin/rm \"$@\"\n"), (tools / "rm").chmod(0o755)
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
+    for words, stays in (((), sys.platform == "darwin"), (("--notes", "HEAD"), False)):
+        done = subprocess.run([str(ROOT / "bin/reflexe"), "without", "--minutes", MINUTES, *words, "--", sys.executable, "-S", "test_cart.py"], cwd=shop.root, stdin=subprocess.DEVNULL, capture_output=True,
+                              text=True, env={**os.environ, "TMPDIR": str(shop.tmp), "PATH": f"{tools}:{os.environ['PATH']}"})  # It ends when nobody can write to this pipe any more.
+        assert bool(list(shop.tmp.iterdir())) == stays and "stays green without" in done.stdout, (words, done)
+        assert emptied(shop.tmp), "the copies go away"
 
 
 @shop

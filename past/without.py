@@ -58,7 +58,7 @@ PYTEST = re.compile(r"(?:^|(?:^|[\0/])(?:python[\d.]*(?:\0-[^\0]+)*\0-m|(?:cover
 GENERATE_SECONDS = 60
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # Codex kills a command with no signal to hear, Claude Code soon after one. This shell, in a session of its own, sees that the tool
-# is gone: its input ends. After a clean end, nothing is left for it. Behind `&`, dash gives an empty input: a third name keeps the real one.
+# is gone: its input ends. It throws the copies away, if they are still there. Behind `&`, dash gives an empty input: a third name keeps the real one.
 KEEPER = """exec 3<&0; (trap '' HUP INT TERM; IFS= read -r home; cat; [ -d "$home" ] || exit
 for group in "$home"/*/group; do kill -s KILL -- "-$(cat "$group")"; done; pkill -KILL -f "${home##*/}"
 rm -rf "$home" || { chmod -R u+rwX "$home"; rm -rf "$home"; }) <&3 >/dev/null 2>&1 &"""
@@ -599,6 +599,8 @@ def without(folder, command, asked, minutes, most, notes=None):
     tops = {part.name: part.start + 1 for part in reversed(parts)}
     typed = shown("; ".join(command[-1].split("\n")).strip("; ") if SHELL.match(" ".join(command[:-1])) else " ".join(command))
     say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
+    # A Mac throws the copies away after the answer. On Linux, a sandbox can end with its command, and a job of GitHub kills what it left: they would stay.
+    waits = sys.platform != "darwin" or bool(notes)
     home, copies, pool = tempfile.mkdtemp(prefix="reflexe-without-"), [], ThreadPoolExecutor(most)
     keeper = subprocess.Popen(["sh", "-c", KEEPER], stdin=subprocess.PIPE, start_new_session=True, text=True)
     try:
@@ -607,13 +609,13 @@ def without(folder, command, asked, minutes, most, notes=None):
         copies.append(copy := Copy(root, command, folder, Path(home, "0")))
         # A large checkout takes long to copy, and to throw away.
         at = time.monotonic()
-        cost, ends = at - start, start + minutes * 60 - AWAY * (at - start)
+        cost, ends = at - start, start + minutes * 60 - waits * AWAY * (at - start)
         nothing, whole = None, pool.submit(copy.run, ends - at).result()  # A signal cuts the main thread only, never a start of the tests.
         slow = time.monotonic() - at
         if whole:
             # A slow suite leaves no time to try the copies.
             while len(copies) < most and slow < minutes * 15 and (1 + AWAY) * cost * (len(copies) + 1) < minutes * 15:
-                ends -= AWAY * cost
+                ends -= waits * AWAY * cost
                 copies.append(one := Copy(root, command, folder, Path(home, str(len(copies)))))
                 (one.home / "t").mkdir()  # Pytest deletes old folders there, now and then one that another run just made. Short: a socket has 104 bytes for its path.
                 one.env["TMPDIR"] = str(one.home / "t")
@@ -656,8 +658,9 @@ def without(folder, command, asked, minutes, most, notes=None):
         pool.shutdown()
         with contextlib.suppress(FileNotFoundError):  # A test can start a process in a session of its own. This name is in no other command.
             subprocess.run(["pkill", "-KILL", "-f", os.path.basename(home)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        shutil.rmtree(home, ignore_errors=True)
-        if os.path.exists(home):  # A folder that nobody may write in, as Go makes.
+        if waits:
+            shutil.rmtree(home, ignore_errors=True)
+        if waits and os.path.exists(home):  # A folder that nobody may write in, as Go makes.
             subprocess.run(["chmod", "-R", "u+rwX", home], stderr=subprocess.DEVNULL)
             shutil.rmtree(home, ignore_errors=True)
         keeper.communicate()
