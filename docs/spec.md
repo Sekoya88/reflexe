@@ -443,7 +443,7 @@ What `receipts` does not see:
    the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine. Each has a temporary folder
    of its own, the first one has yours. An agent can kill the tool with no signal to hear: a small shell beside it sees that, stops the
    tests that it knows of and throws the copies away. On a Mac it does so after a normal end too, and [the answer does not wait](research.md#the-answer-before-the-cleaning).
-   On Linux a sandbox can end with its command, and take this shell with it: there, and in GitHub Actions, the copies go first.
+   On Linux a sandbox can end with its command, and take this shell with it: there, and with `--notes`, the copies go first.
    A test of Rust holds the path of the program that it runs, so each file of Rust that Git knows is new in a copy: Cargo builds the project
    again, and keeps the packages. A folder of builds outside the checkout, by a variable of Cargo or a link, gives way to one
    for each copy.

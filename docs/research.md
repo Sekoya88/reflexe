@@ -1086,7 +1086,7 @@ are left after the first failure. A suite played whole can save more: nobody cou
 ### The answer before the cleaning
 
 At the end `without` throws its copies away. `node_modules` held 60,000 to 170,000 files in four projects counted here, and a Mac took 8 to 12
-seconds to delete the copies, in commands of 17 to 46 seconds. Now the answer comes first, and a small shell deletes them after it. [The rule was
+seconds to delete the copies, in commands of 17 to 46 seconds. Now the answer comes first there, unless `--notes` is given, and a small shell deletes them after it. [The rule was
 written before the count](https://github.com/Sekoya88/reflexe/issues/231). The 25 JavaScript commits above, one at a time; the disk was full after
 14, in the order of the list. On these, on 2027-01-01:
 
@@ -1097,7 +1097,8 @@ written before the count](https://github.com/Sekoya88/reflexe/issues/231). The 2
   it is more than 1.25 times.
 - **The same answers**: no part that both versions tried changed its answer. With more time, one commit has whole files in its list and not their lines.
 
-Only on a Mac. On Linux a sandbox can end with its command, and the copies would stay: nobody measured the cleaning there.
+Only on a Mac. On Linux a sandbox can end with its command, and the copies would stay. There is less to win there: on a machine of GitHub with Ubuntu, in
+an invented project of 119,000 files, the cleaning took 2.4 seconds of 19.
 
 ### Files that the tests never open
 
