@@ -55,6 +55,11 @@ TS_REFUSED = re.compile(rf"error\S*\s+{TS_CODES}|{TS_CODES} \S*\[\S*ERROR")
 TS_FAILED = re.compile(r"^\s*\S*(?:Tests\b.* failed|[1-9]\d* fail(?:ing)?\b|FAILED\S* \| )|^\S+ fail [1-9]", re.M)
 GENERATE_SECONDS = 60
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
+# Codex kills a command with no signal to hear, Claude Code soon after one. This shell, in a session of its own, sees that the tool
+# is gone: its input ends. After a clean end, nothing is left for it.
+KEEPER = """(trap '' HUP INT TERM; IFS= read -r home; cat; [ -d "$home" ] || exit
+for group in "$home"/*/group; do kill -s KILL -- "-$(cat "$group")"; done; pkill -KILL -f "${home##*/}"
+rm -rf "$home" || { chmod -R u+rwX "$home"; rm -rf "$home"; }) <&0 >/dev/null 2>&1 &"""
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
 C_CODE = re.compile(r"\.[ch](?:c|h|pp|xx)?$")
@@ -323,12 +328,14 @@ class Copy:
                 output.write(str(error).encode())
                 return False
             try:
+                (self.home / "group").write_text(str(running.pid))
                 return None if self.over else running.wait(seconds) == 0  # The end came while it started: nobody else stops this run.
             except subprocess.TimeoutExpired:
                 return None
             finally:
                 self.stop()
                 running.wait()
+                (self.home / "group").unlink(missing_ok=True)
 
     def stop(self):
         running, self.running = self.running, None
@@ -586,7 +593,9 @@ def without(folder, command, asked, minutes, most, notes=None):
     typed = shown("; ".join(command[-1].split("\n")).strip("; ") if SHELL.match(" ".join(command[:-1])) else " ".join(command))
     say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
     home, copies, pool = tempfile.mkdtemp(prefix="reflexe-without-"), [], ThreadPoolExecutor(most)
+    keeper = subprocess.Popen(["sh", "-c", KEEPER], stdin=subprocess.PIPE, start_new_session=True, text=True)
     try:
+        print(home, file=keeper.stdin, flush=True)
         start = time.monotonic()
         copies.append(copy := Copy(root, command, folder, Path(home, "0")))
         # A large checkout takes long to copy, and to throw away.
@@ -644,6 +653,7 @@ def without(folder, command, asked, minutes, most, notes=None):
         if os.path.exists(home):  # A folder that nobody may write in, as Go makes.
             subprocess.run(["chmod", "-R", "u+rwX", home], stderr=subprocess.DEVNULL)
             shutil.rmtree(home, ignore_errors=True)
+        keeper.communicate()
     spent = f"{runs + 2 + bool(nothing)} runs, {time.monotonic() - start:.0f} s."  # Those that only try a copy say nothing of the change.
     if nothing:
         print(f"`{typed}` passes without any of this change too. It proves nothing about it.")
@@ -680,6 +690,12 @@ def without(folder, command, asked, minutes, most, notes=None):
     return 1 if nothing or free or unread else 2 if left or unbuilt else 0
 
 
+def ended(*_):
+    """The tests and the copy go away with it. Claude Code sends the signal twice: the second one would cut that."""
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    sys.exit(143)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="reflexe without", description=__doc__, usage="%(prog)s [--base COMMIT] [--minutes N] [--copies N] [--notes COMMIT] -- <test command>")
     parser.add_argument("--base", metavar="COMMIT", help="what the change starts from (default: where this branch left the main one)")
@@ -691,7 +707,7 @@ def main():
     command = asked.command[1:] if asked.command[:1] == ["--"] else asked.command
     if not command:
         parser.error("which tests? reflexe without -- npm test")
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # The tests and the copy go away with it.
+    signal.signal(signal.SIGTERM, ended)
     return without(os.path.realpath("."), command, asked.base, asked.minutes, max(1, min(COPIES_MAX, asked.copies)), asked.notes)
 
 
