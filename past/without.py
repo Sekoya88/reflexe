@@ -60,9 +60,9 @@ COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of t
 # Codex kills a command with no signal to hear, Claude Code soon after one. This shell, in a session of its own, sees that the tool
 # is gone: its input ends. It throws the copies away, if they are still there. Behind `&`, dash gives an empty input: a third name keeps the real one.
 KEEPER = """exec 3<&0; (trap '' HUP INT TERM; IFS= read -r home; cat; mv "$home" "$home-" || exit
-for group in "$home-"/*/group; do kill -s KILL -- "-$(cat "$group")"; done; pkill -KILL -f "${home##*/}"
+pkill -KILL -f "${home##*/}"; for group in "$home-"/*/group; do kill -s KILL -- "-$(cat "$group")"; done
 rm -rf "$home-" || { chmod -R u+rwX "$home-"; rm -rf "$home-"; }) <&3 >/dev/null 2>&1 &"""
-# A run writes its own number, then becomes the tests: when the tool is killed in between, they are known, or the folder has another name and they do not start.
+# A run writes its own number, then becomes the tests. Killed before, the tool leaves a run with this path in its command, or one that cannot write: no tests.
 KNOWN = ["sh", "-c", 'echo $$ >"$1" && shift && exec "$@"', "sh"]
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
