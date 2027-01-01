@@ -234,7 +234,8 @@ opens it instead of running the check again.
    copy gets a name only when the check ended by itself: its code can be trusted, so the layer speaks behind `head` too.
    After 30 seconds the pipe closes, as it does without the layer, and nothing is said.
 4. **Name.** The note ends with `What it printed is in the full output: <file>`, unless the reader showed every line. A copy without a
-   note is removed before the next command. On Windows, `cygpath` gives the name that other programs know: `C:/Users/...`, in full.
+   note is removed before the next command. In Git Bash on
+   Windows, `cygpath` turns it into the name that other programs know, `C:/Users/...`. If `cygpath` fails, the name stays as it is.
 
 | | |
 | --- | --- |
@@ -323,7 +324,7 @@ settings before starting. The audit says how many sessions it could not find.
 | In a trial, a fork of a session that had notes can draw silent, and the old notes stay in its context | the two halves look a little more alike |
 | In a trial, a sandbox that forbids `~/.reflexe` | nothing is written, so the session does not count |
 
-**The layer shows.** Only in an armed command, except for Pi.
+**The layer shows.** Only in an armed command, except for Pi and PowerShell.
 
 | Case | What changes |
 | --- | --- |

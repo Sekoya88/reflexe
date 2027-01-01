@@ -42,4 +42,4 @@ the coin flip: what it shows to be useless is removed.
 | An agent reports the codes of a pipe by itself | It leaves the list, and `doctor` says that the layer is useless there |
 | An agent no longer reads the startup variables, and has no other door | It is out of reach. Nobody writes an adapter |
 | More than 1 % of the repositories that run a check hide a failure in their workflows | We build `reflexe ci`. On 2026-12-26 it was 0.5 %: [the count](research.md#9-the-same-trap-in-the-workflows-of-github) |
-| People ask for PowerShell | A count of real sessions first. In Claude Code, it hides a failure behind `Select-Object -First`, [not behind `-Last`](research.md#in-claude-code-on-windows) |
+| People ask for PowerShell | A count of real sessions first. In Claude Code, PowerShell 7.6 hides a failure behind `Select-Object -First`, [not behind `-Last`](research.md#in-claude-code-on-windows) |

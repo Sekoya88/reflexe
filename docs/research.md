@@ -111,7 +111,7 @@ The issues are in the text, and `rtk golangci-lint run && git push` pushes. The 
 
 ### In Claude Code on Windows
 
-There, Claude Code runs the bash of Git. In the public sessions, 11 of the 283 people with Claude Code are on Windows, and each of the 5 who ran a check lost
+There, Claude Code runs the bash of Git. In the public sessions, 11 of the 244 people with Claude Code are on Windows, and each of the 5 who ran a check lost
 a result in a pipe. [The rule was written before the measure](https://github.com/Sekoya88/reflexe/issues/237). On 2027-01-01, on a Windows machine of GitHub, with
 Claude Code 2.1.358 and a fake model:
 
@@ -132,7 +132,7 @@ Claude Code can also start PowerShell. A program that returns 3 was put in front
 | nothing, `Select-Object -Last 1`, `Select-String`, `Tee-Object`, `Out-String`, or `; echo done` | `Exit code 3` |
 | `Select-Object -First 1`, `findstr`, `tail` of Git, or `; git --version` | a success |
 
-So the most common form of the trap, the last lines, is not open there. We build nothing for PowerShell.
+So the last lines hide nothing when PowerShell itself cuts them, and `tail` still hides a failure there. We build nothing for PowerShell.
 
 Not known: a day of work of a real person on Windows, PowerShell 5.1, and how another agent starts PowerShell.
 
