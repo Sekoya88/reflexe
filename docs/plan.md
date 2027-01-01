@@ -4,7 +4,7 @@ What is built, what is left, and what would make us stop. How each part works is
 
 ## Where we are
 
-Built, and tested on macOS and on Ubuntu at each change:
+Built, and tested on macOS and on Ubuntu at each change, the layer on Windows too:
 
 - **The layer.** It tells the agent that a pipe hid a failure, and keeps the whole output in a file.
 - **The install.** One line for Claude Code, Codex, Pi and OpenCode, `reflexe run --` in front for seven other agents.
@@ -42,4 +42,4 @@ the coin flip: what it shows to be useless is removed.
 | An agent reports the codes of a pipe by itself | It leaves the list, and `doctor` says that the layer is useless there |
 | An agent no longer reads the startup variables, and has no other door | It is out of reach. Nobody writes an adapter |
 | More than 1 % of the repositories that run a check hide a failure in their workflows | We build `reflexe ci`. On 2026-12-26 it was 0.5 %: [the count](research.md#9-the-same-trap-in-the-workflows-of-github) |
-| People on Windows ask | A written proposal for PowerShell first: `$LASTEXITCODE` and `Select-Object -First` play the same trick |
+| People ask for PowerShell | A count of real sessions first. In Claude Code, it hides a failure behind `Select-Object -First`, [not behind `-Last`](research.md#in-claude-code-on-windows) |

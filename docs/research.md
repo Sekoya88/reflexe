@@ -109,6 +109,33 @@ and return 1:
 Behind a pipe, the line of the layer is then the only thing that says the truth. For `golangci-lint` nothing does: RTK turns its 1, "there are issues", into 0, on purpose.
 The issues are in the text, and `rtk golangci-lint run && git push` pushes. The layer sees a success.
 
+### In Claude Code on Windows
+
+There, Claude Code runs the bash of Git. In the public sessions, 11 of the 283 people with Claude Code are on Windows, and each of the 5 who ran a check lost
+a result in a pipe. [The rule was written before the measure](https://github.com/Sekoya88/reflexe/issues/237). On 2027-01-01, on a Windows machine of GitHub, with
+Claude Code 2.1.358 and a fake model:
+
+| | Asked | Seen |
+| --- | --- | --- |
+| The line, after the install of the README | it arrives | it arrives |
+| The checks of `test_layer.py` that pass in this bash, 5.3 | all, or the test is at fault | 1,297 of 1,352. The 55 others read the rights of a file, which this bash does not show |
+| Added to `echo hi`, the middle one of 20 | 100 ms at most | 3 ms |
+| Added to a check in a pipe | 400 ms at most | 128 ms with `cat`, 201 ms with `tail` |
+
+**One thing was broken: the agent could not open the file.** The line said `/tmp/...`, a place that only this bash knows, and the Read tool answered that the
+file does not exist. With a folder in its short form, such as `RUNNER~1`, Claude Code asks a person each time. The line now gives the whole name, and Read opens it.
+
+Claude Code can also start PowerShell. A program that returns 3 was put in front of a few readers, with PowerShell 7.6:
+
+| After the program | What Claude Code says |
+| --- | --- |
+| nothing, `Select-Object -Last 1`, `Select-String`, `Tee-Object`, `Out-String`, or `; echo done` | `Exit code 3` |
+| `Select-Object -First 1`, `findstr`, `tail` of Git, or `; git --version` | a success |
+
+So the most common form of the trap, the last lines, is not open there. We build nothing for PowerShell.
+
+Not known: a day of work of a real person on Windows, PowerShell 5.1, and how another agent starts PowerShell.
+
 ### Test files that start by their path
 
 Agents also start a test file without a runner: `node test.mjs`, `python3 test_a.py`, `./run-tests.sh`. The layer looked for the name of a

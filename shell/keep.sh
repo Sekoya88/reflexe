@@ -71,9 +71,13 @@ __reflexe_reads() {
 
 # For the note: a name that lasts, and the end of the sentence. The folder holds 20 files at most, so the search ends.
 __reflexe_named() {
-  local turn=1
+  local turn=1 file seen
   while [ -e "$__reflexe_kept-$turn.txt" ]; do turn=$((turn + 1)); done
-  if [ -s "$__reflexe_kept" ] && command mv "$__reflexe_kept" "$__reflexe_kept-$turn.txt"; then printf '%s' ". What it printed is in the full output: $__reflexe_kept-$turn.txt"; fi
+  file=$__reflexe_kept-$turn.txt
+  [ -s "$__reflexe_kept" ] && command mv "$__reflexe_kept" "$file" || return 0
+  # The bash of Git on Windows: /tmp is a place of its own, the Read tool opens C:/..., and asks a person for a short name such as RUNNER~1.
+  case ${OSTYPE-} in msys | cygwin) seen=$(command cygpath -ml "$file" 2>/dev/null) && file=$seen ;; esac
+  printf '%s' ". What it printed is in the full output: $file"
 }
 
 # perl makes the folder: a perl that does not work here copies nothing.

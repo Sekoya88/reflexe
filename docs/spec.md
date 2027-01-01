@@ -13,7 +13,7 @@ They are all in [one table](README.md#the-words), the same for every file. "Note
 | --- | --- |
 | Same output and same exit code as the bare shell | `test_same_as_native`: 32 commands, layer idle and armed |
 | One note per hidden failure | `test_launch_lines`: the 10 ways in which 10 agents start a shell. `test_speaks`: 36 commands, then failures in a row |
-| The note names a file with the whole output of the check. A healthy check leaves none | `test_kept`: 13 commands, in the same 10 ways |
+| The note names a file with the whole output of the check. A healthy check leaves none | `test_kept`: 13 commands, in the same 10 ways. `test_kept_on_windows` |
 | These files are small, few, short-lived and closed to others | `test_kept_limits` |
 | No note on a healthy check | `test_speaks`: 17 more commands, with readers that leave early and pipes hidden in functions |
 | A loop pays once and floods nothing | `test_loops`: one reading of the text per size of pipe, 20 notes at most |
@@ -234,7 +234,7 @@ opens it instead of running the check again.
    copy gets a name only when the check ended by itself: its code can be trusted, so the layer speaks behind `head` too.
    After 30 seconds the pipe closes, as it does without the layer, and nothing is said.
 4. **Name.** The note ends with `What it printed is in the full output: <file>`, unless the reader showed every line. A copy without a
-   note is removed before the next command.
+   note is removed before the next command. On Windows, `cygpath` gives the name that other programs know: `C:/Users/...`, in full.
 
 | | |
 | --- | --- |
@@ -318,7 +318,7 @@ settings before starting. The audit says how many sessions it could not find.
 | bash 4.2 started the way Gemini CLI does | seen in the tests, cause unknown |
 | Texts longer than 20,000 characters | not judged |
 | `zsh -f`, `bash -p`, `bash --posix`, `bash -ic`, `sh`, `dash` | they read no startup file |
-| fish, PowerShell | not written |
+| fish, PowerShell, also the PowerShell tool of Claude Code | not written |
 | The commands that a person types after `!` in Pi | the extension only sees those of the model |
 | In a trial, a fork of a session that had notes can draw silent, and the old notes stay in its context | the two halves look a little more alike |
 | In a trial, a sandbox that forbids `~/.reflexe` | nothing is written, so the session does not count |
@@ -329,6 +329,7 @@ settings before starting. The audit says how many sessions it could not find.
 | --- | --- |
 | An error message of bash | it is signed `<reflexe>/shell/bash` instead of `/bin/bash`, and its line number can move or appear |
 | `trap`, without arguments | it prints the traps of the layer |
+| A PowerShell command of Claude Code, when another hook keeps a variable in `$CLAUDE_ENV_FILE` | it does not get the variable: our line in this file is not an assignment |
 | The last command | the shell waits for it instead of becoming it. An agent that stops the shell alone, and not its group, leaves the command running |
 | A long loop | 7 to 22 µs more per command |
 | Any command of Pi, armed or not | bash counts the line of the extension: an error says `line 2` instead of `line 1`. An extension that reads commands can see this line |

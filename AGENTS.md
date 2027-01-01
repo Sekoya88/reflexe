@@ -24,8 +24,8 @@ bin/reflexe doctor                      # does the layer work here?
 - `shell/` runs before every command of the agent. Same output, same exit code, no Python, and awk only when a check may open
   a pipe. A change there starts with a failing case in `tests/test_layer.py`.
 - In doubt, silence. A false note costs more than a missed one.
-- It must work in bash 3.2 to 5.3, zsh 5.9, and with the awk of macOS, gawk, mawk and busybox. GitHub only has bash 3.2 and
-  5.2: for the others, run `tests/test_layer.py` in the `bash:4.4` image of Docker.
+- It must work in bash 3.2 to 5.3, zsh 5.9, and with the awk of macOS, gawk, mawk and busybox. GitHub only has bash 3.2,
+  5.2 and 5.3: for the others, run `tests/test_layer.py` in the `bash:4.4` image of Docker.
 - If the layer fails, the command runs as usual. Everywhere else an error is reported or raised, never swallowed.
 - Every loop, retry and queue has a limit.
 - Only a person turns on a patch, with `reflexe fix` in a terminal. Never write in `active/`, never run a file of `candidates/`.

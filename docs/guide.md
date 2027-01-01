@@ -77,6 +77,18 @@ Clone it, and write `~/reflexe/bin/reflexe` where this guide writes `reflexe`. `
 git clone https://github.com/Sekoya88/reflexe ~/reflexe
 ```
 
+### On Windows
+
+Claude Code only, with the bash of [Git for Windows](https://git-scm.com/downloads/win). The line of [the table](#your-agent) installs it. To
+type `reflexe` yourself, in Git Bash: `npm install -g github:Sekoya88/reflexe`. `npx` does not start it there.
+
+- It follows what Claude Code runs with its Bash tool. It does not see its PowerShell tool, which is
+  [on by default for some accounts](https://code.claude.com/docs/en/tools-reference) and
+  [hides fewer failures](research.md#in-claude-code-on-windows). With `CLAUDE_CODE_USE_POWERSHELL_TOOL=0`, everything goes through bash.
+- **It takes something away from PowerShell.** When another hook keeps a variable in `CLAUDE_ENV_FILE`, its commands no longer get it. Claude
+  Code passes these variables to PowerShell only if the file holds nothing else, and we add one line to it. Commands in bash still get them.
+- Nobody has tried the rest there: `setup`, `without`, `receipts`, `prove`, the night, and the other agents.
+
 ## Is it on?
 
 Ask your agent: "Run `reflexe canary | tail -1` and repeat all you saw." The canary is a check that always fails, and its last line looks
