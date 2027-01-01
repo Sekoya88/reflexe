@@ -1083,6 +1083,23 @@ rule](https://github.com/Sekoya88/reflexe/issues/229) was the same, on the 25 co
 answer. The middle one saves 9 % of its time, and 4 save a quarter or more. The command there names the test files of the commit, so few tests
 are left after the first failure. A suite played whole can save more: nobody counted it, and you can type the option yourself.
 
+### The answer before the cleaning
+
+At the end `without` throws its copies away. `node_modules` held 60,000 to 170,000 files in four projects counted here, and a Mac took 8 to 12
+seconds to delete the copies, in commands of 17 to 46 seconds. Now the answer comes first there, unless `--notes` is given, and a small shell deletes them after it. [The rule was
+written before the count](https://github.com/Sekoya88/reflexe/issues/231). The 25 JavaScript commits above, one at a time; the disk was full after
+14, in the order of the list. On these, on 2027-01-01:
+
+- **Nothing stays**: each folder was gone 1 to 27 seconds after the answer. Also when Claude Code and Codex started the command and ended before it.
+- **The answer comes sooner**: in the middle commit, the cleaning was 22 % of the whole time. The limit of 90 seconds is kept, with 2 seconds more at most.
+  Before, a command could take 111.
+- **The next command pays a little**: the tests of the commit, started right after the answer, take 1.1 times as long in the middle one. In 3 of 14
+  it is more than 1.25 times.
+- **The same answers**: no part that both versions tried changed its answer. With more time, one commit has whole files in its list and not their lines.
+
+Only on a Mac. On Linux a sandbox can end with its command, and the copies would stay. There is less to win there: on a machine of GitHub with Ubuntu, in
+an invented project of 119,000 files, the cleaning took 2.4 seconds of 19.
+
 ### Files that the tests never open
 
 A part can go for two reasons: the tests look at too little, or they never open its file. [The rule was written before the

@@ -124,8 +124,16 @@ class Shop:
         said = done.stdout + done.stderr
         assert done.returncode == code and all(text in said for text in texts), (code, texts, done.returncode, said)
         assert self.state() == old, "the checkout is not ours to touch"
-        assert not list(self.tmp.iterdir()), "the copy goes away"
+        assert emptied(self.tmp), "the copy goes away"
         return said
+
+
+def emptied(folder):
+    """On a Mac, a small shell throws the copies away after the answer."""
+    ends = time.monotonic() + 20
+    while sys.platform == "darwin" and os.listdir(folder) and time.monotonic() < ends:
+        time.sleep(0.05)
+    return not os.listdir(folder)
 
 
 def gone(pid):
@@ -815,12 +823,16 @@ def test_a_large_checkout(shop):
             for without.AWAY, count in zip((2, 1), counts):  # A Mac, then the others.
                 clock[0], made[:] = 0.0, []
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as said:
-                    without.without(str(shop.root), ["true"], None, 1.5, most)
+                    without.without(str(shop.root), ["true"], None, 1.5, most, "HEAD")  # As in GitHub Actions, where a Mac waits for the cleaning too.
                 late, named = "did not end in" in said.getvalue(), f"in 1.5 minutes, {now.cost} s of them to copy this checkout: " in said.getvalue()
                 assert (late or now.cost < 40) and late == named, (now, without.AWAY, said.getvalue())
                 assert len(made) == count, (now, without.AWAY, len(made))
                 # Runs at the same time are counted one after the other here: the last ones can pass the end.
                 assert clock[0] <= max(90, (1 + without.AWAY) * now.cost) + (count - 1) * now.suite, (now, without.AWAY, clock[0])
+        clock[0], now.cost, now.suite = 0.0, 40, 20
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as said:
+            without.without(str(shop.root), ["true"], None, 1.5, 1)
+        assert ("did not end in" in said.getvalue()) == (sys.platform != "darwin"), "a Mac has more time for the tests when nobody waits for the cleaning"
     finally:
         without.Copy, without.time, without.shutil, without.AWAY = real
 
@@ -884,9 +896,22 @@ runpy.run_path(sys.argv[0], run_name="__main__")"""
             if not list(shop.tmp.iterdir()):
                 break
             time.sleep(0.1)
-        assert not list(shop.tmp.iterdir()), "nothing stays behind"
+        assert emptied(shop.tmp), "nothing stays behind"
         found = pids.read_text().splitlines()
         assert len(found) >= count and all(map(gone, found)), found
+
+
+@shop
+def test_the_answer_comes_first(shop):
+    """To throw the copies away takes long: nobody waits for it on a Mac, a job of GitHub does."""
+    tools = shop.root.parent / "tools"
+    tools.mkdir(), (tools / "rm").write_text("#!/bin/sh\nsleep 3\nexec /bin/rm \"$@\"\n"), (tools / "rm").chmod(0o755)
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
+    for words, stays in (((), sys.platform == "darwin"), (("--notes", "HEAD"), False)):
+        done = subprocess.run([str(ROOT / "bin/reflexe"), "without", "--minutes", MINUTES, *words, "--", sys.executable, "-S", "test_cart.py"], cwd=shop.root, stdin=subprocess.DEVNULL, capture_output=True,
+                              text=True, env={**os.environ, "TMPDIR": str(shop.tmp), "PATH": f"{tools}:{os.environ['PATH']}"})  # It ends when nobody can write to this pipe any more.
+        assert bool(list(shop.tmp.iterdir())) == stays and "stays green without" in done.stdout, (words, done)
+        assert emptied(shop.tmp), "the copies go away"
 
 
 @shop
