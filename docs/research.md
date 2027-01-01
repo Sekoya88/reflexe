@@ -1448,9 +1448,9 @@ push, so the action saw what was left. This is not a team, and four days are sho
 ### Do people who review ask for it by hand?
 
 **Few do.** We read 200 public pull requests signed by Claude Code, with a review from another account than the author's. They were drawn in windows of
-time between 2026-11-01 and 12-20, one for each repository, and read on 2027-01-01. [The rule was written
-before](https://github.com/Sekoya88/reflexe/issues/251): 20 of these 200 had to hold such a request, in words that no model wrote. There are 4, and 14
-with every doubtful case.
+time between 2026-11-01 and 12-20, one for each repository, and read on 2027-01-01. [The threshold was written
+before](https://github.com/Sekoya88/reflexe/issues/251): we would say that people ask for it if 20 of the 200 did, in words that no model wrote. We
+found 4, and 14 with the 10 doubtful ones.
 
 | A review says that a part has no test, or asks for one | Of 200 |
 | --- | --- |
