@@ -858,19 +858,33 @@ def start(*words, real=subprocess.Popen, **named):
 subprocess.Popen, sys.argv, sys.path[0] = start, sys.argv[1:], sys.argv[1].rpartition("/")[0]
 runpy.run_path(sys.argv[0], run_name="__main__")"""
     blind = f"grep -q def src/cart.py || {wait}"
-    once = [f"mkdir '{shop.root.parent / name}'" for name in ("whole", "part")]
-    alone = f"if grep -q coupon=None src/cart.py; then {once[0]}; else {once[1]} && exit 1; {wait}; fi"  # Red side by side, then the first copy by itself.
+    first = [f"mkdir '{shop.root.parent / name}'" for name in ("whole", "part")]
+    alone = f"if grep -q coupon=None src/cart.py; then {first[0]}; else {first[1]} && exit 1; {wait}; fi"  # Red side by side, then the first copy by itself.
+
+    def often(process):  # Claude Code sends it twice. The second one comes during the clean-up.
+        for _ in range(1000):
+            if process.poll() is not None:
+                break
+            process.terminate()
+            time.sleep(0.005)
+    once, hard = subprocess.Popen.terminate, subprocess.Popen.kill  # Codex gives no signal to hear.
     # During the first run, then with several copies at work.
-    for script, count, start in ((wait, 1, ()), (cuts % wait, 2, ()), *((script, count, ("-c", busy)) for script, count in ((wait, 1), (cuts % wait, 2), (blind, 1), (alone, 1)))):
+    for script, count, start, stop in ((wait, 1, (), once), (cuts % wait, 2, (), once), (cuts % wait, 2, (), often), (wait, 1, (), hard), (cuts % wait, 2, (), hard),
+                                       *((script, count, ("-c", busy), once) for script, count in ((wait, 1), (cuts % wait, 2), (blind, 1), (alone, 1)))):
         pids.write_text("")
         running = subprocess.Popen([sys.executable, *start, str(ROOT / "past/without.py"), "--copies", "4", "--", "sh", "-c", script], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
         for _ in range(100):
             if len(pids.read_text().splitlines()) >= count:
                 break
             time.sleep(0.1)
-        running.terminate()
+        stop(running)
         # Ten seconds are too many: a run ends by itself then.
-        assert running.wait(5) == 143 and not list(shop.tmp.iterdir()), "nothing stays behind"
+        assert running.wait(5) == (-9 if stop is hard else 143)
+        for _ in range(200 if stop is hard else 0):  # Another process tidies up.
+            if not list(shop.tmp.iterdir()):
+                break
+            time.sleep(0.1)
+        assert not list(shop.tmp.iterdir()), "nothing stays behind"
         found = pids.read_text().splitlines()
         assert len(found) >= count and all(map(gone, found)), found
 
