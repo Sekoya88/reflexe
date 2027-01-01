@@ -1,6 +1,6 @@
 # Research notes
 
-What was measured from 2026-12-25 to 30, how, and what turned out to be wrong. No session, command or name is in this
+What was measured from 2026-12-25 to 2027-01-01, how, and what turned out to be wrong. No session, command or name is in this
 repository: only counts.
 
 ## Data
@@ -1424,8 +1424,8 @@ test. A title is no proof of a bug, and two months are short.
 
 [The action](guide.md#on-each-pull-request) has read them since 2026-12-28.
 [The rule was written before a log was opened](https://github.com/Sekoya88/reflexe/issues/249): where it names a part, the README may say so if 1 pull
-request in 4 got a test for it, or lost the part, before the merge. Counted on 2027-01-01, on 95 runs in 46 pull requests. Our workflow only plays the
-action when a change touches a file of tests: 9 touch none, and 8 change no code.
+request in 4 got a test for it, or lost the part, before the merge. Counted on 2027-01-01, on 95 runs in 46 pull requests. A cancelled run has no
+verdict, and is not one of them. Our workflow only plays the action when a change touches a file of tests: 9 touch none, and 8 change no code.
 
 | | Pull requests |
 | --- | --- |
@@ -1444,3 +1444,28 @@ action when a change touches a file of tests: 9 touch none, and 8 change no code
 
 One model wrote the tool, the changes and the tests, and was told to read the verdict before each merge. It had often played the command before the
 push, so the action saw what was left. This is not a team, and four days are short.
+
+### Do people who review ask for it by hand?
+
+**Few do.** [The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/251): 20 of 200 public pull requests signed by Claude
+Code, and reviewed by a person who is not the author. A text that a model wrote does not count. There are 4, and 14 with every doubtful case. They
+were drawn in windows of time between 2026-11-01 and 12-20, one for each repository, and read on 2027-01-01.
+
+| A review says that a part has no test, or asks for one | Of 200 |
+| --- | --- |
+| It reads as the words of a person | **4** |
+| From the account of a person, and we cannot tell who wrote it | 10 |
+| From the account of a person, with the form or the signature of a model | 17 |
+
+- 9 of these 31 speak of lines that are in the change, and `without` could have said it. The others want a test for a fault that the review just
+  found, or for a case that has no line.
+- Bots that say they are bots had words on 71 of the 200. A search finds such a request in 7, and it can miss some.
+
+Two things were seen after the fact, without a rule:
+
+- **Most of these pull requests have no other reader.** Of 7,690 drawn, one for each repository, 337 had a review from another account: 1 in 23. Teams
+  that work in private are not in there.
+- In 8 of the 200, the review took the change or a part of it away to see if a test falls. That is what the command does.
+
+So the one who can read the verdict is mostly the agent that wrote the change. Ours reads it before each merge, and the four tests above came that
+way. The guide now says [what to tell yours](guide.md#when-your-agent-merges-alone). Whether another agent then writes the test was not measured.

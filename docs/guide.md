@@ -254,6 +254,16 @@ the notes are for the person who reviews, and block nobody.
   with `@main`, the workflow does not start there, and only the page of the run says why.
 - [Ours](https://github.com/Sekoya88/reflexe/blob/main/.github/workflows/without.yml) names a commit, and gives it the test files of the change only.
 
+#### When your agent merges alone
+
+The step is always green, so an agent that waits for green checks never sees what it says. Put this in its instructions, `CLAUDE.md` or `AGENTS.md`:
+
+> Before you merge a pull request, run `gh run view` on the run that plays Reflexe. Each annotation is a line that no test would miss: write the
+> test, or say why it needs none.
+
+We work that way, and [4 of the 10 pull requests](research.md#what-did-it-change-on-our-own-pull-requests) where it named a part got the missing test.
+GitHub keeps ten annotations: the whole list is in the log, with `gh run view --log`.
+
 ## End a loop
 
 A loop that starts your agent again and again needs somebody to say "done". The agent is a bad judge of that. If you know the command that
