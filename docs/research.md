@@ -662,6 +662,20 @@ summary of a runner. In 5 more, the output does not tell, most often because a `
 - The words are not enough. They named 29 commands, each of them read: 12 had failed, 7 of these behind a pipe that hid the code.
 - A Python test file started by its path could end with no word at all: none of 513 does.
 
+### A file that the push leaves out
+
+The tests read the folder, and a push sends the commits. An agent that forgets a new file in `git add` pushes something that its green tests never saw.
+[The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/239): at least 2 pushes in 100, with 10 people or more, or the idea is
+dropped.
+
+**It is dropped: at most one file, of one person, in 566 pushes of 65 people.** These are the pushes of the public sessions that came after an edit and a check.
+The words of `git add`, `git commit` and `git status` say which files of the agent no commit holds.
+
+- They name 37 pushes. In 19, only notes, drafts and licences.
+- The 18 others were all read. They are rebases, files of another repository, work kept aside on purpose, demos and scripts of the person.
+
+Not seen: a file that the agent made from the shell, and one that was there before the session and never in Git.
+
 ## 9. The same trap in the workflows of GitHub
 
 When a `run:` step names no shell, GitHub starts it on Linux and macOS with
