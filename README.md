@@ -176,7 +176,8 @@ after the steps that install your project:
 
 <img src="docs/note.webp" width="702" alt="A diff on GitHub. Under the two lines that refuse an old coupon, a note says: No test would miss this. The tests stay green without this.">
 
-[What it needs, and what it does not do](docs/guide.md#on-each-pull-request).
+On 29 of our own pull requests, those that change code and a test, it named a part in 10. 4 of these 10 got the missing test before the merge.
+[How we counted](docs/research.md#what-did-it-change-on-our-own-pull-requests). [What it needs, and what it does not do](docs/guide.md#on-each-pull-request).
 
 ## See it first
 
