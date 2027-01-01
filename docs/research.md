@@ -704,6 +704,22 @@ The words of `git add`, `git commit` and `git status` say which files of the age
 Not seen: a file that the agent made from the shell, and one that was there before the session and never in Git. Whether a test
 opens the file was not asked: it could only lower the count.
 
+### A check that only the CI runs
+
+The tests pass here, the agent pushes, and the CI goes red on the linter or the types, which it never ran. `reflexe receipts` could name these checks
+before the push. [The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/243): such a red after 10 pushes in 100, with 6
+people or more, or the idea is dropped.
+
+**It is dropped: at most 11 reds after 58 pushes, and they come from 4 people of 21.** 8 of the 11 are one person in one session, who pushes each
+repair without running anything. The three other people have one each: a formatter twice, a strict build of the docs once.
+
+- The 58 are the pushes of the public sessions after which the agent reads the result of its CI, ten at most for one person.
+- The 37 with a word of failure were all read. Most are green runs, old runs in a list, or the text of a pull request.
+- 4 of the 11 repair a test that was red before. Without them, 7 are left, from the same 4 people.
+
+Not seen: after 415 other pushes the agent does not look at the CI, and a red there stays unknown. One session makes the share, so it says little
+about agents in general.
+
 ## 9. The same trap in the workflows of GitHub
 
 When a `run:` step names no shell, GitHub starts it on Linux and macOS with
