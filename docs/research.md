@@ -722,8 +722,8 @@ about agents in general.
 
 ### "It was red before my change"
 
-A check is red after the change, and the agent writes that the failure is pre-existing. `reflexe without` has the copy and the state before the
-change: when the tests are red, one more run could say who broke them. [The rule was written before the
+A check is red after the change, and the agent writes that the failure is pre-existing. `reflexe without` gives no answer there: it stops when the
+tests are red with the change. It was to get one more run, without the change, to say who broke them. [The rule was written before the
 count](https://github.com/Sekoya88/reflexe/issues/244): 20 sessions or more, of 15 people, where nothing shows what the agent says, and its change at fault 1 time
 in 10 or more when it looks.
 
