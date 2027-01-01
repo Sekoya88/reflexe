@@ -701,7 +701,8 @@ The words of `git add`, `git commit` and `git status` say which files of the age
 - They name 37 pushes. In 19, only notes, drafts and licences.
 - The 18 others were all read. They are rebases, files of another repository, work kept aside on purpose, demos and scripts of the person.
 
-Not seen: a file that the agent made from the shell, and one that was there before the session and never in Git.
+Not seen: a file that the agent made from the shell, and one that was there before the session and never in Git. Whether a test
+opens the file was not asked: it could only lower the count.
 
 ## 9. The same trap in the workflows of GitHub
 
