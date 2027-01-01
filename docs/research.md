@@ -1467,5 +1467,5 @@ Two things were seen after the fact, without a rule:
   that work in private are not in there.
 - In 8 of the 200, the review took the change or a part of it away to see if a test falls. That is what the command does.
 
-So the one who can read the verdict is mostly the agent that wrote the change. Ours reads it before each merge, and the four tests above came that
-way. The guide now says [what to tell yours](guide.md#when-your-agent-merges-alone). Whether another agent then writes the test was not measured.
+So the one who can read the verdict is mostly the agent that wrote the change. Ours reads it before each merge. Whether another agent does, and then
+writes the test, was not measured here.
