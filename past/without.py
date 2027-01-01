@@ -247,7 +247,7 @@ class Copy:
     """The checkout as it is now, with what Git ignores: the tests need the packages that are installed."""
 
     def __init__(self, root, command, folder, home):
-        self.root, self.home, self.running, self.compiled, self.typed, self.untyped = root, Path(home), None, False, (), False
+        self.root, self.home, self.running, self.over, self.compiled, self.typed, self.untyped = root, Path(home), None, False, False, (), False
         self.tree, self.date = self.home / "tree" / Path(root).name, 0  # A project can be called "output" or "t", as our own files next to it.
         self.tree.parent.mkdir(parents=True)
         for line in [line for line in copied(root, str(self.tree)) if "socket" not in line][:1]:
@@ -323,7 +323,7 @@ class Copy:
                 output.write(str(error).encode())
                 return False
             try:
-                return running.wait(seconds) == 0
+                return None if self.over else running.wait(seconds) == 0  # The end came while it started: nobody else stops this run.
             except subprocess.TimeoutExpired:
                 return None
             finally:
@@ -592,7 +592,7 @@ def without(folder, command, asked, minutes, most, notes=None):
         # A large checkout takes long to copy, and to throw away.
         at = time.monotonic()
         cost, ends = at - start, start + minutes * 60 - AWAY * (at - start)
-        nothing, whole = None, copy.run(ends - at)
+        nothing, whole = None, pool.submit(copy.run, ends - at).result()  # A signal cuts the main thread only, never a start of the tests.
         slow = time.monotonic() - at
         if whole:
             # A slow suite leaves no time to try the copies.
@@ -610,7 +610,7 @@ def without(folder, command, asked, minutes, most, notes=None):
                 slow = max(slow, time.monotonic() - at)
             else:  # Side by side, the tests disturb each other: a port, a file, the processors. One copy tells the truth.
                 del copies[1:]
-                nothing = copy.run(min(3 * slow + 10, ends - time.monotonic()))
+                nothing = pool.submit(copy.run, min(3 * slow + 10, ends - time.monotonic())).result()
             for name, lines in now.items():
                 copy.write(name, lines)
             names = git(root, "diff", "--name-only", "--no-renames", "-z", base) + git(root, "ls-files", "-o", "--exclude-standard", "-z")
@@ -624,7 +624,7 @@ def without(folder, command, asked, minutes, most, notes=None):
         alone = nothing and any(before[name] is None and (code_of(name, lines) < len(lines) or named(name, lines)) for name, lines in now.items() if lines is not None)
         nothing = nothing and not alone
         if nothing:
-            blind = copy.elsewhere(min(3 * slow + 10, ends - time.monotonic()))
+            blind = pool.submit(copy.elsewhere, min(3 * slow + 10, ends - time.monotonic())).result()
             if blind:
                 return no_answer(notes, f"`{typed}` passes with all the code broken too, tests included. It does not test a copy of this checkout: a build made before, a full path, or no test at all")
             # Time left, and it hangs: it was green before, so it does read this copy.
@@ -635,6 +635,7 @@ def without(folder, command, asked, minutes, most, notes=None):
     finally:
         say("")
         for one in copies:
+            one.over = True
             one.stop()
         pool.shutdown()
         with contextlib.suppress(FileNotFoundError):  # A test can start a process in a session of its own. This name is in no other command.
