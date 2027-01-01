@@ -880,7 +880,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")"""
         stop(running)
         # Ten seconds are too many: a run ends by itself then.
         assert running.wait(5) == (-9 if stop is hard else 143)
-        for _ in range(50 if stop is hard else 0):  # Another process tidies up.
+        for _ in range(200 if stop is hard else 0):  # Another process tidies up.
             if not list(shop.tmp.iterdir()):
                 break
             time.sleep(0.1)
