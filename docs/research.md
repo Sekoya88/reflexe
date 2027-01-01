@@ -1078,6 +1078,11 @@ Then the same commits again, with `-x`:
 
 Agents start pytest without `-x` five times in six, in public sessions: 517 of 621.
 
+**In JavaScript it saves too little, and is not done.** `--bail=1` is the same option in Vitest and in Jest, where it stops after a file. [The
+rule](https://github.com/Sekoya88/reflexe/issues/229) was the same, on the 25 commits with one of them that took 20 seconds or more; 24 had an
+answer. The middle one saves 9 % of its time, and 4 save a quarter or more. The command there names the test files of the commit, so few tests
+are left after the first failure. A suite played whole can save more: nobody counted it, and you can type the option yourself.
+
 ### Files that the tests never open
 
 A part can go for two reasons: the tests look at too little, or they never open its file. [The rule was written before the
