@@ -889,6 +889,19 @@ runpy.run_path(sys.argv[0], run_name="__main__")"""
         assert len(found) >= count and all(map(gone, found)), found
 
 
+@shop
+def test_the_first_failure_is_enough(shop):
+    """The option goes to pytest, and to no other program."""
+    for words, asked in (("pytest tests", "pytest -x tests"), (".venv/bin/pytest", ".venv/bin/pytest -x"), ("python3 -m pytest -q", "python3 -m pytest -x -q"), ("uvx pytest", "uvx pytest -x"),
+                         ("uv run pytest -k run", "uv run pytest -x -k run"), ("timeout 9 /opt/bin/uv run py.test", "timeout 9 /opt/bin/uv run py.test -x"), ("pytest -m pytest", "pytest -x -m pytest"),
+                         *((same, same) for same in ("make pytest", "npm run pytest", "tox -e pytest", "docker compose run pytest", "uv run --with pytest run.py", "python3 pytest_all.py", "pytests"))):
+        assert without.until_a_failure(words.split()) == asked.split(), (words, without.until_a_failure(words.split()))
+    fake = shop.root.parent / "pytest"
+    fake.write_text(f"#!/bin/sh\n[ \"$1\" = -x ] && shift && exec '{sys.executable}' -S \"$@\"\n"), fake.chmod(0o755)
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
+    assert "-x" not in shop.expect(1, f"`{fake} test_cart.py` stays green without", tests=(str(fake), "test_cart.py")), "the command is shown as it was typed"
+
+
 def test_statements():
     def cut(text, name="cart.ts"):
         lines = without.lines_of(text.encode())

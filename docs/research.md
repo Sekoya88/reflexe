@@ -1055,6 +1055,29 @@ time. In Python the command was often the whole suite, elsewhere the test files 
 A machine of GitHub has fewer processors, so fewer copies work side by side there. Nobody measured it on these commits. And
 the table only holds the commits that had an answer: a suite of several minutes takes longer than that.
 
+In Python, our command already had `-x`. A person who types `pytest` waited longer than the table says, until the change below.
+
+### Stopping at the first failure
+
+`without` asks if a test fails. The first failure is the answer, and the rest of the suite only takes time. [The rule was written before the
+count](https://github.com/Sekoya88/reflexe/issues/227): pass `-x` to pytest if no answer changes, and if it saves a quarter of the time in the
+middle commit. Counted on 2027-01-01, on the 22 Python commits of the sections above that took 20 seconds or more, with a limit of 90 seconds.
+
+Each run without `-x` noted when its first test failed and when its last one ended. Between the two is what `-x` saves. 19 commits had an answer:
+
+| Share of the time saved | Least | Middle | Most |
+| --- | --- | --- | --- |
+| 19 commits | 4 % | 30 % | 74 % |
+
+Then the same commits again, with `-x`:
+
+- **The 15 commits with time for each part gave the same answer**, line for line, in three quarters of the time in the middle one.
+- **The 4 others had no time for 152 parts, then for 53.** The 174 lines that they named before are still named, with 17 more.
+- **The clock was no judge.** In a first try, other work kept the machine busy, and `-x` looked twice as slow. So each run measures itself.
+- **The quick commits were not counted.** The middle answer in Python takes 6 seconds, in the table above: there is little to save there.
+
+Agents start pytest without `-x` five times in six, in public sessions: 517 of 621.
+
 ### Files that the tests never open
 
 A part can go for two reasons: the tests look at too little, or they never open its file. [The rule was written before the

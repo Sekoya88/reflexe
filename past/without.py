@@ -53,6 +53,8 @@ TS_HEAD = re.compile(r"(?:#!.*\n)?(?:\s*/\*[\s\S]*?\*/)?")
 TS_CODES = r"TS(?!1\d{3}\b|170(?:02|08|14|15)\b)\d+"  # From 1000 to 1999, and for a tag of JSX without its other half, the piece that is left is no code.
 TS_REFUSED = re.compile(rf"error\S*\s+{TS_CODES}|{TS_CODES} \S*\[\S*ERROR")
 TS_FAILED = re.compile(r"^\s*\S*(?:Tests\b.* failed|[1-9]\d* fail(?:ing)?\b|FAILED\S* \| )|^\S+ fail [1-9]", re.M)
+# Behind these words only: in `make pytest` or `tox -e pytest`, the option would go to another program.
+PYTEST = re.compile(r"(?:^|\0-m\0|(?:^|[\0/])(?:uvx|(?:uv|poetry|pipenv|pdm|hatch|rye)\0run)\0)(?:[^\0]*/)?py\.?test(?=\0|$)")
 GENERATE_SECONDS = 60
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
 # Codex kills a command with no signal to hear, Claude Code soon after one. This shell, in a session of its own, sees that the tool
@@ -248,6 +250,11 @@ def copied(source, target, depth=3):
     return subprocess.run(["cp", *clone, source, target], stderr=subprocess.PIPE, text=True, errors="replace").stderr.splitlines()
 
 
+def until_a_failure(command):
+    """One test that fails is the answer: what the others say adds nothing."""
+    return PYTEST.sub(lambda found: found[0] + "\0-x", "\0".join(command), count=1).split("\0")
+
+
 class Copy:
     """The checkout as it is now, with what Git ignores: the tests need the packages that are installed."""
 
@@ -260,7 +267,7 @@ class Copy:
         self.folder = self.tree / os.path.relpath(folder, root)
         link = os.path.normpath(os.path.join(os.environ.get("PWD", folder), os.path.relpath(root, folder)))  # As the person came here.
         self.names = [root, link] if os.path.isabs(link) and link != root and os.path.realpath(link) == root else [root]
-        self.command = [self.moved(word) for word in command]
+        self.command = [self.moved(word) for word in until_a_failure(command)]
         self.env = {name: self.moved(value) for name, value in os.environ.items()}
         # Python trusts the date and the size of a file for its cache. In a worktree, the copy shares the index of the person.
         self.env.update(PYTHONDONTWRITEBYTECODE="1", GIT_OPTIONAL_LOCKS="0", CARGO_TERM_COLOR="never", PWD=str(self.folder))
