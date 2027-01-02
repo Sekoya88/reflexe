@@ -312,7 +312,7 @@ settings before starting. The audit says how many sessions it could not find.
 | `check; echo done`: the code is lost without a pipe | 1 % of all checks |
 | A test file behind a flag that takes a value, `node --import tsx a.test.ts`, or started by another path than `./` | 1 call in 56,257. `checks.tsv` can add it |
 | `(cd web && npm test) \| tail`, `{ ...; } \| tail`, `for ...; done \| tail` | 1 call in 56,257. The audit does not count them either |
-| Two pipes of the same size, one without a check | better silent than wrong |
+| Two pipes of the same size, one without a check | better silent than wrong. [13 of 136 checks in a pipe](research.md#two-pipes-of-the-same-size) of Claude Opus 5.6 |
 | A check in `$( )`, in a function, in the background, in `sh -c`, and in bash inside `( )` | out of reach, or too easy to blame the wrong check |
 | `set -x`, a `DEBUG` trap, and in bash the words of step 2 | the layer would show |
 | bash before 4.2 with `set -e`: the last pipe of a command | these versions exit with 0 after a fatal error when an `EXIT` trap is set, so the layer leaves first |

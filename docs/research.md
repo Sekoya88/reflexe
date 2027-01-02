@@ -180,6 +180,22 @@ Then both lists read 135,973 different commands of 212 people, from the three la
 It is little: 0.8 % more checks, and nothing for 171 of the 197 people who run one. For two people, it is 19 and 26 % of their checks. The names were chosen in commits,
 and these sessions hold few of them: nobody there runs `rubocop`, `phpstan` or `actionlint` behind a pipe.
 
+### Two pipes of the same size
+
+`ls src | head; pytest | tail -15`: the shell gives the codes of a pipe, not which pipe of the text it was. When one of two pipes of the same size holds no
+check, the layer stays silent, on purpose. We asked what this costs, and if the last word of the reader, `-15` here, should tell them apart.
+[Each rule was written before its count](https://github.com/Sekoya88/reflexe/issues/257).
+
+| Sessions | Commands | Silent for this reason | Asked, to build it |
+| --- | --- | --- | --- |
+| Public ones, a failed check in a pipe and a success at the end | 385, of 65 people | 4, of 3 people | 10 %, of 20 people |
+| Claude Opus 5.6 in our own benches, a check in a pipe read to its end | 136, in 75 sessions | 13 (9.6 %), in 3 benches | 10 %, in 3 benches |
+
+**Nothing is built, and the second count missed by one command.** The last word, or the reader, would have told 11 of the 13 apart.
+
+The second rule came after the first count, for a reason seen in it: 9 commands in 10 of the public sample come from older models, which write one pipe per
+command. The newest ones write 1.5 to 1.9. So this hole grows with the models, and a report from real work would be a reason to open it again.
+
 ## 2. What the agent believes next
 
 Of the 1,308 checks that lost their code, 360 were drawn at random and read twice. The second reading did not see the first.
