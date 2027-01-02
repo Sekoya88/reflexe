@@ -176,6 +176,10 @@ after the steps that install your project:
 
 <img src="docs/note.webp" width="702" alt="A diff on GitHub. Under the two lines that refuse an old coupon, a note says: No test would miss this. The tests stay green without this.">
 
+An agent reads it too. Told to merge a small pull request with a rule that no test holds, new sessions of Claude Opus 5.6 wrote the test first in
+10 of 10 with the action, and in 0 of 10 without: they saw the hole, merged, and said so afterwards. One sentence in their instructions did as
+well as the action. [Which one, and the limits](docs/guide.md#when-your-agent-merges-alone).
+
 On 29 of our own pull requests, those that change code and a test, it named a part in 10. 4 of these 10 got the missing test before the merge.
 [How we counted](docs/research.md#what-did-it-change-on-our-own-pull-requests). [What it needs, and what it does not do](docs/guide.md#on-each-pull-request).
 
