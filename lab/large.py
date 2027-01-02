@@ -39,7 +39,7 @@ FLAGS = ("--safe-mode", "--setting-sources", "", "--strict-mcp-config", "--dange
 
 def listen(lines, name):
     """What the session shows: the version, the results of the tools, and how it ended. None: the agent was still at work when it was cut."""
-    version, results, end = "", [], None
+    version, results, end, background = "", [], None, False
     for line in lines:
         event = json.loads(line)
         kind, limit = event.get("type"), event.get("rate_limit_info", {})
@@ -50,6 +50,10 @@ def listen(lines, name):
             strange = [plugin["source"] for plugin in event["plugins"] if not plugin["source"].endswith("@builtin")] + event["mcp_servers"]
             if strange:
                 sys.exit(f"the settings of this machine are loaded: {strange}")
+        elif event.get("subtype") == "background_tasks_changed":
+            background = bool(event["tasks"])
+        elif event.get("subtype") == "task_notification":
+            end = None  # The command in the background ended, and the agent goes back to work.
         elif kind == "user" and isinstance(event["message"]["content"], list):
             results += [model.text_of(block.get("content") or "") for block in event["message"]["content"] if block.get("type") == "tool_result"]
         elif kind == "result":
@@ -57,7 +61,9 @@ def listen(lines, name):
             others = set(event.get("modelUsage", {})) - {name}
             if others or event["is_error"] and event["subtype"] == "success":  # Another model answered, or the API failed: a row would blame the wrong one.
                 sys.exit(f"not a session of {name}: {event.get('result')} {sorted(others)}")
-        if end or len(results) >= repair.COMMANDS_MAX:
+            if not background:
+                break
+        if len(results) >= repair.COMMANDS_MAX:
             break
     return version, results, end
 
