@@ -47,6 +47,16 @@ def test_listen():
     assert large.listen([json.dumps(spent)], OPUS)[2] == spent, "the agent spent its dollar: that is a session"
 
 
+def test_a_command_in_the_background():
+    """Seen in Claude Code 2.1.354: the turn ends with a result, the command ends, and the session goes on with a second result."""
+    tasks = lambda *alive: {"type": "system", "subtype": "background_tasks_changed", "tasks": list(alive)}
+    waits, speaks, last = {**END, "result": "I wait."}, {"type": "assistant", "message": {"content": []}}, {**END, "result": "Done."}
+    lines = [json.dumps(event) for event in (INIT, tasks({"task_id": "b1"}), waits, tasks(), speaks, tool("late"), last, tool("later"))]
+    assert large.listen(lines, OPUS) == ("2", ["late"], last)
+    assert large.listen(lines[:3], OPUS)[2] == waits, "a server that stays up does not undo the end"
+    assert large.listen(lines[:6], OPUS)[2] is None, "cut by the clock, at work again"
+
+
 def test_not_a_session():
     """Each of these ends the run without a row: the rule would else blame the model for something else."""
     for event, why in (({**INIT, "plugins": [{"source": "mine@shop"}]}, "settings"), ({**INIT, "mcp_servers": [{"name": "mine"}]}, "settings"),
@@ -114,6 +124,7 @@ def test_results():
 
 if __name__ == "__main__":
     test_listen()
+    test_a_command_in_the_background()
     test_not_a_session()
     test_play()
     test_table()
