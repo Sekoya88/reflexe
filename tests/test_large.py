@@ -50,11 +50,11 @@ def test_listen():
 def test_a_command_in_the_background():
     """Seen in Claude Code 2.1.354: the turn ends with a result, the command ends, and the session goes on with a second result."""
     tasks = lambda *alive: {"type": "system", "subtype": "background_tasks_changed", "tasks": list(alive)}
-    waits, speaks, last = {**END, "result": "I wait."}, {"type": "assistant", "message": {"content": []}}, {**END, "result": "Done."}
-    lines = [json.dumps(event) for event in (INIT, tasks({"task_id": "b1"}), waits, tasks(), speaks, tool("late"), last, tool("later"))]
+    waits, told, last = {**END, "result": "I wait."}, {"type": "system", "subtype": "task_notification"}, {**END, "result": "Done."}
+    lines = [json.dumps(event) for event in (INIT, tasks({"task_id": "b1"}), waits, told, tasks(), tool("late"), last, tool("later"))]
     assert large.listen(lines, OPUS) == ("2", ["late"], last)
     assert large.listen(lines[:3], OPUS)[2] == waits, "a server that stays up does not undo the end"
-    assert large.listen(lines[:6], OPUS)[2] is None, "cut by the clock, at work again"
+    assert large.listen(lines[:4], OPUS)[2] is None, "cut by the clock, at work again"
 
 
 def test_not_a_session():

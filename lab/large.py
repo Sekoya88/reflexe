@@ -52,8 +52,8 @@ def listen(lines, name):
                 sys.exit(f"the settings of this machine are loaded: {strange}")
         elif event.get("subtype") == "background_tasks_changed":
             background = bool(event["tasks"])
-        elif kind == "assistant":
-            end = None  # The command in the background ended, and the agent is at work again.
+        elif event.get("subtype") == "task_notification":
+            end = None  # The command in the background ended, and the agent goes back to work.
         elif kind == "user" and isinstance(event["message"]["content"], list):
             results += [model.text_of(block.get("content") or "") for block in event["message"]["content"] if block.get("type") == "tool_result"]
         elif kind == "result":
