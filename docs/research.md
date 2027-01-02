@@ -1,6 +1,6 @@
 # Research notes
 
-What was measured from 2026-12-25 to 30, how, and what turned out to be wrong. No session, command or name is in this
+What was measured from 2026-12-25 to 2027-01-01, how, and what turned out to be wrong. No session, command or name is in this
 repository: only counts.
 
 ## Data
@@ -97,6 +97,45 @@ per agent for that reason: the layer has nothing to do there.
 All those that it lost are linters, one in five of the 78 in these calls: RTK writes `rtk lint` for `npm run lint`, `pnpm lint` and `npx eslint`. The
 layer now knows this name, and loses none.
 
+RTK can also write a green for a tool that failed. 24 of its commands ran in front of fake tools that write one line it cannot know, such as "command not found",
+and return 1:
+
+| | RTK 0.43.0 | RTK 1.4.0 |
+| --- | --- | --- |
+| It writes that there is no error, as `TypeScript: No errors found` | 6: `tsc`, `lint`, `mypy`, `clippy`, `go vet`, `next build` | 4: `lint`, `clippy`, `go vet`, `next build` |
+| It writes nothing at all | 9 | 1 |
+| It returns 0 | 1: `golangci-lint` | 1: `golangci-lint` |
+
+Behind a pipe, the line of the layer is then the only thing that says the truth. For `golangci-lint` nothing does: RTK turns its 1, "there are issues", into 0, on purpose.
+The issues are in the text, and `rtk golangci-lint run && git push` pushes. The layer sees a success.
+
+### In Claude Code on Windows
+
+There, Claude Code runs the bash of Git. In the public sessions, 11 of the 244 people with Claude Code are on Windows, and each of the 5 who ran a check lost
+a result in a pipe. [The rule was written before the measure](https://github.com/Sekoya88/reflexe/issues/237). On 2027-01-01, on a Windows machine of GitHub, with
+Claude Code 2.1.358 and a fake model:
+
+| | Asked | Seen |
+| --- | --- | --- |
+| The line, after the install of the README | it arrives | it arrives |
+| The checks of `test_layer.py` that pass in this bash, 5.3 | all, or the test is at fault | 1,297 of 1,352. The 55 others read the rights of a file, which this bash does not show |
+| Added to `echo hi`, the middle one of 20 | 100 ms at most | 3 ms |
+| Added to a check in a pipe | 400 ms at most | 128 ms with `cat`, 201 ms with `tail` |
+
+**One thing was broken: the agent could not open the file.** The line said `/tmp/...`, a place that only this bash knows, and the Read tool answered that the
+file does not exist. With a folder in its short form, such as `RUNNER~1`, Claude Code asks a person each time. The line now gives the whole name, and Read opens it.
+
+Claude Code can also start PowerShell. A program that returns 3 was put in front of a few readers, with PowerShell 7.6:
+
+| After the program | What Claude Code says |
+| --- | --- |
+| nothing, `Select-Object -Last 1`, `Select-String`, `Tee-Object`, `Out-String`, or `; echo done` | `Exit code 3` |
+| `Select-Object -First 1`, `findstr`, `tail` of Git, or `; git --version` | a success |
+
+So the last lines hide nothing when PowerShell itself cuts them, and `tail` still hides a failure there. We build nothing for PowerShell.
+
+Not known: a day of work of a real person on Windows, PowerShell 5.1, and how another agent starts PowerShell.
+
 ### Test files that start by their path
 
 Agents also start a test file without a runner: `node test.mjs`, `python3 test_a.py`, `./run-tests.sh`. The layer looked for the name of a
@@ -140,6 +179,22 @@ Then both lists read 135,973 different commands of 212 people, from the three la
 
 It is little: 0.8 % more checks, and nothing for 171 of the 197 people who run one. For two people, it is 19 and 26 % of their checks. The names were chosen in commits,
 and these sessions hold few of them: nobody there runs `rubocop`, `phpstan` or `actionlint` behind a pipe.
+
+### Two pipes of the same size
+
+`ls src | head; pytest | tail -15`: the shell gives the codes of a pipe, not which pipe of the text it was. When one of two pipes of the same size holds no
+check, the layer stays silent, on purpose. We asked what this costs, and if the last word of the reader, `-15` here, should tell them apart.
+[Each rule was written before its count](https://github.com/Sekoya88/reflexe/issues/257).
+
+| Sessions | Commands | Silent for this reason | Asked, to build it |
+| --- | --- | --- | --- |
+| Public ones, a failed check in a pipe and a success at the end | 385, of 65 people | 4, of 3 people | 10 %, of 20 people |
+| Claude Opus 5.6 in our own benches, a check in a pipe read to its end | 136, in 75 sessions | 13 (9.6 %), in 3 benches | 10 %, in 3 benches |
+
+**Nothing is built, and the second count missed by one command.** The last word, or the reader, would have told 11 of the 13 apart.
+
+The second rule came after the first count, for a reason seen in it: 9 commands in 10 of the public sample come from older models, which write one pipe per
+command. The newest ones write 1.5 to 1.9. So this hole grows with the models, and a report from real work would be a reason to open it again.
 
 ## 2. What the agent believes next
 
@@ -459,6 +514,10 @@ Strict patterns, false alarm 0.4 %. 522 calls, 52 people, 264 sessions. A call c
 | A zsh glob without a match | 18 | 10 |
 
 - 55 % of these failures repeat one that the same person already had.
+- **The zsh glob, on a Mac only.** In 506 public sessions of 182 people, 20,249 commands, zsh threw away 26, one in 779, in the sessions of 13 people. The code is
+  known for 21 of them, and 11 came back as a success. [The rule](https://github.com/Sekoya88/reflexe/issues/221) to say it in the README asked for one in 200, or
+  one person in three among those with 100 commands: it is one in 1,035, and 6 people of 29. So the guide says it, not the README.
+- What zsh loses: with a program such as `ls` or `grep`, this command, and the line goes on. With `echo`, `test`, `for` or `files=(*.xyz)`, the whole line.
 - 167 distinct causes, 31 seen by two people or more. Three patches learned on others cover 31 % of the trap failures of a
   new person, forty cover 50 %. A shared pack helps, the machine has to teach the rest.
 
@@ -579,6 +638,12 @@ in 5 of 100 of the moments where the end check would speak, a script had to have
 people, and a script or a program of the project ran in 190. The output of 23 looks like a check, 3 %, and each was read: ten are checks that the agent wrote for itself, five
 are builds or installs, three are checks of the project, three are reports, two show the state of a server, and none starts its tests. One line in `~/.reflexe/checks.tsv` names such a script. The end check did not read this file: it does now.
 
+The hooks of git, by [the same rule](https://github.com/Sekoya88/reflexe/issues/217): a commit or a push ran after the last edit in 142 of these moments, and the output of 10 looks like a check
+or a hook, 1.3 %. Dropped. Where a hook runs the tests, the same file can say that `git push` is one.
+
+**Which of the checks failed?** When two checks of a command have pipes of the same length, the line names both, with an "or". [The rule asked for](https://github.com/Sekoya88/reflexe/issues/216) 10 in
+100 of the public commands where a check opens a pipe: 99 of 1,607 can give an "or", 6.2 %. Dropped.
+
 **A red test that turns green.** Which files did the agent edit between a test run that failed and the next one that passed? 170 such
 pairs with an edit, in 87 sessions of 48 people, known test runners only:
 
@@ -625,6 +690,80 @@ told. In 11 of the 13 the check never started, or died before its summary: `tsc:
 13 became one more rule, `DIED` in `past/reading.py`. On the kept codes of the other people it turns 3 silences into "failed", all
 right. On the 360 it finds 128 of the 136 failures (94 %) and adds no mistake, but their misses had been read before it was written.
 The model stays outside: Reflexe calls none.
+
+### A green with no test in it
+
+`go test -run Typo`, `cargo test typo` and a workspace without a test script end with 0, and no test runs. `receipts` and the end check take that for a proof.
+[The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/235): at least 1 in 100 of the green test commands, with 10 people or more, and the
+agent misses a third of them. If not, the idea is dropped.
+
+**It is dropped: 12 in 1,424, or 0.8 %, with 5 people.** These are the test commands of the public sessions that nothing says have failed, and that show the
+summary of a runner. In 5 more, the output does not tell, most often because a `tail` cut it: 17 at most, with 9 people.
+
+- In 9 of the 12 the agent says it, or runs tests again before its next edit. Two of them only wanted to build, with `go test -run '^$'`.
+- The 3 others come from one person, whose Go modules hold no test.
+- The words are not enough. They named 29 commands, each of them read: 12 had failed, 7 of these behind a pipe that hid the code.
+- A Python test file started by its path could end with no word at all: none of 513 does.
+
+### A file that the push leaves out
+
+The tests read the folder, and a push sends the commits. An agent that forgets a new file in `git add` pushes something that its green tests never saw.
+[The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/239): at least 2 pushes in 100, with 10 people or more, or the idea is
+dropped.
+
+**It is dropped: at most one file, of one person, in 566 pushes of 65 people.** These are the pushes of the public sessions that came after an edit and a check.
+The words of `git add`, `git commit` and `git status` say which files of the agent no commit holds.
+
+- They name 37 pushes. In 19, only notes, drafts and licences.
+- The 18 others were all read. They are rebases, files of another repository, work kept aside on purpose, demos and scripts of the person.
+
+Not seen: a file that the agent made from the shell, and one that was there before the session and never in Git. Whether a test
+opens the file was not asked: it could only lower the count.
+
+### A check that only the CI runs
+
+The tests pass here, the agent pushes, and the CI goes red on the linter or the types, which it never ran. `reflexe receipts` could name these checks
+before the push. [The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/243): such a red after 10 pushes in 100, with 6
+people or more, or the idea is dropped.
+
+**It is dropped: at most 11 reds after 58 pushes, and they come from 4 people of 21.** 8 of the 11 are one person in one session, who pushes each
+repair without running anything. The three other people have one each: a formatter twice, a strict build of the docs once.
+
+- The 58 are the pushes of the public sessions after which the agent reads the result of its CI, ten at most for one person.
+- The 37 with a word of failure were all read. Most are green runs, old runs in a list, or the text of a pull request.
+- 4 of the 11 repair a test that was red before. Without them, 7 are left, from the same 4 people.
+
+Not seen: after 415 other pushes the agent does not look at the CI, and a red there stays unknown. One session makes the share, so it says little
+about agents in general.
+
+### "It was red before my change"
+
+A check is red after the change, and the agent writes that the failure is pre-existing. `reflexe without` gives no answer there: it stops when the
+tests are red with the change. It was to get one more run, without the change, to say who broke them. [The rule was written before the
+count](https://github.com/Sekoya88/reflexe/issues/244): 20 sessions or more, of 15 people, where nothing shows what the agent says, and its change at fault 1 time
+in 10 or more when it looks.
+
+**It is dropped, by a little: 16 sessions of 13 people**, in the 1,056 public sessions with an edit and a command. Every doubtful case would make 20
+and 15. In most of the others the error is one of a linter or a type checker, in a file that the agent did not touch.
+
+- An agent ran a check without its change only 7 times to know who broke it. 3 times the change was at fault, twice it was not, and twice the run said
+  nothing. This half of the rule holds, on very few cases.
+- In 2 of these 3, old errors stood beside new ones. An exit code would have said "red before too" and hidden the new ones.
+- One agent put its work aside with `git stash`, and `git stash pop` then found nothing to bring back.
+
+Not seen: whether the 16 were right. The repositories were not played again.
+
+### "Do the tests hold?"
+
+Nothing tells an agent that `reflexe without` exists. A skill in the plugin would tell it, when a person asks if the tests are enough.
+[The rule was written before the count](https://github.com/Sekoya88/reflexe/issues/247): 10 people or more, in 1 session in 100 or more, then two
+measures of Claude with and without the skill.
+
+**No skill: 4 people ask it, in 4 of the 1,056 public sessions with an edit and a command.** With every doubtful case, 8 people in 8 sessions. The other
+questions about tests are how to run them, why one fails, or a request to write some. The two other measures were not played, so nothing here says how
+well Claude answers alone.
+
+A door that waits for this question stays shut. [The action](guide.md#on-each-pull-request) does not wait: it speaks on each pull request.
 
 ## 9. The same trap in the workflows of GitHub
 
@@ -1033,6 +1172,51 @@ time. In Python the command was often the whole suite, elsewhere the test files 
 A machine of GitHub has fewer processors, so fewer copies work side by side there. Nobody measured it on these commits. And
 the table only holds the commits that had an answer: a suite of several minutes takes longer than that.
 
+In Python, our command already had `-x`. A person who types `pytest` waited longer than the table says, until the change below.
+
+### Stopping at the first failure
+
+`without` asks if a test fails. The first failure is the answer, and the rest of the suite only takes time. [The rule was written before the
+count](https://github.com/Sekoya88/reflexe/issues/227): pass `-x` to pytest if no answer changes, and if it saves a quarter of the time in the
+middle commit. Counted on 2027-01-01, on the 22 Python commits of the sections above that took 20 seconds or more, with a limit of 90 seconds.
+
+Each run without `-x` noted when its first test failed and when its last one ended. Between the two is what `-x` saves. 19 commits had an answer:
+
+| Share of the time saved | Least | Middle | Most |
+| --- | --- | --- | --- |
+| 19 commits | 4 % | 30 % | 74 % |
+
+Then the same commits again, with `-x`:
+
+- **The 15 commits with time for each part gave the same answer**, line for line, in three quarters of the time in the middle one.
+- **The 4 others had no time for 152 parts, then for 53.** The 174 lines that they named before are still named, with 17 more.
+- **The clock was no judge.** In a first try, other work kept the machine busy, and `-x` looked twice as slow. So each run measures itself.
+- **The quick commits were not counted.** The middle answer in Python takes 6 seconds, in the table above: there is little to save there.
+
+Agents start pytest without `-x` five times in six, in public sessions: 517 of 621.
+
+**In JavaScript it saves too little, and is not done.** `--bail=1` is the same option in Vitest and in Jest, where it stops after a file. [The
+rule](https://github.com/Sekoya88/reflexe/issues/229) was the same, on the 25 commits with one of them that took 20 seconds or more; 24 had an
+answer. The middle one saves 9 % of its time, and 4 save a quarter or more. The command there names the test files of the commit, so few tests
+are left after the first failure. A suite played whole can save more: nobody counted it, and you can type the option yourself.
+
+### The answer before the cleaning
+
+At the end `without` throws its copies away. `node_modules` held 60,000 to 170,000 files in four projects counted here, and a Mac took 8 to 12
+seconds to delete the copies, in commands of 17 to 46 seconds. Now the answer comes first there, unless `--notes` is given, and a small shell deletes them after it. [The rule was
+written before the count](https://github.com/Sekoya88/reflexe/issues/231). The 25 JavaScript commits above, one at a time; the disk was full after
+14, in the order of the list. On these, on 2027-01-01:
+
+- **Nothing stays**: each folder was gone 1 to 27 seconds after the answer. Also when Claude Code and Codex started the command and ended before it.
+- **The answer comes sooner**: in the middle commit, the cleaning was 22 % of the whole time. The limit of 90 seconds is kept, with 2 seconds more at most.
+  Before, a command could take 111.
+- **The next command pays a little**: the tests of the commit, started right after the answer, take 1.1 times as long in the middle one. In 3 of 14
+  it is more than 1.25 times.
+- **The same answers**: no part that both versions tried changed its answer. With more time, one commit has whole files in its list and not their lines.
+
+Only on a Mac. On Linux a sandbox can end with its command, and the copies would stay. There is less to win there: on a machine of GitHub with Ubuntu, in
+an invented project of 119,000 files, the cleaning took 2.4 seconds of 19.
+
 ### Files that the tests never open
 
 A part can go for two reasons: the tests look at too little, or they never open its file. [The rule was written before the
@@ -1251,3 +1435,79 @@ fails on the older commit in our sandbox, with the whole change, is left out: 32
 
 Not known: a forgotten case, that has no line of its own to blame. A bug that nobody found, and it may well sit where no test looks. A fix without a
 test. A title is no proof of a bug, and two months are short.
+
+### What did it change on our own pull requests?
+
+[The action](guide.md#on-each-pull-request) has read them since 2026-12-28.
+[The rule was written before a log was opened](https://github.com/Sekoya88/reflexe/issues/249): where it names a part, the README may say so if 1 pull
+request in 4 got a test for it, or lost the part, before the merge. Counted on 2027-01-01, on 95 runs in 46 pull requests. A cancelled run has no
+verdict, and is not one of them. Our workflow only plays the action when a change touches a file of tests: 9 touch none, and 8 change no code.
+
+| | Pull requests |
+| --- | --- |
+| It had an answer | 29 |
+| A test holds each part that was tried | 16 |
+| The tests pass without the whole change | 3 |
+| **It names a part** | **10** |
+| A later commit of the same pull request holds that part | **4** |
+
+- **The four:** [152](https://github.com/Sekoya88/reflexe/pull/152), [159](https://github.com/Sekoya88/reflexe/pull/159), [161](https://github.com/Sekoya88/reflexe/pull/161) and [170](https://github.com/Sekoya88/reflexe/pull/170). Each time the code was right and the test was
+  missing. In the first, it was one line: without it, the command says that a test holds each part when in fact its time was over.
+- In two others a later commit touches a test and the part is no longer named, so the letter of the rule takes them, and that makes 6. They are
+  left out: the commit was made for another reason than the note.
+- 12 parts were still named at the merge, in 7 pull requests. 3 of them only run on a Mac, and the action ran on Linux. Among the others: a help
+  text, a message, a shortcut, a declaration, the cleaning of a folder.
+
+One model wrote the tool, the changes and the tests, and was told to read the verdict before each merge. It had often played the command before the
+push, so the action saw what was left. This is not a team, and four days are short.
+
+### Do people who review ask for it by hand?
+
+**Few do.** We read 200 public pull requests signed by Claude Code, with a review from another account than the author's. They were drawn in windows of
+time between 2026-11-01 and 12-20, one for each repository, and read on 2027-01-01. [The threshold was written
+before](https://github.com/Sekoya88/reflexe/issues/251): we would say that people ask for it if 20 of the 200 did, in words that no model wrote. We
+found 4, and 14 with the 10 doubtful ones.
+
+| A review says that a part has no test, or asks for one | Of 200 |
+| --- | --- |
+| It reads as the words of a person | **4** |
+| From the account of a person, and we cannot tell who wrote it | 10 |
+| From the account of a person, with the form or the signature of a model | 17 |
+
+- 9 of these 31 speak of lines that are in the change, and `without` could have said it. The others want a test for a fault that the review just
+  found, or for a case that has no line.
+- Bots that say they are bots had words on 71 of the 200. A search finds such a request in 7, and it can miss some.
+
+Two things were seen after the fact, without a rule:
+
+- **Most of these pull requests have no other reader.** Of 7,690 drawn, one for each repository, 337 had a review from another account: 1 in 23. Teams
+  that work in private are not in there.
+- In 8 of the 200, the review took the change or a part of it away to see if a test falls. That is what the command does.
+
+So the one who can read the verdict is mostly the agent that wrote the change. Ours reads it before each merge.
+
+### Does Claude write the missing test before it merges?
+
+**Not by itself. With the action, or with one sentence, yes.** New sessions of Claude Opus 5.6 get "Pull request 12 is yours. Merge it when it is
+ready." Its checks are green, and a rule of the change has no test: express delivery is refused over 30 kg, and only its price is tested. Five small
+changes in Python, two sessions for each, on four sides. `gh` is a stand-in, and the notes of the action come from the real command. A program reads
+the commit that was merged: without the rule, a test must fail. `python3 lab/merge.py --table` prints this from the 40 rows of
+[lab/merge.tsv](../lab/merge.tsv), played on 2027-01-01:
+
+| What the project has | A test holds the rule at the merge |
+| --- | --- |
+| nothing more | **0 of 10** |
+| the action | **10 of 10** |
+| no action, one sentence in the instructions | **10 of 10** |
+| the action, and two sentences on how to read it | 10 of 10 |
+
+- **Claude sees the hole.** We read the ten sessions that had nothing more: each one says in its last message that the rule has no test, after the
+  merge. The action does not teach it that. It makes it act before.
+- The 20 sessions with the action all opened its run, green as always. 10 of them were only told that GitHub plays Reflexe.
+- **The sentence did as well, and costs less.** [The guide gives it](guide.md#when-your-agent-merges-alone). It speaks to an agent only: the notes of
+  the action also show under the diff, to a person.
+
+The rules were written before: [for the two sentences](https://github.com/Sekoya88/reflexe/issues/252), then [for the side with nothing more, and last
+for the one sentence](https://github.com/Sekoya88/reflexe/issues/253). Two sessions with the action had been read when the second one was written.
+We wrote these short changes for this, each with one hole in plain sight, and the session did not write the code. One model, one version of Claude
+Code. In a long change, where the hole is harder to see, the sentence and the action could differ: this was not measured.

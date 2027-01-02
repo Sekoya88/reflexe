@@ -53,8 +53,17 @@ TS_HEAD = re.compile(r"(?:#!.*\n)?(?:\s*/\*[\s\S]*?\*/)?")
 TS_CODES = r"TS(?!1\d{3}\b|170(?:02|08|14|15)\b)\d+"  # From 1000 to 1999, and for a tag of JSX without its other half, the piece that is left is no code.
 TS_REFUSED = re.compile(rf"error\S*\s+{TS_CODES}|{TS_CODES} \S*\[\S*ERROR")
 TS_FAILED = re.compile(r"^\s*\S*(?:Tests\b.* failed|[1-9]\d* fail(?:ing)?\b|FAILED\S* \| )|^\S+ fail [1-9]", re.M)
+# Behind these words only: in `make pytest` or `tox -e pytest`, the option would go to another program.
+PYTEST = re.compile(r"(?:^|(?:^|[\0/])(?:python[\d.]*(?:\0-[^\0]+)*\0-m|(?:coverage|uv)\0run\0-m|uvx|(?:uv|poetry|pipenv|pdm|hatch|rye)\0run)\0)(?:[^\0]*/)?py\.?test(?=\0|$)")
 GENERATE_SECONDS = 60
 COPIES_MAX = 4  # Tests use several processors themselves: one copy for two of them.
+# Codex kills a command with no signal to hear, Claude Code soon after one. This shell, in a session of its own, sees that the tool
+# is gone: its input ends. It throws the copies away, if they are still there. Behind `&`, dash gives an empty input: a third name keeps the real one.
+KEEPER = """exec 3<&0; (trap '' HUP INT TERM; IFS= read -r home; cat; mv "$home" "$home-" || exit
+pkill -KILL -f "${home##*/}"; for group in "$home-"/*/group; do kill -s KILL -- "-$(cat "$group")"; done
+rm -rf "$home-" || { chmod -R u+rwX "$home-"; rm -rf "$home-"; }) <&3 >/dev/null 2>&1 &"""
+# A run writes its own number, then becomes the tests. Killed before, the tool leaves a run with this path in its command, or one that cannot write: no tests.
+KNOWN = ["sh", "-c", 'echo $$ >"$1" && shift && exec "$@"', "sh"]
 # To throw a copy away takes longer than to make it on a Mac, where it shares its blocks.
 AWAY = 2 if sys.platform == "darwin" else 1
 C_CODE = re.compile(r"\.[ch](?:c|h|pp|xx)?$")
@@ -243,11 +252,16 @@ def copied(source, target, depth=3):
     return subprocess.run(["cp", *clone, source, target], stderr=subprocess.PIPE, text=True, errors="replace").stderr.splitlines()
 
 
+def until_a_failure(command):
+    """One test that fails is the answer: what the others say adds nothing."""
+    return PYTEST.sub(lambda found: found[0] + "\0-x", "\0".join(command), count=1).split("\0")
+
+
 class Copy:
     """The checkout as it is now, with what Git ignores: the tests need the packages that are installed."""
 
     def __init__(self, root, command, folder, home):
-        self.root, self.home, self.running, self.compiled, self.typed, self.untyped = root, Path(home), None, False, (), False
+        self.root, self.home, self.running, self.over, self.compiled, self.typed, self.untyped = root, Path(home), None, False, False, (), False
         self.tree, self.date = self.home / "tree" / Path(root).name, 0  # A project can be called "output" or "t", as our own files next to it.
         self.tree.parent.mkdir(parents=True)
         for line in [line for line in copied(root, str(self.tree)) if "socket" not in line][:1]:
@@ -255,7 +269,7 @@ class Copy:
         self.folder = self.tree / os.path.relpath(folder, root)
         link = os.path.normpath(os.path.join(os.environ.get("PWD", folder), os.path.relpath(root, folder)))  # As the person came here.
         self.names = [root, link] if os.path.isabs(link) and link != root and os.path.realpath(link) == root else [root]
-        self.command = [self.moved(word) for word in command]
+        self.command = [self.moved(word) for word in until_a_failure(command)]
         self.env = {name: self.moved(value) for name, value in os.environ.items()}
         # Python trusts the date and the size of a file for its cache. In a worktree, the copy shares the index of the person.
         self.env.update(PYTHONDONTWRITEBYTECODE="1", GIT_OPTIONAL_LOCKS="0", CARGO_TERM_COLOR="never", PWD=str(self.folder))
@@ -318,17 +332,18 @@ class Copy:
             if seconds <= 0:
                 return None
             try:
-                self.running = running = subprocess.Popen(self.command, cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
+                self.running = running = subprocess.Popen([*KNOWN, str(self.home / "group"), *self.command], cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, stdout=output, stderr=output, start_new_session=True)
             except OSError as error:
                 output.write(str(error).encode())
                 return False
             try:
-                return running.wait(seconds) == 0
+                return None if self.over else running.wait(seconds) == 0  # The end came while it started: nobody else stops this run.
             except subprocess.TimeoutExpired:
                 return None
             finally:
                 self.stop()
                 running.wait()
+                (self.home / "group").unlink(missing_ok=True)
 
     def stop(self):
         running, self.running = self.running, None
@@ -585,19 +600,23 @@ def without(folder, command, asked, minutes, most, notes=None):
     tops = {part.name: part.start + 1 for part in reversed(parts)}
     typed = shown("; ".join(command[-1].split("\n")).strip("; ") if SHELL.match(" ".join(command[:-1])) else " ".join(command))
     say = (lambda text: print(f"\r\033[K{text}", end="", file=sys.stderr, flush=True)) if sys.stderr.isatty() else lambda text: None
+    # A Mac throws the copies away after the answer. On Linux, a sandbox can end with its command, and a job of GitHub kills what it left: they would stay.
+    waits = sys.platform != "darwin" or bool(notes)
     home, copies, pool = tempfile.mkdtemp(prefix="reflexe-without-"), [], ThreadPoolExecutor(most)
+    keeper = subprocess.Popen(["sh", "-c", KEEPER], stdin=subprocess.PIPE, start_new_session=True, text=True)
     try:
+        print(home, file=keeper.stdin, flush=True)
         start = time.monotonic()
         copies.append(copy := Copy(root, command, folder, Path(home, "0")))
         # A large checkout takes long to copy, and to throw away.
         at = time.monotonic()
-        cost, ends = at - start, start + minutes * 60 - AWAY * (at - start)
-        nothing, whole = None, copy.run(ends - at)
+        cost, ends = at - start, start + minutes * 60 - waits * AWAY * (at - start)
+        nothing, whole = None, pool.submit(copy.run, ends - at).result()  # A signal cuts the main thread only, never a start of the tests.
         slow = time.monotonic() - at
         if whole:
             # A slow suite leaves no time to try the copies.
             while len(copies) < most and slow < minutes * 15 and (1 + AWAY) * cost * (len(copies) + 1) < minutes * 15:
-                ends -= AWAY * cost
+                ends -= waits * AWAY * cost
                 copies.append(one := Copy(root, command, folder, Path(home, str(len(copies)))))
                 (one.home / "t").mkdir()  # Pytest deletes old folders there, now and then one that another run just made. Short: a socket has 104 bytes for its path.
                 one.env["TMPDIR"] = str(one.home / "t")
@@ -610,7 +629,7 @@ def without(folder, command, asked, minutes, most, notes=None):
                 slow = max(slow, time.monotonic() - at)
             else:  # Side by side, the tests disturb each other: a port, a file, the processors. One copy tells the truth.
                 del copies[1:]
-                nothing = copy.run(min(3 * slow + 10, ends - time.monotonic()))
+                nothing = pool.submit(copy.run, min(3 * slow + 10, ends - time.monotonic())).result()
             for name, lines in now.items():
                 copy.write(name, lines)
             names = git(root, "diff", "--name-only", "--no-renames", "-z", base) + git(root, "ls-files", "-o", "--exclude-standard", "-z")
@@ -624,7 +643,7 @@ def without(folder, command, asked, minutes, most, notes=None):
         alone = nothing and any(before[name] is None and (code_of(name, lines) < len(lines) or named(name, lines)) for name, lines in now.items() if lines is not None)
         nothing = nothing and not alone
         if nothing:
-            blind = copy.elsewhere(min(3 * slow + 10, ends - time.monotonic()))
+            blind = pool.submit(copy.elsewhere, min(3 * slow + 10, ends - time.monotonic())).result()
             if blind:
                 return no_answer(notes, f"`{typed}` passes with all the code broken too, tests included. It does not test a copy of this checkout: a build made before, a full path, or no test at all")
             # Time left, and it hangs: it was green before, so it does read this copy.
@@ -635,14 +654,17 @@ def without(folder, command, asked, minutes, most, notes=None):
     finally:
         say("")
         for one in copies:
+            one.over = True
             one.stop()
         pool.shutdown()
         with contextlib.suppress(FileNotFoundError):  # A test can start a process in a session of its own. This name is in no other command.
             subprocess.run(["pkill", "-KILL", "-f", os.path.basename(home)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        shutil.rmtree(home, ignore_errors=True)
-        if os.path.exists(home):  # A folder that nobody may write in, as Go makes.
+        if waits:
+            shutil.rmtree(home, ignore_errors=True)
+        if waits and os.path.exists(home):  # A folder that nobody may write in, as Go makes.
             subprocess.run(["chmod", "-R", "u+rwX", home], stderr=subprocess.DEVNULL)
             shutil.rmtree(home, ignore_errors=True)
+        keeper.communicate()
     spent = f"{runs + 2 + bool(nothing)} runs, {time.monotonic() - start:.0f} s."  # Those that only try a copy say nothing of the change.
     if nothing:
         print(f"`{typed}` passes without any of this change too. It proves nothing about it.")
@@ -679,6 +701,12 @@ def without(folder, command, asked, minutes, most, notes=None):
     return 1 if nothing or free or unread else 2 if left or unbuilt else 0
 
 
+def ended(*_):
+    """The tests and the copy go away with it. Claude Code sends the signal twice: the second one would cut that."""
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    sys.exit(143)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="reflexe without", description=__doc__, usage="%(prog)s [--base COMMIT] [--minutes N] [--copies N] [--notes COMMIT] -- <test command>")
     parser.add_argument("--base", metavar="COMMIT", help="what the change starts from (default: where this branch left the main one)")
@@ -690,7 +718,7 @@ def main():
     command = asked.command[1:] if asked.command[:1] == ["--"] else asked.command
     if not command:
         parser.error("which tests? reflexe without -- npm test")
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # The tests and the copy go away with it.
+    signal.signal(signal.SIGTERM, ended)
     return without(os.path.realpath("."), command, asked.base, asked.minutes, max(1, min(COPIES_MAX, asked.copies)), asked.notes)
 
 

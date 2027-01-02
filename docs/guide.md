@@ -77,6 +77,18 @@ Clone it, and write `~/reflexe/bin/reflexe` where this guide writes `reflexe`. `
 git clone https://github.com/Sekoya88/reflexe ~/reflexe
 ```
 
+### On Windows
+
+Claude Code only, with the bash of [Git for Windows](https://git-scm.com/downloads/win). The line of [the table](#your-agent) installs it. To
+type `reflexe` yourself, in Git Bash: `npm install -g github:Sekoya88/reflexe`. `npx` does not start it there.
+
+- It follows what Claude Code runs with its Bash tool. It does not see its PowerShell tool, which is
+  [on by default for some accounts](https://code.claude.com/docs/en/tools-reference) and
+  [hides fewer failures](research.md#in-claude-code-on-windows). With `CLAUDE_CODE_USE_POWERSHELL_TOOL=0`, everything goes through bash.
+- **It takes something away from PowerShell.** When another hook keeps a variable in `CLAUDE_ENV_FILE`, its commands no longer get it. Claude
+  Code passes these variables to PowerShell only if the file holds nothing else, and we add one line to it. Commands in bash still get them.
+- Nobody has tried the rest there: `setup`, `without`, `receipts`, `prove`, the night, and the other agents.
+
 ## Is it on?
 
 Ask your agent: "Run `reflexe canary | tail -1` and repeat all you saw." The canary is a check that always fails, and its last line looks
@@ -191,7 +203,8 @@ before, or no test at all.
 
 The change is the code that differs from the main branch, committed or not. `--base HEAD` keeps only what is not committed. It stops after
 a minute and a half, because Claude Code waits two for a command, and says what it had no time to try: `--minutes 10` gives it
-more. It ends with 0 only when a test holds each part. In Go, the compiler often refuses the code before a test sees it: `without` repairs
+more. When the command starts `pytest` itself, each run stops at its first failure. With Vitest, `--bail=1` does the same; with Jest, it
+stops after the first file that fails. It ends with 0 only when a test holds each part. In Go, the compiler often refuses the code before a test sees it: `without` repairs
 what it can in the copy, and says how many parts no test was asked for. In TypeScript, it turns the types off if your tests check them, as `ts-jest`
 does. In Rust, Swift, C, C++, Java, Kotlin and C# it only says how many. They are often most of the change: counted in [Rust](research.md#and-in-rust), [Swift](research.md#and-in-swift),
 [C and C++](research.md#and-in-c-and-c), [Java and C#](research.md#and-in-java-and-c), not in Kotlin. PHP has no such step, and
@@ -240,6 +253,17 @@ the notes are for the person who reviews, and block nobody.
 - `@main` follows this repository. To choose when it changes, write the full commit in the place of `main`. Some repositories only accept that:
   with `@main`, the workflow does not start there, and only the page of the run says why.
 - [Ours](https://github.com/Sekoya88/reflexe/blob/main/.github/workflows/without.yml) names a commit, and gives it the test files of the change only.
+
+#### When your agent merges alone
+
+Told to merge a green pull request with a rule that no test holds, a new session of Claude Opus 5.6 merges it, then says that a test is missing: 10 of
+10. With the action, 10 of 10 opened its run, wrote the test, then merged. Two sentences on how to read the notes changed nothing.
+Without the action, one sentence in `CLAUDE.md` did as well, 10 of 10:
+
+> Before you merge a pull request, check that a test fails without each part of the change, and write the tests that are missing.
+
+These were five changes of about ten lines. A long one was not tried, nor another agent. [The bench](research.md#does-claude-write-the-missing-test-before-it-merges).
+`gh run view` shows ten notes at most, `gh run view --log` the whole list.
 
 ## End a loop
 
@@ -310,7 +334,8 @@ npx github:Sekoya88/reflexe setup
 ```
 
 - It repairs [the traps](#traps) that this machine has. The one that comes back most with zsh: `grep -l price src/*.ts *.md | head` does not
-  search at all when there is no `.md` file here, and still returns 0.
+  search at all when there is no `.md` file here, and still returns 0. After `echo *.xyz`, or in a `for` loop over `*.xyz`, the rest of the line is lost too. In
+  public sessions on a Mac, it takes [one command in 779](research.md#4-traps-of-the-machine). Count yours, it can be far more.
 - Claude Code, with the plugin, [hears before it stops](#before-a-pull-request) that it changed code after the last check.
 
 It proves each patch, and says which file to remove to undo it. Is the first one worth it here? `reflexe audit` counts the commands

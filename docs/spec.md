@@ -13,7 +13,7 @@ They are all in [one table](README.md#the-words), the same for every file. "Note
 | --- | --- |
 | Same output and same exit code as the bare shell | `test_same_as_native`: 32 commands, layer idle and armed |
 | One note per hidden failure | `test_launch_lines`: the 10 ways in which 10 agents start a shell. `test_speaks`: 36 commands, then failures in a row |
-| The note names a file with the whole output of the check. A healthy check leaves none | `test_kept`: 13 commands, in the same 10 ways |
+| The note names a file with the whole output of the check. A healthy check leaves none | `test_kept`: 13 commands, in the same 10 ways. `test_kept_on_windows` |
 | These files are small, few, short-lived and closed to others | `test_kept_limits` |
 | No note on a healthy check | `test_speaks`: 17 more commands, with readers that leave early and pipes hidden in functions |
 | A loop pays once and floods nothing | `test_loops`: one reading of the text per size of pipe, 20 notes at most |
@@ -234,7 +234,8 @@ opens it instead of running the check again.
    copy gets a name only when the check ended by itself: its code can be trusted, so the layer speaks behind `head` too.
    After 30 seconds the pipe closes, as it does without the layer, and nothing is said.
 4. **Name.** The note ends with `What it printed is in the full output: <file>`, unless the reader showed every line. A copy without a
-   note is removed before the next command.
+   note is removed before the next command. In Git Bash on
+   Windows, `cygpath` turns it into the name that other programs know, `C:/Users/...`. If `cygpath` fails, the name stays as it is.
 
 | | |
 | --- | --- |
@@ -311,24 +312,25 @@ settings before starting. The audit says how many sessions it could not find.
 | `check; echo done`: the code is lost without a pipe | 1 % of all checks |
 | A test file behind a flag that takes a value, `node --import tsx a.test.ts`, or started by another path than `./` | 1 call in 56,257. `checks.tsv` can add it |
 | `(cd web && npm test) \| tail`, `{ ...; } \| tail`, `for ...; done \| tail` | 1 call in 56,257. The audit does not count them either |
-| Two pipes of the same size, one without a check | better silent than wrong |
+| Two pipes of the same size, one without a check | better silent than wrong. [13 of 136 checks in a pipe](research.md#two-pipes-of-the-same-size) of Claude Opus 5.6 |
 | A check in `$( )`, in a function, in the background, in `sh -c`, and in bash inside `( )` | out of reach, or too easy to blame the wrong check |
 | `set -x`, a `DEBUG` trap, and in bash the words of step 2 | the layer would show |
 | bash before 4.2 with `set -e`: the last pipe of a command | these versions exit with 0 after a fatal error when an `EXIT` trap is set, so the layer leaves first |
 | bash 4.2 started the way Gemini CLI does | seen in the tests, cause unknown |
 | Texts longer than 20,000 characters | not judged |
 | `zsh -f`, `bash -p`, `bash --posix`, `bash -ic`, `sh`, `dash` | they read no startup file |
-| fish, PowerShell | not written |
+| fish, PowerShell, also the PowerShell tool of Claude Code | not written |
 | The commands that a person types after `!` in Pi | the extension only sees those of the model |
 | In a trial, a fork of a session that had notes can draw silent, and the old notes stay in its context | the two halves look a little more alike |
 | In a trial, a sandbox that forbids `~/.reflexe` | nothing is written, so the session does not count |
 
-**The layer shows.** Only in an armed command, except for Pi.
+**The layer shows.** Only in an armed command, except for Pi and PowerShell.
 
 | Case | What changes |
 | --- | --- |
 | An error message of bash | it is signed `<reflexe>/shell/bash` instead of `/bin/bash`, and its line number can move or appear |
 | `trap`, without arguments | it prints the traps of the layer |
+| A PowerShell command of Claude Code, when another hook keeps a variable in `$CLAUDE_ENV_FILE` | it does not get the variable: our line in this file is not an assignment |
 | The last command | the shell waits for it instead of becoming it. An agent that stops the shell alone, and not its group, leaves the command running |
 | A long loop | 7 to 22 µs more per command |
 | Any command of Pi, armed or not | bash counts the line of the extension: an error says `line 2` instead of `line 1`. An extension that reads commands can see this line |
@@ -441,7 +443,10 @@ What `receipts` does not see:
    fast, and no other program could write until it ends. Everywhere else, and when the call is refused, `cp` does the work. The path of the
    checkout is replaced in the command, in the environment, and in the virtual environments that Python put inside. Several copies work at
    the same time, one for two processors and four at most: `--copies` asks for fewer, or more on a small machine. Each has a temporary folder
-   of its own, the first one has yours.
+   of its own, the first one has yours. An agent can kill the tool with no signal to hear: a small shell beside it sees that, stops the
+   tests and throws the copies away. Each run writes its own number before the tests start: none of them starts unknown.
+   On a Mac it does so after a normal end too, and [the answer does not wait](research.md#the-answer-before-the-cleaning).
+   On Linux a sandbox can end with its command, and take this shell with it: there, and with `--notes`, the copies go first.
    A test of Rust holds the path of the program that it runs, so each file of Rust that Git knows is new in a copy: Cargo builds the project
    again, and keeps the packages. A folder of builds outside the checkout, by a variable of Cargo or a link, gives way to one
    for each copy.
@@ -462,8 +467,13 @@ What `receipts` does not see:
    When only the tests are read from the copy, and not the code, this run fails and nothing is seen.
 4. **The parts.** Each block of lines that Git shows goes back to what it was. If the tests stay green, it is named, and nothing inside it is
    tried. If they fail, it is cut: each changed line goes back to the old line it looks like, then each statement goes away with the deeper
-   lines that follow it, or with the block whose brace stands alone below it, then the statements inside. The largest first, until the time is over. The copies are in that time. To throw them away
-   comes last and is only estimated, from the time that the first one took: on a machine that slows down, the command can end late.
+   lines that follow it, or with the block whose brace stands alone below it, then the statements inside. The largest first, until the time is over. The copies are in that time. Where
+   the answer waits until they are thrown away, that is in it too, and only estimated, from the time that the first one took: on a machine that
+   slows down, the command can end late.
+   One test that fails is an answer, so a command that starts pytest itself gets `-x`, in the copies only: as `pytest`, `python -m pytest` or
+   `uv run pytest`. Behind another program, as `make test`, or an option, as `uv run --frozen pytest`, every test still runs, unless you
+   set `PYTEST_ADDOPTS=-x`.
+   [What it saves](research.md#stopping-at-the-first-failure).
 5. **The files that no test opens.** Once a part of a file can go, a line that no language takes stands in for the file, for one run. If the
    tests still pass, they do not need what is in it, or they read a build of it: the file gets one line, and no other run is started for it (those
    already going end, and count). When the whole change can go, each file with a part gets this run.

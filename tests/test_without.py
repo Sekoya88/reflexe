@@ -124,8 +124,16 @@ class Shop:
         said = done.stdout + done.stderr
         assert done.returncode == code and all(text in said for text in texts), (code, texts, done.returncode, said)
         assert self.state() == old, "the checkout is not ours to touch"
-        assert not list(self.tmp.iterdir()), "the copy goes away"
+        assert emptied(self.tmp), "the copy goes away"
         return said
+
+
+def emptied(folder):
+    """On a Mac, a small shell throws the copies away after the answer."""
+    ends = time.monotonic() + 20
+    while sys.platform == "darwin" and os.listdir(folder) and time.monotonic() < ends:
+        time.sleep(0.05)
+    return not os.listdir(folder)
 
 
 def gone(pid):
@@ -610,7 +618,7 @@ def test_what_cannot_be_told(shop):
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + "sys.exit('it is broken')\n")
     shop.expect(2, "does not pass in a copy of this checkout", "it is broken")
     shop.expect(2, "did not end in 0.01 minutes", words=("--minutes", "0.01"), tests=("sleep", "30"))
-    shop.expect(2, "does not pass", "No such file", tests=("pytets",))
+    shop.expect(2, "does not pass", "pytets: ", "not found", tests=("pytets",))
     shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD)
     shop.expect(2, "did not end in 0.05 minutes", words=("--minutes", "0.05"), tests=("sh", "-c", "grep -q coupon=None src/cart.py || sleep 30"))
     shop.expect(2, "in no Git repository", folder=shop.root.parent)
@@ -815,12 +823,16 @@ def test_a_large_checkout(shop):
             for without.AWAY, count in zip((2, 1), counts):  # A Mac, then the others.
                 clock[0], made[:] = 0.0, []
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as said:
-                    without.without(str(shop.root), ["true"], None, 1.5, most)
+                    without.without(str(shop.root), ["true"], None, 1.5, most, "HEAD")  # As in GitHub Actions, where a Mac waits for the cleaning too.
                 late, named = "did not end in" in said.getvalue(), f"in 1.5 minutes, {now.cost} s of them to copy this checkout: " in said.getvalue()
                 assert (late or now.cost < 40) and late == named, (now, without.AWAY, said.getvalue())
                 assert len(made) == count, (now, without.AWAY, len(made))
                 # Runs at the same time are counted one after the other here: the last ones can pass the end.
                 assert clock[0] <= max(90, (1 + without.AWAY) * now.cost) + (count - 1) * now.suite, (now, without.AWAY, clock[0])
+        clock[0], now.cost, now.suite = 0.0, 40, 20
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as said:
+            without.without(str(shop.root), ["true"], None, 1.5, 1)
+        assert ("did not end in" in said.getvalue()) == (sys.platform != "darwin"), "a Mac has more time for the tests when nobody waits for the cleaning"
     finally:
         without.Copy, without.time, without.shutil, without.AWAY = real
 
@@ -849,18 +861,70 @@ def test_cut_in_the_middle(shop):
     shop.write("src/cart.py", AFTER)
     pids = shop.root.parent / "pids"
     wait = f"{{ echo $$ >>'{pids}'; exec sleep 30; }}"
-    for script, count in ((wait, 1), (cuts % wait, 2)):  # During the first run, then with several copies at work.
+    # A busy machine gives the process back late: the stop comes when the tests are there, and `without` does not know them yet.
+    busy = """import runpy, subprocess, sys, time
+def start(*words, real=subprocess.Popen, **named):
+    process = real(*words, **named)
+    time.sleep(0.5 if named.get("start_new_session") else 0)
+    return process
+subprocess.Popen, sys.argv, sys.path[0] = start, sys.argv[1:], sys.argv[1].rpartition("/")[0]
+runpy.run_path(sys.argv[0], run_name="__main__")"""
+    blind = f"grep -q def src/cart.py || {wait}"
+    first = [f"mkdir '{shop.root.parent / name}'" for name in ("whole", "part")]
+    alone = f"if grep -q coupon=None src/cart.py; then {first[0]}; else {first[1]} && exit 1; {wait}; fi"  # Red side by side, then the first copy by itself.
+
+    def often(process):  # Claude Code sends it twice. The second one comes during the clean-up.
+        for _ in range(1000):
+            if process.poll() is not None:
+                break
+            process.terminate()
+            time.sleep(0.005)
+    once, hard = subprocess.Popen.terminate, subprocess.Popen.kill  # Codex gives no signal to hear.
+    # During the first run, then with several copies at work.
+    for script, count, start, stop in ((wait, 1, (), once), (cuts % wait, 2, (), once), (cuts % wait, 2, (), often), (wait, 1, (), hard), (cuts % wait, 2, (), hard),
+                                       *((script, count, ("-c", busy), stop) for script, count, stop in ((wait, 1, once), (wait, 1, hard), (cuts % wait, 2, once), (cuts % wait, 2, hard), (blind, 1, once), (alone, 1, once)))):
         pids.write_text("")
-        running = subprocess.Popen([sys.executable, str(ROOT / "past/without.py"), "--copies", "4", "--", "sh", "-c", script], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
+        running = subprocess.Popen([sys.executable, *start, str(ROOT / "past/without.py"), "--copies", "4", "--", "sh", "-c", script], cwd=shop.root, env={**os.environ, "TMPDIR": str(shop.tmp)})
         for _ in range(100):
             if len(pids.read_text().splitlines()) >= count:
                 break
             time.sleep(0.1)
-        running.terminate()
+        stop(running)
         # Ten seconds are too many: a run ends by itself then.
-        assert running.wait(5) == 143 and not list(shop.tmp.iterdir()), "nothing stays behind"
+        assert running.wait(5) == (-9 if stop is hard else 143)
+        for _ in range(200 if stop is hard else 0):  # Another process tidies up.
+            if not list(shop.tmp.iterdir()):
+                break
+            time.sleep(0.1)
+        assert emptied(shop.tmp), "nothing stays behind"
         found = pids.read_text().splitlines()
         assert len(found) >= count and all(map(gone, found)), found
+
+
+@shop
+def test_the_answer_comes_first(shop):
+    """To throw the copies away takes long: nobody waits for it on a Mac, a job of GitHub does."""
+    tools = shop.root.parent / "tools"
+    tools.mkdir(), (tools / "rm").write_text("#!/bin/sh\nsleep 3\nexec /bin/rm \"$@\"\n"), (tools / "rm").chmod(0o755)
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
+    for words, stays in (((), sys.platform == "darwin"), (("--notes", "HEAD"), False)):
+        done = subprocess.run([str(ROOT / "bin/reflexe"), "without", "--minutes", MINUTES, *words, "--", sys.executable, "-S", "test_cart.py"], cwd=shop.root, stdin=subprocess.DEVNULL, capture_output=True,
+                              text=True, env={**os.environ, "TMPDIR": str(shop.tmp), "PATH": f"{tools}:{os.environ['PATH']}"})  # It ends when nobody can write to this pipe any more.
+        assert bool(list(shop.tmp.iterdir())) == stays and "stays green without" in done.stdout, (words, done)
+        assert emptied(shop.tmp), "the copies go away"
+
+
+@shop
+def test_the_first_failure_is_enough(shop):
+    """The option goes to pytest, and to no other program."""
+    for words, asked in (("pytest tests", "pytest -x tests"), (".venv/bin/pytest", ".venv/bin/pytest -x"), ("python3 -m pytest -q", "python3 -m pytest -x -q"), ("uvx pytest", "uvx pytest -x"),
+                         ("uv run pytest -k run", "uv run pytest -x -k run"), ("timeout 9 /opt/bin/uv run py.test", "timeout 9 /opt/bin/uv run py.test -x"), ("pytest -m pytest", "pytest -x -m pytest"), ("/opt/python3.11 -I -m pytest", "/opt/python3.11 -I -m pytest -x"), ("coverage run -m pytest", "coverage run -m pytest -x"),
+                         *((same, same) for same in ("make pytest", "npm run pytest", "tox -e pytest", "docker compose run pytest", "uv run --with pytest run.py", "python3 pytest_all.py", "pytests", "echo -m pytest", "python3 run.py -m pytest", "uv run --frozen pytest"))):
+        assert without.until_a_failure(words.split()) == asked.split(), (words, without.until_a_failure(words.split()))
+    fake = shop.root.parent / "pytest"
+    fake.write_text(f"#!/bin/sh\n[ \"$1\" = -x ] && shift && exec '{sys.executable}' -S \"$@\"\n"), fake.chmod(0o755)
+    shop.write("src/cart.py", AFTER), shop.write("test_cart.py", HEAD + WEAK)
+    shop.expect(1, f"`{fake} test_cart.py` stays green without", tests=(str(fake), "test_cart.py"))  # As it was typed, without the option.
 
 
 def test_statements():

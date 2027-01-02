@@ -1,5 +1,8 @@
 name: What no test would miss
 description: Takes each part of a pull request away, runs your tests again, and shows the lines that no test would miss under the diff.
+branding:
+  icon: scissors
+  color: orange
 inputs:
   tests:
     description: The command of your tests, as you type it. The shorter they are, the more parts are tried.

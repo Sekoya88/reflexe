@@ -1,0 +1,2 @@
+# Git for Windows would end each line with CRLF, and the layer is only tested with LF.
+* text=auto eol=lf
